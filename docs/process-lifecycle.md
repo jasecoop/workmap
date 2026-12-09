@@ -1,0 +1,357 @@
+# Ontology-backed process definitions
+
+**Processes** opens the company process map. Opening a process shows a large editable canvas using the Company Map grid,
+filled cards and orthogonal connections. **Add element** offers Start / trigger, State, Action,
+Automation, Subprocess and Existing process. Click or drag from the palette, drag cards to arrange
+them, and connect handles to define the flow. Click an element to edit it.
+**Save process** writes the model and layout to Markdown. **Process details** holds supporting context,
+input/output notes and instructions; these are no longer separate tabs. Existing
+step files and evidence are preserved, and old tab URLs open the unified view.
+The shared application shell and original shadcn content styling remain unchanged.
+
+This implements a definition editor, not a workflow executor. There is no action
+execution, schedule, external notification, live process instance or event log.
+Automatic transitions are explicitly proposals. No output state is guaranteed by
+merely drawing an edge.
+
+## Start events
+
+A **Start / trigger** element defines entry into a map. Its name is generated from
+its configuration. Choose a manual start, parent invocation, daily/weekly/monthly
+schedule (time and timezone), an object text/enum property change (any change or
+a chosen new value), another process's completion/explicit handoff, or an external
+source/event name. External sources are descriptions, not connected integrations.
+Monthly schedules use days 1–28 to avoid ambiguous missing dates.
+
+Each Start has one outgoing connection to a state, action or process in the same
+map, and no incoming connections. Multiple Starts represent alternative entry
+points. A disconnected Start can be saved as a draft. Drag a handle to connect,
+or select **Starts with** in its editor; choose “Connect on the map later” to
+remove that connection. Deleting a target disconnects its Starts; renaming a state
+preserves its incoming Start connections. Starts appear in miniature previews.
+
+Start events are stored in optional `lifecycle.containers[].starts`, so existing
+files retain their prior behaviour and evidence. Legacy process `trigger` text is
+preserved; when root Starts exist, Process details derives “Starts when” from them
+and the details editor always directs trigger configuration to the map. Previous
+trigger text remains available as read-only start notes under Additional guidance.
+Action trigger modes remain separate: they describe how an action runs.
+A feedback or information handoff never becomes an automatic invocation.
+
+```yaml
+starts:
+  - id: brief-requested
+    event:
+      kind: object-change
+      object: content-brief
+      property: status
+      value: requested
+    target: state:requested
+    position: { x: -320, y: 0 }
+    handles: [right, left]
+```
+
+Other event shapes: `{ kind: manual }`, `{ kind: parent }`,
+`{ kind: schedule, frequency: weekly, time: "09:00", timezone: Europe/London, weekday: 1, day: 1 }`,
+`{ kind: process, process: process.content-brief-creation, signal: completed }`,
+and `{ kind: external, source: Website form, event: Submission received }`.
+Targets use `state:`, `transition:`, `reference:` or `container:` IDs; `null`
+means not connected yet. Object/property/value and source-process references are
+validated against the selected company. Agents receive the structured definition
+and related object/process pointers. These definitions do not install listeners,
+run schedules or execute work.
+
+A terminal state can express an intended outcome without another prose field.
+An outgoing process connection alone is not proof that the current process has
+completed; handoff and completion semantics must remain explicit. Existing
+purpose/context text is preserved.
+
+## Canvas navigation and zoom
+
+The header stays **Processes · [company]** at every map depth. The breadcrumb is
+anchored inside the canvas at the top left: **Process Map → parent process → current
+process**. Its ancestors are clickable; it stays in place while the diagram pans
+or zooms. The root link returns to the company canvas. Local nested containers
+and references to shared definitions use the same navigation treatment.
+
+Process windows show text below 60% zoom and reveal their miniature graph at
+60% and above. Their outer dimensions and connection anchors remain unchanged
+at this threshold. Hover-only handles sit above the animated card surface so all
+four ports remain reachable when the card lifts or tilts.
+
+At company level, zooming below 35% shows all departments as readable summary
+cards. Empty departments remain visible. A separate unassigned summary keeps
+processes without an owner department discoverable. Selecting a department focuses
+its process windows when present in the current map; otherwise it opens the
+Departments directory. Zooming back in restores the connected process view.
+
+**Processes → Departments** lists the selected company's departments, assigned
+processes and people/object counts. User-facing “groups” are now departments;
+existing canonical group IDs, definitions and references are retained.
+
+## Company navigation and shared processes
+
+`#/processes` renders the definition with `process_role: company-root`. Only one
+company root is allowed. For a company without one, the canvas initially displays
+its unreferenced process definitions; Save process creates the canonical root.
+**Workflows** (`#/processes/workflows`, in the sidebar under Processes) lists every process grouped by its responsible department, with processes that have none under "No department". Grouping is presentation only; a process's `group` stays metadata. Each row opens that process's map.
+
+A local **Subprocess** is nested in the same file. **Existing process** adds a
+reference to another canonical definition. Click its window or zoom into it to
+open that definition. Breadcrumbs and zooming out return through the parent path.
+References may be shared by several maps; recursive reference cycles are rejected.
+Removing a reference removes its placement and attached handoffs, not its definition.
+
+Each container can include these optional fields:
+
+```yaml
+references:
+  - id: brief
+    process: process.content-brief-creation
+    position: { x: 0, y: 0 }
+  - id: production
+    process: process.content-production
+    position: { x: 480, y: 0 }
+handoffs:
+  - id: prepared-brief
+    title: Completed brief
+    from: reference:brief
+    to: reference:production
+    kind: handoff
+    object: content-brief
+    notes: Input to the production procedure.
+```
+
+Handoffs connect reference or local-container nodes in the same container
+(`reference:<id>` or `container:<id>`). Kinds are `handoff`, `information` or
+`feedback`. Feedback loops are allowed; they do not invoke processes. An organising
+container with children/references needs no artificial object or state binding.
+
+Typing `@` in an action name offers company objects. Selecting one stores an
+explicit `mentions: [{ object: content-brief, label: Content brief }]` alongside
+the title. The label is highlighted on the card and opens its object definition.
+Object IDs must exist, and labels must appear in the title. Highlighting is separate
+from binding an executable action: a mention alone supplies no state-change effect.
+
+## Responsible department and colour
+
+Optional process frontmatter `group` stores a company department ID (or null; stored under the existing `group` field). Saves
+validate it against that company's department definitions. Set it under Process details
+→ Edit details → Responsible department, including when creating a process. The map's
+reference inspector also links to this editor. Shared process windows use that
+department's colour and name wherever referenced. Local child containers inherit the
+owning process's group; referenced definitions retain their own assignment.
+Unassigned windows are neutral. Individual owners and participating departments
+remain separate; group assignment does not partition a cross-department process.
+
+## Canonical files
+
+```text
+business-map/objects/<object>.md       properties and permitted state values
+business-map/actions/<action>.md      parameters, preconditions, effects, checks
+business-map/relationships/<link>.md  relationships between business entities
+processes/<id>/process.md             lifecycle containers, states, transitions,
+                                     process metadata, step routes and SIPOC
+processes/<id>/steps/<step>.md         task instructions, responsibility, evidence
+```
+
+Do not add README or schema files inside scanned definition shelves. This guide
+lives in application docs; portable Business MD system rules belong in `_shared/business-md/`; company-specific modelling decisions remain in `_meta/`.
+
+The process frontmatter keeps `schema_version: 1` and gains an optional,
+independently versioned `lifecycle` mapping. Missing lifecycle data yields an
+explicit unmapped view, never inferred transitions. Existing `object` and
+`state_property` fields retain their legacy procedure context. They are not a
+substitute for a lifecycle container binding. Existing step routes remain in
+`transitions`; lifecycle state transitions are nested under each container.
+
+```yaml
+lifecycle:
+  version: 1
+  notes: Proposed mapping; no executor connected.
+  containers:
+    - id: brief
+      title: Content brief preparation
+      object: content-brief
+      state_property: status
+      parent: null
+      notes: Starts after a request is recorded.
+      states:
+        - value: requested
+          label: Brief requested
+          initial: true
+          terminal: false
+        - value: in-preparation
+          label: In preparation
+          initial: false
+          terminal: true
+      transitions:
+        - id: begin
+          title: Begin preparing brief
+          from: requested
+          to: in-preparation
+          action: begin-content-brief
+          step: process.content-brief-creation.choose-formats
+          trigger: manual
+          notes: Complete the linked task before recording the state change.
+```
+
+This shortened example contains two states. A complete definition would also have a
+`ready` completion state and `complete-content-brief` action; in that definition
+`in-preparation` is not terminal.
+
+## Binding and validation
+
+- Each container binds one object type and one text/enum property. `object` and
+  `state_property` may be null while mapping. Each object/property pair occurs at
+  most once within a process definition.
+- `parent` is null or a container ID in this process. Cycles are rejected. Separate
+  containers can describe independent status dimensions or related objects; their
+  hierarchy is organisational and does not itself cause a cross-object action.
+- State `value` is the stored value; `label` is presentation only. Enum values must
+  match the object property's options. Text properties use explicitly enumerated
+  states in the container. Initial/completion flags guide the definition and do
+  not initialise or modify records.
+- Transition endpoints may be `null` while drafting actions before states.
+  Non-null endpoints must exist and differ. Completion states cannot have
+  outgoing transitions. Transition IDs are unique within a container. Rework and
+  branches are supported through additional transitions.
+- A bound action must target the container object and set its state property to
+  the transition's output state. Existing state preconditions must agree with the
+  input state. Missing input preconditions are surfaced as mapping issues.
+- `step` is null or an ID from this process's existing steps. Task routes, inputs,
+  outputs and evidence remain intact. A human task need not cause a state change.
+- Trigger values: `manual`, `automatic` (proposed), `external` (requires a future
+  change-log integration). External transitions cannot bind platform actions.
+- Incomplete mappings, missing initial/completion states and unreachable states
+  surface as review items. Structural/reference errors reject the entire save.
+- Containers, states and transitions may each carry `position: { x, y }`. Coordinates
+  must be finite and within ±1,000,000; canvas movement snaps to a 32px grid.
+  The canvas keeps every element legible: when saved positions put two elements
+  closer than 64px (for example a map written by an agent with states 256 apart),
+  it widens the crowded columns and rows for display, keeping their order, and
+  moving any element saves the widened layout (`spreadNodes` in
+  `src/features/processes/process-map-geometry.ts`). Maps with room are unchanged.
+- Compiled `issues` are derived and are not authored in Markdown.
+
+## Editing and creating
+
+**New process** creates a draft discovery definition at
+`processes/<stable-id>/process.md`, then opens its empty canvas. **Process settings**
+binds the focused process to an object and state property. Enum-bound states use
+that property's existing values; changing bindings never silently deletes the graph.
+
+Add a **Subprocess** to create a child container with its own states and actions.
+Each subprocess is a 320 × 192 px window (10 × 6 grid cells), with a live miniature
+of its states, actions, connections and nested subprocesses. Zoom over a window
+past 1.65× to focus it; zoom out below 0.55× to return to its parent. Navigation
+restores the parent camera around the window; a short cooldown prevents bouncing.
+**Open** and the path above the canvas remain explicit navigation alternatives.
+Children are stored in the same process's `lifecycle.containers`, using `parent` IDs.
+This is nested modelling; Existing process references provide shared definitions without invoking an executor.
+Cross-container action connections and multiple outputs from a single action node
+are not yet supported; each transition currently has one optional input/output pair.
+
+Actions and automations can be added before states, with null endpoints. Drawing
+between two states opens a new action; connecting an action handle opens its editor
+with the chosen endpoint. State removal disconnects its actions without deleting
+them. Removing a subprocess removes its descendants. **Undo** restores draft changes;
+**Discard draft** returns to the source. **Save process** validates and saves all
+containers together. Node positions persist across reloads and company-scoped drafts
+recover unsaved work. Palette clicks and endpoint selectors provide alternatives to
+dragging, including on touch screens. Cards expose top, right, bottom and left ports
+only on hover. Optional `handles.input` and `handles.output` pairs preserve the
+chosen source/target sides; each entry is `left`, `right`, `top` or `bottom`.
+Unspecified sides route automatically based on node positions. Hover adds a shadow;
+dragging lifts the visual surface 6% and tilts it ±10° without moving the ports.
+Reduced-motion preferences disable the transform animation.
+
+Ontology objects and actions are edited through their existing editors. New
+procedure steps are still authored in the owning process folder; this change
+adds process/lifecycle creation, not a new step-writing engine.
+
+Local saves use the existing staged compiler, company scope and revision conflict
+checks. Failed validation leaves canonical files unchanged. Lifecycle drafts are
+kept per company/process in browser session storage. A stale draft cannot be
+saved over a newer snapshot; Discard draft reloads the page's canonical data.
+Workmap saves to the files in the open folder; there is no hosted editing.
+
+## Run history
+
+A future process log should capture object ID, previous state, new state,
+timestamp and optional causing action/actor. It must come from actual changes;
+editing a process definition must never create log events. A separate process-run
+object is needed only when there is a distinct execution identity to track.
+
+## Reference
+
+Adapted concepts, not copied product implementation:
+- [Machinery core concepts](https://www.palantir.com/docs/foundry/machinery/core-concepts/)
+- [Drawing process containers, states and actions](https://www.palantir.com/docs/foundry/machinery/draw-a-graph/)
+- [Process objects and change logs](https://www.palantir.com/docs/foundry/machinery/connect-data/)
+- [Foundry Rules objects and optional proposals](https://www.palantir.com/docs/foundry/foundry-rules/object-model/)
+
+Rule version proposals and their approval UI are a possible later addition. They
+are not represented as an implemented rule engine here.
+
+## Process settings
+
+The settings icon on a shared process card opens **Edit process and department**
+directly. The adjacent placement menu retains reference replacement/removal; it
+is separate from editing the canonical process. Adding an Existing process still
+opens the process picker.
+
+The process form shows name, summary, department, optional owner and tool choices.
+**Additional guidance** is collapsed by default and contains optional purpose,
+preparation, exceptions/escalation, controls/evidence, open questions and supporting
+notes. Existing values are retained; blank guidance is valid for both discovery
+and mapped processes. Stable IDs are retained internally. Trigger configuration
+belongs on the diagram. **Tools used** lists existing company tool records and
+stores their IDs, rather than accepting arbitrary tool names. Save controls say
+**Save**; storage format is not part of the editing flow.
+
+## Inline object and property references
+
+Process text fields support `@` autocomplete: names, summaries, owners, optional
+guidance, supporting instructions, state labels, action/subprocess/handoff names,
+notes and external-event descriptions. Stored IDs, enum values, dates and other
+structured fields retain their exact values. Choose an object or an object-bound
+property with the mouse or arrow keys and Enter; Escape closes the picker.
+References are atomic inline tags with a type icon and capitalised name, using a
+dark fill with light text. Department badges appear only in the selection picker. Undo/redo, plain-text paste and draft restoration are supported.
+Read views open the object or its highlighted property; the editable tag stays in
+the text field. Existing action `mentions` still render without rewriting evidence.
+
+The field itself stores a standard relative Markdown link to the canonical file:
+
+```markdown
+Prepare [Content brief](../../business-map/objects/content-brief.md "object:content-brief")
+Check [Content brief · Brief status](../../business-map/objects/content-brief.md "object:content-brief;property:status")
+```
+
+The link's optional Markdown title holds the stable object/property identity.
+Local properties link to the containing object file; shared properties link to
+the shared property definition, retaining the owning object in the title. No
+invented heading anchors or duplicated property records are created. Relative
+paths are calculated from the owning process/step file. Canonical target paths,
+object IDs and property bindings are validated before saving. Related-record
+context works in both directions for agents. Arbitrary pasted HTML is not rendered.
+
+## Object context while browsing processes
+
+The sidebar parent **Processes** opens the process map, with Departments, Objects,
+Properties, Links and Actions below it. Mapping and the standalone
+Automations panel are hidden; their prior content remains available in the code.
+Process-specific automation definitions remain part of processes.
+
+Inline references use black tags with a lighter hover background. Action text has
+no underline hover. Clicking a reference on a process canvas opens the object in a
+modal sized to that canvas; the surrounding interface is blurred and inert. Tabs,
+properties and related objects stay in this context. Outside click, Escape, Close
+or browser Back dismisses it; the original map stays mounted with its camera and
+draft. Browser Forward restores the context within the same session.
+
+The address bar uses the canonical object URL. Copying it, opening it in another
+tab or reloading loads the standalone object page. **Open full page** explicitly
+leaves the overlay. Background state is transient and never added to the shareable
+URL or company definitions.

@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// Workmap's command line.
+//   workmap [folder]          Open the map of a Business.md folder.
+//   workmap check [folder]    Check that a folder's files are valid.
+import { spawn } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const usage = `Usage:
+  workmap [folder] [--port <n>] [--no-open]
+      Open the map of a Business.md folder (default: this folder).
+      The map refreshes when a file in the folder changes.
+  workmap check [folder]
+      Check that a Business.md folder's files are valid.`;
+
+function folderAt(folder = ".") {
+  const root = resolve(folder);
+  if (!existsSync(root) || !statSync(root).isDirectory())
+    throw new Error(`No folder at ${root}.`);
+  return root;
+}
+
+// The published package runs a bundle of the server code; a checkout runs
+// the sources directly.
+async function load(name) {
+  const bundled = new URL(`../dist-server/${name}.js`, import.meta.url);
+  return import(
+    existsSync(bundled)
+      ? bundled.href
+      : pathToFileURL(resolve(import.meta.dirname, `../scripts/${name}.mjs`)).href
+  );
+}
+
+async function check(folder) {
+  const root = folderAt(folder);
+  const { readBrain } = await load("compile-brain");
+  const brain = readBrain(root);
+  const count = (kind) => brain.index.filter((d) => d.kind === kind).length;
+  return `pass: ${brain.index.length} records (${count("process")} processes, ${brain.tools.length} resources, ${brain.people.length} people) in ${brain.agent.name}`;
+}
+
+function openBrowser(url) {
+  const command =
+    process.platform === "darwin"
+      ? "open"
+      : process.platform === "win32"
+        ? "explorer"
+        : "xdg-open";
+  try {
+    spawn(command, [url], { stdio: "ignore", detached: true })
+      .on("error", () => {})
+      .unref();
+  } catch {
+    // No browser on this machine: the URL is printed instead.
+  }
+}
+
+async function open(args) {
+  const options = { port: 4747, open: true, folder: undefined };
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--no-open") options.open = false;
+    else if (args[i] === "--port") options.port = Number(args[++i]);
+    else if (args[i].startsWith("-")) throw new Error(`Unknown option ${args[i]}.\n\n${usage}`);
+    else options.folder = args[i];
+  }
+  if (!Number.isInteger(options.port) || options.port < 0 || options.port > 65535)
+    throw new Error("Choose a port between 0 and 65535.");
+  process.env.WORKMAP_FOLDER = folderAt(options.folder);
+  const { startServer } = await load("server");
+  let running;
+  for (let port = options.port; !running; port++) {
+    try {
+      running = await startServer({ port });
+    } catch (error) {
+      if (error.code !== "EADDRINUSE" || port >= options.port + 20 || options.port === 0)
+        throw error;
+    }
+  }
+  console.log(`Workmap: ${running.name} (${running.root})\n${running.url}\nWatching for changes. Press Ctrl+C to stop.`);
+  if (options.open) openBrowser(running.url);
+  const stop = () => running.close().then(() => process.exit(0));
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+}
+
+const [command, ...args] = process.argv.slice(2);
+try {
+  if (command === "check") console.log(await check(args[0]));
+  else if (command === "help" || command === "--help" || command === "-h")
+    console.log(usage);
+  else await open(command === undefined ? [] : [command, ...args]);
+} catch (error) {
+  console.error(`fail: ${error instanceof Error ? error.message : error}`);
+  process.exitCode = 1;
+}

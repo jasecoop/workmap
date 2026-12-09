@@ -1,0 +1,70 @@
+# Workmap
+
+A local, file-based map of how a business runs.
+
+Workmap reads a [Business.md](docs/business-md.md) folder of Markdown files and shows the business's processes, the people, tools and agents those processes use, and where their data lives. You can zoom from the whole business down to one step and the file behind it. Agents follow the files; people read the map.
+
+Workmap has no backend and no accounts. The files are the only store.
+
+## Open a folder
+
+```sh
+npx workmap <folder>
+```
+
+This opens the map of a Business.md folder in your browser, with no account, keys or database. It watches the folder: when a file changes, the map refreshes, and if a file stops compiling the page says which one while it keeps showing the last valid map. A folder needs only Markdown: Workmap lays out a map that has no saved positions yet. Options: `--port <n>` (default 4747, or the next free port) and `--no-open`.
+
+```sh
+npx workmap check <folder>
+```
+
+This validates every record, every link between records and the map layout, and prints the first problem it finds.
+
+The package is not published yet (the npm name is still to be decided). From this repository, run `npm run build`, then `node bin/workmap.mjs <folder>`; or `npm pack` and `npx --package=./workmap-0.1.0.tgz workmap <folder>`.
+
+## Develop
+
+Requires Node 22.12+.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5181/. The development server opens the folders registered in [config/companies.json](config/companies.json): two illustrative examples, [footwear-example](content/footwear-example/README.md) and `ferry-yard-footwear`. Switch between them with the selector above the sidebar, or `?company=<id>`.
+
+Editing a Markdown file in a registered folder rebuilds the map and reloads the page. Invalid files show an error overlay and leave the last valid map in place.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build   # the app (dist/) and the npx runtime (dist-server/)
+```
+
+The runtime behind `npx workmap` is [scripts/server.mjs](scripts/server.mjs): a small Node server for the built app and the same local file API the development server uses, for one folder (`WORKMAP_FOLDER`). It is bundled into `dist-server/` because Node won't strip TypeScript types inside an installed package.
+
+## What it shows
+
+- **Processes:** the company map, each process's canvas (states, actions, automations, subprocesses), and its steps. Departments, objects, properties, links and actions sit beneath it. See [process definitions](docs/process-lifecycle.md).
+- **Resources:** tools, skills, assets, agents and people, each linked to the processes that use them. A resource file is a plain reference; Workmap never connects to the tool.
+- **Intelligence:** sources, which say where each object's records live. Pointers only, never data.
+- **The file behind any card:** every card opens its Markdown, with light editing. Saves validate the whole folder first and never overwrite a newer version.
+- **Mapping:** an optional guided setup that drafts the map from a brief and evidence, for a person to review and publish. See [Mapping](docs/mapping.md).
+- **Onboarding:** the last step of the beta flow, ending with the map ready. See [ONBOARDING.md](ONBOARDING.md).
+
+## Folder layout
+
+The starter folder in [_templates/company-agent](_templates/company-agent/) is the current layout: `processes/`, `resources/`, `people/`, `intelligence/`, and agent entry files (`AGENTS.md`, `BUSINESS.md`, `CLAUDE.md`). Identity lives in `config.md`. See [folder configuration](docs/workspace-configuration.md).
+
+## Workmap Cloud
+
+Workmap Cloud is the hosted, paid version: this same app plus share links, teams, Activity (what ran, and what failed) and approvals across a team. Those features plug into named slots in [src/extensions](src/extensions/). This free version has none, so each slot shows a small "Available in Workmap Cloud" link. The free version never depends on paid code.
+
+## Contributing
+
+This repository is a read-only copy of the free Workmap core, published automatically from Workmap's private source on every change. Pull requests here can't be merged directly. Open an issue instead; accepted fixes are made in the source and arrive here with the next update.
+
+## Licence
+
+[Functional Source License 1.1, ALv2 Future License](LICENSE.md) (FSL-1.1-ALv2). You can use, change and share Workmap for any purpose except offering a competing product. Each version becomes Apache 2.0 two years after its release.

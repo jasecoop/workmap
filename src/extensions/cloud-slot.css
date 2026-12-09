@@ -1,0 +1,59 @@
+.cloud-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #686868;
+  font-size: 12px;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cloud-slot svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.cloud-slot strong {
+  margin-right: 6px;
+  color: #3a3a3a;
+  font-weight: 500;
+}
+.cloud-slot:hover .cloud-slot-note {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cloud-slot:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.cloud-slot-page {
+  max-width: 480px;
+  margin: 72px auto;
+  padding: 0 16px;
+  text-align: center;
+}
+.cloud-slot-page h1 {
+  margin: 0 0 8px;
+  color: #1a1a1a;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.cloud-slot-page p {
+  margin: 0 0 20px;
+  color: #686868;
+  font-size: 14px;
+  line-height: 22px;
+}
+.cloud-slot[data-variant="page"] {
+  padding: 6px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background: #fafafa;
+}
+@media (max-width: 640px) {
+  .station-breadcrumb-actions .cloud-slot-note {
+    display: none;
+  }
+}

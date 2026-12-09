@@ -1,0 +1,254 @@
+/* Entity link: a clickable reference to a department, person, tool or
+   object. Matches "Entity link" in the Paper design system. */
+.entity-link {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 36px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #fff;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+.entity-link-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px 0 7px;
+  border-radius: 9px;
+  color: inherit;
+}
+a.entity-link-main:hover,
+a.entity-link-main:focus-visible {
+  background: #f5f5f5;
+}
+.entity-link-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entity-link-arrow {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: #737373;
+}
+.entity-link-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+.entity-link-dot {
+  border-radius: 6px;
+  background: #eef3f0;
+}
+.entity-link-dot > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #527569;
+}
+.entity-link-initials {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #f1ecfb;
+  color: #6d28d9;
+  font-size: 10px;
+  font-weight: 600;
+}
+.entity-link-object {
+  border-radius: 5px;
+  background: #eef3f0;
+  box-shadow: inset 0 0 0 1.5px #2c4a40;
+  width: 12px;
+  height: 12px;
+}
+.entity-link-letter {
+  font-size: 11px;
+  font-weight: 600;
+  color: #525252;
+}
+.entity-link-remove {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  border-radius: 6px;
+  background: #e5e5e5;
+  color: #404040;
+  cursor: pointer;
+}
+.entity-link-remove svg {
+  width: 11px;
+  height: 11px;
+}
+.entity-link:hover .entity-link-remove,
+.entity-link:focus-within .entity-link-remove {
+  display: inline-flex;
+}
+.entity-link:has(.entity-link-remove):hover {
+  background: #f5f5f5;
+}
+.entity-link-sm {
+  height: 28px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.entity-link-sm .entity-link-main {
+  gap: 6px;
+  padding: 0 8px 0 5px;
+}
+.entity-link-sm .entity-link-mark {
+  width: 16px;
+  height: 16px;
+}
+.entity-link-sm .entity-link-initials {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+}
+.entity-link-sm .entity-link-arrow {
+  display: none;
+}
+.entity-link-choose {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border: 1px dashed #c4c4c4;
+  border-radius: 10px;
+  color: #525252;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.entity-link-choose:hover {
+  border-color: #a3a3a3;
+  background: #fafafa;
+}
+.entity-link-choose svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Entity picker: choose a department or person. */
+.entity-chooser {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+.entity-chooser-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  padding: 6px;
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(10 10 10 / 0.14);
+  font-family: "Inter Variable", sans-serif;
+}
+.entity-chooser-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border-bottom: 1px solid #ededed;
+  color: #737373;
+}
+.entity-chooser-search svg {
+  width: 14px;
+  height: 14px;
+}
+.entity-chooser-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  font-size: 14px;
+}
+.entity-chooser-menu ul {
+  display: flex;
+  max-height: 260px;
+  flex-direction: column;
+  gap: 1px;
+  overflow: auto;
+}
+.entity-chooser-menu li > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.entity-chooser-menu li > button:hover,
+.entity-chooser-menu li > button:focus-visible {
+  background: #f5f5f5;
+}
+.entity-chooser-name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.entity-chooser-name small {
+  color: #737373;
+  font-size: 12px;
+  font-weight: 400;
+}
+.entity-chooser-check {
+  width: 15px;
+  height: 15px;
+  color: #0a0a0a;
+}
+.entity-chooser-empty {
+  padding: 10px 8px;
+  color: #737373;
+  font-size: 13px;
+}
+.entity-chooser-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border-top: 1px solid #ededed;
+  color: #404040;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.entity-chooser-new:hover {
+  color: #0a0a0a;
+}
+.entity-chooser-new svg {
+  width: 14px;
+  height: 14px;
+}

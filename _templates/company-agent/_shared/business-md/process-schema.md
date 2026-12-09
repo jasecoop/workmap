@@ -1,0 +1,118 @@
+# Process graph schema — authoring contract
+
+This is the portable Business MD authoring guide for the currently supported lifecycle version. Workmap validates it; reading and editing these Markdown files does not require the interface. IDs reference definitions in the selected company. The full process retains its standard frontmatter; `lifecycle` is an independently versioned field inside it.
+
+## Minimal candidate graph
+The following is an illustrative unbound draft, not evidence of an actual business process. Place this `lifecycle` field in the process's `process.md` frontmatter. Bind its object/property/action IDs when known.
+
+```yaml
+lifecycle:
+  version: 1
+  notes: Proposed sequence; confirm the entity and responsibilities.
+  containers:
+    - id: main
+      title: Prepare an output
+      parent: null
+      object: null
+      state_property: null
+      notes: Unbound draft; no runtime is connected.
+      starts:
+        - id: requested
+          event: { kind: manual }
+          target: state:requested
+          position: { x: -256, y: 0 }
+      states:
+        - value: requested
+          label: Requested
+          initial: true
+          terminal: false
+          position: { x: 0, y: 0 }
+        - value: ready
+          label: Ready
+          initial: false
+          terminal: true
+          position: { x: 512, y: 0 }
+      transitions:
+        - id: prepare
+          title: Prepare output
+          from: requested
+          to: ready
+          trigger: manual
+          action: null
+          step: null
+          notes: Replace with the evidenced action and completion checks.
+          position: { x: 256, y: 0 }
+      references: []
+      handoffs: []
+```
+
+## Containers, states and actions
+- `lifecycle`: `version: 1`, string `notes`, array `containers`.
+- Container: stable `id`, `title`, `parent` (null or another container ID), `object` (null or object ID), `state_property` (null or property ID on that object), string `notes`, arrays `states` and `transitions`. `references`, `handoffs` and `starts` are optional arrays.
+- State: `value`, `label`, boolean `initial`, boolean `terminal`. Values are unique within the container. Bound enum values must exist on the property; only text/enum properties support state mapping.
+- Transition: `id`, `title`, `from` and `to` (state values or null while drafting), `trigger` (`manual`, `automatic`, `external`), `action` (ontology action ID or null), `step` (an existing step ID owned by this process or null), string `notes`. Endpoints must differ when both are connected; terminal states cannot have outgoing transitions.
+- Bound actions must target the container object and set its state property to the output state. Their known state preconditions must agree with the input. An external transition cannot bind a platform action. Missing bindings and incomplete paths remain visible as review issues; they are not filled by inference.
+- Optional action `mentions`: entries `{ object: <object-id>, label: <text-in-title> }`. This provides inline entity references, not execution semantics.
+- Optional transition `tools`: a list of tool record IDs the step uses, for example `[hubspot, gmail]`. Each must be an existing tool; the map shows them on the step's card. The process-level `tools` list stays the summary for the whole process; a step's tools say exactly where each one is used. Naming a tool doesn't connect it or run anything.
+- Optional transition `by`: the person ID who does an action.
+- Optional transition `agent`: the agent ID that runs an automation.
+- Optional transition `approval`: the person ID who approves an automation's result before work moves on.
+- Object/state-property pairs occur at most once per process. Nested container `parent` references must form an acyclic hierarchy.
+- Optional `position: { x, y }` uses finite coordinates within ±1,000,000; arrange on the 32-pixel grid. State cards are 4 × 4 cells, subprocess windows 10 × 6 cells. Layout is presentation, not business meaning.
+
+## Starts
+Each start has `id`, `event`, `target`, optional `label` (its name on the map) and optional `position`. Its target is null or one of `state:<value>`, `transition:<id>`, `reference:<id>`, `container:<id>` in its containing map. A start has no incoming connection and at most one outgoing target; multiple starts are alternative entry points.
+
+| Event kind | Additional fields |
+|---|---|
+| `manual` | Optional `who`: entries with exactly one of `person`, `group` or `name`. Optional `channels`: tool IDs where requests come in. |
+| `parent` | None |
+| `schedule` | `frequency`: daily/weekly/monthly; `time`: quoted HH:MM; `timezone`: valid IANA name; `weekday`: 0–6 (0 is Sunday); optional `weekdays`: unique 0–6 values for several days, with `weekday` the first; `day`: 1–28. Supply the relevant day selector; examples may include both. |
+| `object-change` | `object`, `property`: existing text/enum binding; `value`: null for any change or a valid chosen value |
+| `process` | `process`: another existing process ID; `signal`: completed/handoff; optional `handoff_object`: the object ID handed over |
+| `external` | Nonempty `source` and `event` descriptions |
+
+These declare eligibility, not subscriptions, schedules or installed integrations. The top-level legacy `trigger` field may remain for compatibility; map Starts are the current structured entry model.
+
+## Subprocess references and handoffs
+A local subprocess is another container with its parent's ID. A reusable process reference is `{ id: <placement-id>, process: <process-id>, position: { x, y } }` in `references`. Reuse the existing process file. Recursive process-reference cycles are invalid.
+
+A handoff has `id`, `title`, `from`, `to`, `kind`, `object` and string `notes`. Endpoints are `reference:<placement-id>` or `container:<child-id>` in the same map. `kind` is `handoff`, `information` or `feedback`; `object` is null or an existing object ID. Feedback is allowed; it does not automatically invoke the destination.
+
+## Proposal and canonical file boundaries
+A canonical process also has `schema_version: 1`, `kind: process`, stable `id`, `status`, `owner`, date `updated`, `sources`, `definition_stage`, `process_role` and existing process metadata. New processes begin as `status: draft`, `definition_stage: discovery`, with empty legacy `steps`/`transitions` and supporting SIPOC fields. Those compatibility fields are not extra forms the owner must complete. Do not copy steps from other processes or change another definition's stable IDs.
+
+## Details people read
+
+Write for people first. Use short bullet points, one idea per line, never paragraphs. Workmap shows each line on its own and lets people edit them one at a time.
+
+```yaml
+purpose: Resolve returns consistently and keep evidence of every decision.
+trigger:
+  kind: manual
+  description: A customer asks to return something from an order.
+group: customer-experience        # responsible department ID
+owner: mara-finch                 # a person's ID (or a role name)
+prerequisites:                    # before you begin
+  - Match the return to its order line
+  - Confirm proof of purchase
+exceptions:
+  - Worn items or suspected fraud: escalate to the owner
+controls:
+  - Keep the approval note and refund reference
+open_questions:                   # decisions waiting for a person
+  - id: approval-point
+    question: Does approval happen before or after inspection?
+    for: mara-finch               # person ID, or null
+    answer: ""                    # filled in when it's resolved
+    answered_at: null
+```
+
+In `sipoc`, each supplier and customer can link to one record: `person`, `group` (a department) or `tool`, by ID. Inputs and outputs link to an `object`; where that object's records live comes from its file in `intelligence/sources/`.
+
+When you're unsure about a step, add an open question rather than guessing. Read answered questions before you change the workflow, and follow them.
+
+## Validation and interface-independent use
+Run `npx workmap check .` from the folder root after authoring changes. It fails on structural and reference errors; derived graph `issues` identify incomplete mappings. Never author `issues` or compiled JSON by hand.
+
+The Markdown files are independently readable. Without Workmap, follow the same owner review: write the process file, add links to its evidence, validate, then ask the owner to confirm. Neither route executes the process or adds it to a parent map without an explicit placement decision.

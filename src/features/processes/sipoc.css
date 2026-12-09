@@ -1,0 +1,457 @@
+/* SIPOC cards (Paper board ⑨): stage icons, items in their own boxes,
+   and the add window. The band and card sizes live in process-details.css. */
+.sipoc-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sipoc-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #171717;
+  color: #fafafa;
+}
+.sipoc-heading[data-dark] .sipoc-icon {
+  background: #fafafa;
+  color: #171717;
+}
+.sipoc-heading > div {
+  flex: 1;
+  min-width: 0;
+}
+.sipoc-heading h3 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.sipoc-heading p {
+  color: #737373;
+  font-size: 12px;
+  line-height: 16px;
+}
+.sipoc-heading[data-dark] h3 {
+  color: #fafafa;
+}
+.sipoc-heading[data-dark] p {
+  color: #a3a3a3;
+}
+.sipoc-count {
+  color: #a3a3a3;
+  font-size: 12px;
+}
+
+.sipoc-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sipoc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 10px 10px 4px;
+  border: 1px solid #ededed;
+  border-radius: 12px;
+  background: #fafafa;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.sipoc-item:hover,
+.sipoc-item:focus-within {
+  border-color: #d4d4d4;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(10 10 10 / 0.06);
+}
+.sipoc-item[data-dragging] {
+  opacity: 0.55;
+}
+.sipoc-handle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 28px;
+  border-radius: 6px;
+  color: #c4c4c4;
+  cursor: grab;
+  touch-action: none;
+}
+.sipoc-handle svg {
+  width: 15px;
+  height: 15px;
+}
+.sipoc-item:hover .sipoc-handle,
+.sipoc-handle:focus-visible {
+  color: #525252;
+}
+.sipoc-handle:active {
+  cursor: grabbing;
+}
+.sipoc-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.sipoc-mark[data-type="person"] {
+  border-radius: 999px;
+  background: #f1ecfb;
+  color: #6d28d9;
+}
+.sipoc-mark[data-type="group"] {
+  background: #eef3f0;
+}
+.sipoc-mark[data-type="tool"] {
+  border: 1px solid #e5e5e5;
+  background: #fff;
+  color: #525252;
+}
+.sipoc-mark[data-type="name"] {
+  border-radius: 999px;
+  background: #f0f0f0;
+  color: #525252;
+}
+.sipoc-mark[data-type="object"] {
+  background: #eef3f0;
+  box-shadow:
+    inset 0 0 0 9px #eef3f0,
+    inset 0 0 0 10.5px #2c4a40;
+}
+.sipoc-mark[data-type="new"] {
+  border: 1px dashed #c4c4c4;
+  color: #525252;
+}
+.sipoc-mark[data-type="new"] svg {
+  width: 13px;
+  height: 13px;
+}
+.sipoc-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #527569;
+}
+.sipoc-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+.sipoc-body .sipoc-title,
+.sipoc-body .sipoc-title.pd-editable-input {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.sipoc-body > .sipoc-title.pd-editable {
+  margin: -2px -6px;
+  padding: 2px 6px;
+}
+.sipoc-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #737373;
+  font-size: 12px;
+  line-height: 16px;
+}
+.sipoc-sub a:hover {
+  color: #0a0a0a;
+  text-decoration: underline;
+}
+.sipoc-text-button {
+  color: #a3a3a3;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sipoc-text-button:hover {
+  color: #0a0a0a;
+}
+.sipoc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.sipoc-in {
+  color: #a3a3a3;
+  font-size: 12px;
+}
+.sipoc-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background: #fff;
+  color: #262626;
+  font-size: 12px;
+  font-weight: 500;
+}
+.sipoc-tool:hover {
+  background: #f5f5f5;
+}
+.sipoc-reads {
+  color: #737373;
+  font-size: 12px;
+}
+.sipoc-link-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px dashed #c4c4c4;
+  border-radius: 7px;
+  color: #525252;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sipoc-link-record svg {
+  width: 11px;
+  height: 11px;
+}
+.sipoc-remove {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #f0f0f0;
+  color: #404040;
+  opacity: 0;
+  cursor: pointer;
+}
+.sipoc-remove svg {
+  width: 12px;
+  height: 12px;
+}
+.sipoc-item:hover .sipoc-remove,
+.sipoc-item:focus-within .sipoc-remove {
+  opacity: 1;
+}
+.sipoc-remove:hover {
+  background: #e5e5e5;
+}
+.sipoc-empty {
+  color: #a3a3a3;
+  font-size: 13px;
+  line-height: 19px;
+}
+.sipoc-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  border: 1px dashed #c4c4c4;
+  border-radius: 12px;
+  color: #525252;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sipoc-add:hover {
+  border-color: #a3a3a3;
+  background: #fafafa;
+  color: #0a0a0a;
+}
+.sipoc-add svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* The process card's rows. */
+.pd-sipoc-process ul {
+  gap: 6px;
+}
+.pd-sipoc-process .pd-process-row {
+  padding: 10px 12px;
+  border: 1px solid #333;
+  border-radius: 12px;
+  background: #222;
+}
+.pd-sipoc-process .pd-process-row span {
+  flex: 1;
+  font-weight: 500;
+}
+.pd-sipoc-process .pd-process-row svg {
+  width: 13px;
+  height: 13px;
+  color: #a3a3a3;
+}
+
+/* The add window. */
+.sipoc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  background: rgb(10 10 10 / 0.2);
+}
+.sipoc-window {
+  display: flex;
+  width: min(440px, 100%);
+  max-height: 76vh;
+  flex-direction: column;
+  border: 1px solid #e5e5e5;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgb(10 10 10 / 0.16);
+  font-family: "Inter Variable", sans-serif;
+}
+.sipoc-window header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 14px;
+}
+.sipoc-window h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.sipoc-window header p {
+  margin-top: 4px;
+  color: #737373;
+  font-size: 13px;
+}
+.sipoc-window header button {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 6px;
+  color: #737373;
+  cursor: pointer;
+}
+.sipoc-window header button svg {
+  width: 16px;
+  height: 16px;
+}
+.sipoc-window-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 20px;
+}
+.sipoc-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #a1a1a1;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px rgb(161 161 161 / 0.35);
+  color: #737373;
+}
+.sipoc-search svg {
+  width: 15px;
+  height: 15px;
+}
+.sipoc-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  color: #0a0a0a;
+  font: inherit;
+  font-size: 14px;
+}
+.sipoc-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f5f5f5;
+}
+.sipoc-tabs button {
+  flex: 1;
+  height: 30px;
+  border-radius: 8px;
+  color: #525252;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sipoc-tabs button[aria-selected="true"] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(10 10 10 / 0.08);
+  color: #0a0a0a;
+  font-weight: 500;
+}
+.sipoc-results {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  padding: 10px 12px;
+}
+.sipoc-results li > button,
+.sipoc-add-name {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.sipoc-results li > button[aria-selected="true"],
+.sipoc-add-name[data-active] {
+  background: #f5f5f5;
+}
+.sipoc-result-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 500;
+}
+.sipoc-result-text small {
+  color: #737373;
+  font-size: 12px;
+  font-weight: 400;
+}
+.sipoc-results kbd {
+  color: #a3a3a3;
+  font-size: 12px;
+}
+.sipoc-results-empty {
+  padding: 10px 8px;
+  color: #737373;
+  font-size: 13px;
+}
+.sipoc-add-name {
+  width: auto;
+  margin: 0 12px 12px;
+  padding: 12px 8px 8px;
+  border-top: 1px solid #ededed;
+  border-radius: 0 0 10px 10px;
+}

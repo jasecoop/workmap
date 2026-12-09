@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "companies": {
+    "footwear-example": "../content/footwear-example/",
+    "ferry-yard-footwear": "../content/ferry-yard-footwear/"
+  }
+}

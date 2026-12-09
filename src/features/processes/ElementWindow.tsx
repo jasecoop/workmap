@@ -1,0 +1,255 @@
+// Centred windows for adding and editing map elements (Paper board ⑩): an
+// icon tile in the element's card colour, a title and one line of help,
+// plain fields, then Cancel and a dark primary button.
+import { useEffect, useRef, type ReactNode } from "react";
+import {
+  ArrowRight,
+  Play,
+  Plus,
+  Square,
+  Workflow,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import "./element-window.css";
+
+export type ElementTone =
+  | "trigger"
+  | "state"
+  | "action"
+  | "automation"
+  | "subprocess"
+  | "workflow"
+  | "settings";
+
+export const ELEMENT_TYPES: {
+  kind:
+    "start" | "state" | "action" | "automation" | "subprocess" | "reference";
+  tone: ElementTone;
+  icon: LucideIcon;
+  title: string;
+  help: string;
+}[] = [
+  {
+    kind: "start",
+    tone: "trigger",
+    icon: Play,
+    title: "Trigger",
+    help: "What kicks the workflow off",
+  },
+  {
+    kind: "state",
+    tone: "state",
+    icon: Square,
+    title: "State",
+    help: 'A stage the work can be in, like "Approved"',
+  },
+  {
+    kind: "action",
+    tone: "action",
+    icon: ArrowRight,
+    title: "Action",
+    help: "Something a person does to move it on",
+  },
+  {
+    kind: "automation",
+    tone: "automation",
+    icon: Zap,
+    title: "Automation",
+    help: "A step an agent or a tool does for you",
+  },
+  {
+    kind: "subprocess",
+    tone: "subprocess",
+    icon: Workflow,
+    title: "Subprocess",
+    help: "A smaller process inside this one",
+  },
+  {
+    kind: "reference",
+    tone: "workflow",
+    icon: Workflow,
+    title: "Existing workflow",
+    help: "Reuse a workflow you've already mapped",
+  },
+];
+
+export function ElementWindow({
+  tone,
+  icon: Icon,
+  title,
+  help,
+  onClose,
+  children,
+  footer,
+  wide,
+}: {
+  tone: ElementTone;
+  icon: LucideIcon;
+  title: string;
+  help: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    // Focus the first field so typing works straight away.
+    const body = panel.current?.querySelector(":scope > :not(header)");
+    // Prefer a text field; otherwise the window itself, so no control shows
+    // a focus ring before it is used.
+    const field = body?.querySelector<HTMLElement>(
+      "input:not([type=hidden]):not([type=time]), textarea, [contenteditable=true]",
+    );
+    (field ?? panel.current)?.focus({ preventScroll: true });
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <div
+      className="element-overlay"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        ref={panel}
+        className="element-window"
+        tabIndex={-1}
+        data-wide={wide || undefined}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <header className="element-window-header">
+          <span className="element-tile" data-tone={tone} aria-hidden="true">
+            <Icon />
+          </span>
+          <div>
+            <h2>{title}</h2>
+            <p>{help}</p>
+          </div>
+          <button
+            type="button"
+            className="element-close"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </header>
+        {children}
+        {footer && <footer className="element-window-footer">{footer}</footer>}
+      </div>
+    </div>
+  );
+}
+
+/** "+ Add element": choose what to add. */
+export function ChooserWindow({
+  processTitle,
+  onChoose,
+  onClose,
+}: {
+  processTitle: string;
+  onChoose: (kind: (typeof ELEMENT_TYPES)[number]["kind"]) => void;
+  onClose: () => void;
+}) {
+  return (
+    <ElementWindow
+      tone="settings"
+      icon={Plus}
+      title="Add to this map"
+      help={`What do you want to add to ${processTitle}?`}
+      onClose={onClose}
+    >
+      <div className="element-chooser">
+        {ELEMENT_TYPES.map(({ kind, tone, icon: Icon, title, help }) => (
+          <button
+            key={kind}
+            type="button"
+            className="element-choice"
+            onClick={() => onChoose(kind)}
+          >
+            <span className="element-tile" data-tone={tone} aria-hidden="true">
+              <Icon />
+            </span>
+            <span>
+              <strong>{title}</strong>
+              <small>{help}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+    </ElementWindow>
+  );
+}
+
+/** A labelled field, with an optional "Optional" note on the right. */
+export function WindowField({
+  label,
+  optional,
+  hint,
+  children,
+}: {
+  label: string;
+  optional?: boolean;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="window-field">
+      <div className="window-field-label">
+        <span>{label}</span>
+        {optional && <small>Optional</small>}
+      </div>
+      {children}
+      {hint && <p className="window-field-hint">{hint}</p>}
+    </div>
+  );
+}
+
+/** A row of mutually exclusive options, like "First state / In between". */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: [T, string][];
+  onChange: (value: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="window-segmented" role="radiogroup" aria-label={label}>
+      {options.map(([option, text]) => (
+        <button
+          key={option}
+          type="button"
+          role="radio"
+          aria-checked={value === option}
+          onClick={() => onChange(option)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A plain sentence that reads back what was chosen. */
+export function ReadBack({
+  tone,
+  children,
+}: {
+  tone: ElementTone;
+  children: ReactNode;
+}) {
+  return (
+    <p className="window-readback" data-tone={tone}>
+      {children}
+    </p>
+  );
+}
