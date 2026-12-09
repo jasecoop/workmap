@@ -24,12 +24,18 @@
   flex-direction: column;
   gap: 12px;
 }
+/* Inside the map, top right, level with the path on the left. */
 .process-map-toolbar {
+  position: absolute;
+  z-index: 10;
+  top: 16px;
+  right: 24px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
+  padding: 4px;
+  border-radius: 10px;
+  background: #ffffffef;
 }
 .process-map-path {
   display: flex;
@@ -225,7 +231,8 @@
   z-index: 10;
   top: 20px;
   left: 24px;
-  max-width: calc(100% - 48px);
+  /* Leaves room for the map actions on the right. */
+  max-width: calc(100% - 420px);
   padding: 4px 8px;
   border-radius: 8px;
   background: #ffffffef;
@@ -510,13 +517,6 @@
   font-size: 12px;
 }
 
-/* The preview appears at 60% zoom; card geometry and connection anchors stay fixed. */
-.process-map-element.is-overview .process-map-title {
-  margin-block: auto;
-  font-size: 24px;
-  line-height: 1.15;
-  -webkit-line-clamp: 3;
-}
 /* Keep ports in front of the animated card's stacking context. */
 .process-map-element {
   position: relative;
@@ -690,4 +690,252 @@
 .process-map-element .process-map-title:hover,
 .process-map-element .process-map-enter:hover {
   color: color-mix(in srgb, currentColor 62%, #000);
+}
+
+/* Narrow screens: the actions stay top right, the path drops below them. */
+@media (max-width: 767px) {
+  .process-map-toolbar {
+    top: 12px;
+    right: 12px;
+  }
+  .process-map-caption {
+    top: 60px;
+    left: 12px;
+    max-width: calc(100% - 24px);
+  }
+}
+
+/* Automation status per step (see automation.mjs and StepStatus.tsx).
+   Manual is grey, AI-assisted violet, automated amber. */
+.process-map-element.has-approval {
+  height: 156px;
+}
+.process-map-element.has-tools.has-approval {
+  height: 188px;
+}
+.process-map-element.is-faded {
+  opacity: 0.32;
+  transition: opacity 160ms ease;
+}
+.step-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid rgb(0 0 0 / 8%);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.step-level {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  color: #404040;
+  font-weight: 500;
+}
+.step-status[data-level="assisted"] .step-level {
+  color: #5b3fa8;
+}
+.step-status[data-level="automated"] .step-level {
+  color: #8a5a0b;
+}
+.step-level-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #525252;
+}
+.step-level-icon[data-level="assisted"] {
+  background: #ede7fa;
+  color: #6d4cc2;
+}
+.step-level-icon[data-level="automated"] {
+  background: #fff4db;
+  color: #b7791f;
+}
+.step-level-icon svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.25;
+}
+.step-who {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  color: #404040;
+}
+.step-who-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.step-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #525252;
+  font-size: 8px;
+  font-weight: 600;
+}
+.step-avatar-agent {
+  border-radius: 5px;
+  background: #ede7fa;
+  color: #6d4cc2;
+}
+.step-status[data-level="automated"] .step-avatar-agent {
+  background: #fff;
+  color: #7d6a45;
+}
+.step-avatar + .step-avatar {
+  margin-left: -6px;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 70%);
+}
+.step-avatar-agent svg {
+  width: 11px;
+  height: 11px;
+}
+.step-approval {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #9a3412;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.step-approval svg {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  color: #c2410c;
+}
+
+/* The automation filter: bottom centre of the map. */
+.automation-filter {
+  position: absolute;
+  z-index: 10;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 4px 14px rgb(0 0 0 / 8%),
+    0 0 0 1px rgb(0 0 0 / 4%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.automation-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #404040;
+}
+.automation-progress-bar {
+  display: flex;
+  gap: 3px;
+  width: 120px;
+  height: 5px;
+}
+.automation-progress-bar i {
+  flex-basis: 0;
+  border-radius: 3px;
+  background: #d4d4d4;
+}
+.automation-progress-bar i[data-level="automated"] {
+  background: #d9a441;
+}
+.automation-progress-bar i[data-level="assisted"] {
+  background: #cdbef0;
+}
+.automation-filter-options {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-left: 0;
+  border-radius: 10px;
+  background: #f2f2f2;
+}
+.automation-filter-options button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: #525252;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.automation-filter-options button span {
+  color: #a3a3a3;
+  font-size: 12px;
+}
+.automation-filter-options button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 0 0 1px rgb(0 0 0 / 4%);
+  color: #0a0a0a;
+  font-weight: 600;
+}
+.automation-filter-options button[aria-pressed="true"] span {
+  color: #737373;
+}
+@media (max-width: 767px) {
+  .automation-filter {
+    bottom: 12px;
+    gap: 8px;
+    padding-left: 10px;
+  }
+  .automation-progress {
+    display: none;
+  }
+}
+
+/* In the step window: icons in the How it's done choice, and fields in pairs. */
+.window-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.window-level .step-level-icon {
+  background: transparent;
+}
+.window-field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.window-field-pair > :only-child {
+  grid-column: 1 / -1;
 }

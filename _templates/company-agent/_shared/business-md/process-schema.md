@@ -54,9 +54,12 @@ lifecycle:
 - Bound actions must target the container object and set its state property to the output state. Their known state preconditions must agree with the input. An external transition cannot bind a platform action. Missing bindings and incomplete paths remain visible as review issues; they are not filled by inference.
 - Optional action `mentions`: entries `{ object: <object-id>, label: <text-in-title> }`. This provides inline entity references, not execution semantics.
 - Optional transition `tools`: a list of tool record IDs the step uses, for example `[hubspot, gmail]`. Each must be an existing tool; the map shows them on the step's card. The process-level `tools` list stays the summary for the whole process; a step's tools say exactly where each one is used. Naming a tool doesn't connect it or run anything.
-- Optional transition `by`: the person ID who does an action.
-- Optional transition `agent`: the agent ID that runs an automation.
-- Optional transition `approval`: the person ID who approves an automation's result before work moves on.
+- Optional transition `automation`: how the step is done today, `manual`, `assisted` (a person does it with an AI agent's help) or `automated` (an agent runs it). An automated step has `trigger: automatic`, and only an automated step does. Left out, an automatic step counts as automated and anything else as manual.
+- Optional transition `automation_potential`: what the step could become (`assisted` or `automated`). Workmap scores a process by its steps (manual 0, AI-assisted half, automated in full) and shows the score now and the possible score.
+- Optional transition `by`: the person ID who does a manual or AI-assisted step.
+- Optional transition `agent`: the agent ID that runs an automated step, or helps with an AI-assisted one.
+- Optional transition `approval`: the person ID who must approve the step before work moves on. Any step can need it.
+- Optional transition `instructions`: how to do the step well, as a list of short lines (`- Match the payment to the invoice number`). People and agents both follow them; Workmap shows and edits them beside the step.
 - Object/state-property pairs occur at most once per process. Nested container `parent` references must form an acyclic hierarchy.
 - Optional `position: { x, y }` uses finite coordinates within ±1,000,000; arrange on the 32-pixel grid. State cards are 4 × 4 cells, subprocess windows 10 × 6 cells. Layout is presentation, not business meaning.
 

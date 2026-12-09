@@ -15,7 +15,13 @@ import { ObjectsCanvas } from "@/features/objects/ObjectsCanvas";
 import { Departments } from "@/features/departments/Departments";
 import { ObjectsList } from "@/features/objects/ObjectsList";
 import { Catalogue } from "@/features/catalogue/Catalogue";
-import { ObjectDetail } from "@/features/objects/ObjectDetail";
+import {
+  ActionView,
+  DepartmentView,
+  LinkView,
+  ObjectView,
+  PropertyView,
+} from "@/features/views/ViewPages";
 import { objects } from "@/features/objects/map-model";
 import { DefinitionEditor } from "@/features/editor/DefinitionEditor";
 
@@ -29,6 +35,7 @@ import { objectContextBackground } from "@/features/objects/object-context";
 import { Directory } from "@/features/directory/Directory";
 import { Dashboard } from "@/features/overview/Dashboard";
 import { CloudSlot } from "@/extensions/CloudSlot";
+import { ArrowRight, Link2, List, Users, Workflow } from "lucide-react";
 
 import brain from "@/lib/brain";
 import { referenceText } from "@/lib/entity-references.mjs";
@@ -119,11 +126,32 @@ function currentPath() {
     return path;
   if (/^\/(tools|skills|assets|people)\/[a-z][a-z0-9.-]*$/.test(path))
     return path;
+  // A building block's own page: a department, property, link or action.
+  if (
+    /^\/business-map\/(departments|properties|link-types|actions)\/[A-Za-z0-9._-]+$/.test(
+      path,
+    )
+  )
+    return path;
   if (path === "/business-map/action-groups") return "/business-map/actions";
   if (path === "/business-map/groups") return "/business-map/departments";
   if (path === "/business-map/object-types") return "/business-map/objects";
   if (path === "/business-map") return "/business-map/map";
   return validPaths.has(path) ? path : "/processes";
+}
+
+// The kind shown in the top bar on a building block's own page.
+const viewKinds = {
+  departments: { label: "Department", icon: Users },
+  objects: { label: "Object", icon: List },
+  properties: { label: "Property", icon: List },
+  "link-types": { label: "Link", icon: Link2 },
+  actions: { label: "Action", icon: ArrowRight },
+} as const;
+function viewKindOf(path: string, view: RegExpMatchArray | null) {
+  if (view) return viewKinds[view[1] as keyof typeof viewKinds];
+  if (/^\/business-map\/objects\/[^/]+/.test(path)) return viewKinds.objects;
+  return null;
 }
 
 export function App() {
@@ -154,6 +182,11 @@ export function App() {
   const editingWorkflow = processRoute?.[2] === "edit";
   const isMap = path === "/processes" || path === "/business-map/object-map";
   const isObjects = path === "/business-map/objects";
+  // A building block's own page (an object's lives at objects/<id>).
+  const viewRoute = path.match(
+    /^\/business-map\/(departments|properties|link-types|actions)\/([^/]+)$/,
+  );
+  const viewKind = viewKindOf(path, viewRoute);
   const objectRoute = path.match(
     /^\/business-map\/objects\/([^/]+)(?:\/([^/]+))?$/,
   );
@@ -215,7 +248,16 @@ export function App() {
           className="station-workspace"
           data-map={isMap}
         >
-          <header className="station-breadcrumb">
+          {/* On a process page the map's own breadcrumb shows the path, so
+              the top bar keeps only its actions. */}
+          <header
+            className="station-breadcrumb"
+            data-process={
+              (processRoute && processRoute[1] !== "agents") || viewKind
+                ? "true"
+                : undefined
+            }
+          >
             <SidebarTrigger />
             <nav aria-label="Breadcrumb">
               {workflowTitle ? (
@@ -250,6 +292,18 @@ export function App() {
                 </>
               )}
             </nav>
+            {processRoute && processRoute[1] !== "agents" && (
+              <span className="station-kind">
+                <Workflow aria-hidden="true" />
+                Process
+              </span>
+            )}
+            {viewKind && (
+              <span className="station-kind">
+                <viewKind.icon aria-hidden="true" />
+                {viewKind.label}
+              </span>
+            )}
             <div className="station-breadcrumb-actions">
               <CloudSlot name="share" />
             </div>
@@ -296,11 +350,18 @@ export function App() {
               automationId={processRoute[3]}
             />
           ) : objectRoute ? (
-            <ObjectDetail
-              key={`${objectRoute[1]}/${objectRoute[2] ?? "overview"}`}
-              id={objectRoute[1]}
-              tab={objectRoute[2]}
+            <ObjectView key={objectRoute[1]} id={objectRoute[1]} />
+          ) : viewRoute?.[1] === "departments" ? (
+            <DepartmentView key={viewRoute[2]} id={viewRoute[2]} />
+          ) : viewRoute?.[1] === "properties" ? (
+            <PropertyView
+              key={viewRoute[2]}
+              id={decodeURIComponent(viewRoute[2])}
             />
+          ) : viewRoute?.[1] === "link-types" ? (
+            <LinkView key={viewRoute[2]} id={viewRoute[2]} />
+          ) : viewRoute?.[1] === "actions" ? (
+            <ActionView key={viewRoute[2]} id={viewRoute[2]} />
           ) : path === "/business-map/object-map" ? (
             <ObjectsCanvas />
           ) : isObjects ? (

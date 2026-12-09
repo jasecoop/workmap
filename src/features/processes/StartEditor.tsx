@@ -1,7 +1,8 @@
 // "Add a trigger" (Paper board ⑩, row 4): four option cards, the chosen one
 // opens its settings, then an optional name for the map.
+import { ChoiceSelect } from "@/components/choice-select";
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Box, ListChecks, Workflow, X } from "lucide-react";
 import { ReferenceInput } from "../references/ReferenceInput";
 import { referenceText } from "../../lib/entity-references.mjs";
 import brain from "../../lib/brain";
@@ -122,23 +123,20 @@ export function StartEditor({
         label="Starts with"
         hint="Saving describes when work starts. It doesn't switch on a schedule or listener."
       >
-        <select
+        <ChoiceSelect
+          label="Starts at"
           value={value.target ?? ""}
-          onChange={(event) =>
-            onChange({
-              ...value,
-              target: event.target.value || null,
-              handles: undefined,
-            })
+          onChange={(target) =>
+            onChange({ ...value, target: target || null, handles: undefined })
           }
-        >
-          <option value="">Connect on the map later</option>
-          {targets.map((node) => (
-            <option key={node.id} value={node.id}>
-              {referenceText(node.title)}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: "Connect on the map later" },
+            ...targets.map((node) => ({
+              value: node.id,
+              label: referenceText(node.title),
+            })),
+          ]}
+        />
       </WindowField>
     </>
   );
@@ -311,17 +309,17 @@ function Settings({
           {e.frequency === "monthly" && (
             <>
               <span>On day</span>
-              <select
-                aria-label="Day of the month"
-                value={e.day}
-                onChange={(event) =>
-                  setEvent({ ...e, day: Number(event.target.value) })
-                }
-              >
-                {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
-                  <option key={d}>{d}</option>
-                ))}
-              </select>
+              <ChoiceSelect
+                label="Day of the month"
+                size="sm"
+                className="choice-inline"
+                value={String(e.day)}
+                onChange={(day) => setEvent({ ...e, day: Number(day) })}
+                options={Array.from({ length: 28 }, (_, i) => ({
+                  value: String(i + 1),
+                  label: String(i + 1),
+                }))}
+              />
             </>
           )}
           <span>at</span>
@@ -332,17 +330,17 @@ function Settings({
             value={e.time}
             onChange={(event) => setEvent({ ...e, time: event.target.value })}
           />
-          <select
-            aria-label="Time zone"
+          <ChoiceSelect
+            label="Time zone"
+            size="sm"
+            className="choice-inline"
             value={e.timezone}
-            onChange={(event) =>
-              setEvent({ ...e, timezone: event.target.value })
-            }
-          >
-            {zones.map((zone) => (
-              <option key={zone}>{zone}</option>
-            ))}
-          </select>
+            onChange={(timezone) => setEvent({ ...e, timezone })}
+            options={zones.map((zone) => ({
+              value: zone,
+              label: zone.replace(/_/g, " "),
+            }))}
+          />
         </div>
         <ReadBack tone="trigger">
           <span>
@@ -359,44 +357,35 @@ function Settings({
     return (
       <div className="window-option-settings">
         <WindowField label="Which record">
-          <select
-            required
+          <ChoiceSelect
+            label="Which record"
             value={e.object}
-            onChange={(event) =>
-              setEvent({
-                ...e,
-                object: event.target.value,
-                property: "",
-                value: null,
-              })
+            onChange={(object) =>
+              setEvent({ ...e, object, property: "", value: null })
             }
-          >
-            <option value="">Choose a record…</option>
-            {brain.objects.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
+            placeholder="Choose a record…"
+            options={brain.objects.map((o) => ({
+              value: o.id,
+              label: o.name,
+              icon: <Box />,
+            }))}
+          />
         </WindowField>
         <WindowField label="Which field">
-          <select
-            required
+          <ChoiceSelect
+            label="Which field"
             disabled={!object}
             value={e.property}
-            onChange={(event) =>
-              setEvent({ ...e, property: event.target.value, value: null })
-            }
-          >
-            <option value="">Choose a field…</option>
-            {object?.properties
+            onChange={(property) => setEvent({ ...e, property, value: null })}
+            placeholder="Choose a field…"
+            options={(object?.properties ?? [])
               .filter((p) => ["text", "enum"].includes(p.type))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name ?? p.id}
-                </option>
-              ))}
-          </select>
+              .map((p) => ({
+                value: p.id,
+                label: p.name ?? p.id,
+                icon: <ListChecks />,
+              }))}
+          />
         </WindowField>
         <Segmented
           label="Change"
@@ -414,18 +403,15 @@ function Settings({
         />
         {e.value !== null &&
           (property?.type === "enum" ? (
-            <select
-              aria-label="New value"
-              required
+            <ChoiceSelect
+              label="New value"
               value={e.value}
-              onChange={(event) =>
-                setEvent({ ...e, value: event.target.value })
-              }
-            >
-              {property.options?.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+              onChange={(value) => setEvent({ ...e, value })}
+              options={(property.options ?? []).map((v) => ({
+                value: v,
+                label: v,
+              }))}
+            />
           ) : (
             <input
               aria-label="New value"
@@ -443,24 +429,21 @@ function Settings({
     return (
       <div className="window-option-settings">
         <WindowField label="Which workflow">
-          <select
-            required
+          <ChoiceSelect
+            label="Workflow"
             value={e.process}
-            onChange={(event) =>
-              setEvent({ ...e, process: event.target.value })
-            }
-          >
-            <option value="">Choose a workflow…</option>
-            {brain.processes
+            onChange={(process) => setEvent({ ...e, process })}
+            placeholder="Choose a workflow…"
+            options={brain.processes
               .filter(
                 (p) => p.id !== processId && p.process_role !== "company-root",
               )
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {referenceText(p.title)}
-                </option>
-              ))}
-          </select>
+              .map((p) => ({
+                value: p.id,
+                label: referenceText(p.title),
+                icon: <Workflow />,
+              }))}
+          />
         </WindowField>
         <Segmented
           label="When"
@@ -477,24 +460,23 @@ function Settings({
         />
         {e.signal === "handoff" && (
           <WindowField label="What it hands over" optional>
-            <select
+            <ChoiceSelect
+              label="What's handed over"
               value={e.handoff_object ?? ""}
-              onChange={(event) => {
-                const next: typeof e = {
-                  ...e,
-                  handoff_object: event.target.value || null,
-                };
+              onChange={(object) => {
+                const next: typeof e = { ...e, handoff_object: object || null };
                 if (!next.handoff_object) delete next.handoff_object;
                 setEvent(next);
               }}
-            >
-              <option value="">Not linked</option>
-              {brain.objects.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "Not linked" },
+                ...brain.objects.map((o) => ({
+                  value: o.id,
+                  label: o.name,
+                  icon: <Box />,
+                })),
+              ]}
+            />
           </WindowField>
         )}
       </div>

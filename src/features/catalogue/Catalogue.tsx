@@ -234,8 +234,16 @@ export function Catalogue({ kind }: { kind: CatalogueKind }) {
                 className="blocks-row"
                 role="button"
                 tabIndex={0}
-                onClick={() => setSelected(p.id)}
-                onKeyDown={(e) => openOnKey(e, () => setSelected(p.id))}
+                onClick={() =>
+                  (window.location.hash = `/business-map/properties/${encodeURIComponent(p.id)}`)
+                }
+                onKeyDown={(e) =>
+                  openOnKey(
+                    e,
+                    () =>
+                      (window.location.hash = `/business-map/properties/${encodeURIComponent(p.id)}`),
+                  )
+                }
               >
                 <span
                   className="blocks-row-tile"
@@ -289,8 +297,16 @@ export function Catalogue({ kind }: { kind: CatalogueKind }) {
               role="button"
               tabIndex={0}
               aria-label={`${objectName(link.from)} ${link.label} ${objectName(link.to)}`}
-              onClick={() => setSelected(link.id)}
-              onKeyDown={(e) => openOnKey(e, () => setSelected(link.id))}
+              onClick={() =>
+                (window.location.hash = `/business-map/link-types/${encodeURIComponent(link.id)}`)
+              }
+              onKeyDown={(e) =>
+                openOnKey(
+                  e,
+                  () =>
+                    (window.location.hash = `/business-map/link-types/${encodeURIComponent(link.id)}`),
+                )
+              }
             >
               <span className="blocks-row-tile" aria-hidden="true">
                 <Link2 />
@@ -323,8 +339,16 @@ export function Catalogue({ kind }: { kind: CatalogueKind }) {
               className="blocks-row"
               role="button"
               tabIndex={0}
-              onClick={() => setSelected(action.id)}
-              onKeyDown={(e) => openOnKey(e, () => setSelected(action.id))}
+              onClick={() =>
+                (window.location.hash = `/business-map/actions/${encodeURIComponent(action.id)}`)
+              }
+              onKeyDown={(e) =>
+                openOnKey(
+                  e,
+                  () =>
+                    (window.location.hash = `/business-map/actions/${encodeURIComponent(action.id)}`),
+                )
+              }
             >
               <span
                 className="blocks-row-tile"

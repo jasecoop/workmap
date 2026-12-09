@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChoiceSelect } from "@/components/choice-select";
 import {
   ArrowRight,
   ChartNoAxesCombined,
@@ -82,14 +83,17 @@ export function Dashboard() {
         </span>
         <label>
           Sales period{" "}
-          <select
-            aria-label="Sales period"
-            value={period}
-            onChange={(e) => setPeriod(Number(e.target.value))}
-          >
-            <option value={6}>Last 6 weeks</option>
-            <option value={3}>Last 3 weeks</option>
-          </select>
+          <ChoiceSelect
+            label="Sales period"
+            size="sm"
+            className="choice-inline"
+            value={String(period)}
+            onChange={(next) => setPeriod(Number(next))}
+            options={[
+              { value: "6", label: "Last 6 weeks" },
+              { value: "3", label: "Last 3 weeks" },
+            ]}
+          />
         </label>
       </div>
       <div className="overview-kpis">

@@ -27,6 +27,56 @@
   align-items: center;
   gap: 12px;
 }
+/* View: Map or Details, leading the row under a process's title. */
+.process-view-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-right: 20px;
+}
+.process-view-field > span {
+  color: #737373;
+  font-size: 12px;
+}
+.process-view-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f0f0f0;
+}
+.process-view-switch a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #525252;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.process-view-switch a:hover {
+  color: #0a0a0a;
+}
+.process-view-switch a[aria-current="page"] {
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 0 0 1px rgb(0 0 0 / 4%);
+  color: #0a0a0a;
+}
+.process-view-switch a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+.process-view-switch svg {
+  width: 15px;
+  height: 15px;
+}
 .process-owner {
   display: flex;
   align-items: center;
@@ -1326,22 +1376,60 @@
 .process-question-pill:hover {
   background: #fbeccf;
 }
-.process-status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  margin-left: auto;
-  padding: 0 10px;
-  border: 1px solid #e5e5e5;
-  border-radius: 999px;
-  color: #404040;
-  font-size: 13px;
+
+/* In the row under a process's title: how automated it is now and could be. */
+.automation-score {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-right: 12px;
 }
-.process-status-chip::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border: 1.5px solid #d97706;
-  border-radius: 999px;
+.automation-score-label {
+  color: #737373;
+  font-size: 12px;
+  line-height: 18px;
+}
+.automation-score-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  height: 26px;
+  padding-top: 4px;
+  color: #737373;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.automation-score-value strong {
+  color: #0a0a0a;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.automation-score-value .automation-score-possible {
+  color: #8a5a0b;
+}
+.automation-score-sep {
+  padding: 0 2px;
+  color: #c4c4c4;
+}
+.automation-score-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 140px;
+  height: 4px;
+  margin-bottom: 4px;
+  border-radius: 2px;
+  background: #eeeeee;
+}
+.automation-score-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+}
+.automation-score-bar i[data-kind="possible"] {
+  background: #f1dfb4;
+}
+.automation-score-bar i[data-kind="now"] {
+  background: #d9a441;
 }

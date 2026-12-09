@@ -216,7 +216,29 @@ export function compileLifecycle(
         t.step === null || (process.steps ?? []).includes(t.step),
         `unknown step ${t.step}`,
       );
-      // Who does it (a person), which agent runs an automation, and who has
+      // How the step is done (manual, AI-assisted or automated) and what it
+      // could become. Optional; an automatic step is automated.
+      const levels = ["manual", "assisted", "automated"];
+      if (t.automation != null) {
+        check(levels.includes(t.automation), `invalid automation “${t.automation}” on “${t.title}”`);
+        check(
+          (t.automation === "automated") === (t.trigger === "automatic"),
+          `“${t.title}” is ${t.automation} but its trigger is ${t.trigger}; automated steps are automatic`,
+        );
+      }
+      if (t.automation_potential != null)
+        check(
+          levels.includes(t.automation_potential),
+          `invalid automation_potential “${t.automation_potential}” on “${t.title}”`,
+        );
+      // How to do the step well: short lines of text.
+      if (t.instructions !== undefined)
+        check(
+          Array.isArray(t.instructions) &&
+            t.instructions.every((line) => typeof line === "string" && line.trim()),
+          `instructions on “${t.title}” must be a list of short lines`,
+        );
+      // Who does it (a person), which agent runs or helps with it, and who has
       // to approve it first. All optional.
       if (t.by != null)
         check(people.some((x) => x.id === t.by), `unknown person ${t.by} on “${t.title}”`);

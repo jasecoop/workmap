@@ -84,6 +84,9 @@ export function ElementWindow({
   children,
   footer,
   wide,
+  size,
+  eyebrow,
+  heading,
 }: {
   tone: ElementTone;
   icon: LucideIcon;
@@ -93,21 +96,39 @@ export function ElementWindow({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** "step": the large two-column step window. */
+  size?: "step";
+  /** A small line above the heading, for example "Action · Get paid". */
+  eyebrow?: string;
+  /** Replaces the title and help, for example with an editable name. */
+  heading?: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  // Escape closes the window. The latest onClose is kept in a ref, so a
+  // re-render (every keystroke) doesn't re-run the focus below.
+  const close = useRef(onClose);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    // Focus the first field so typing works straight away.
-    const body = panel.current?.querySelector(":scope > :not(header)");
-    // Prefer a text field; otherwise the window itself, so no control shows
-    // a focus ring before it is used.
-    const field = body?.querySelector<HTMLElement>(
-      "input:not([type=hidden]):not([type=time]), textarea, [contenteditable=true]",
-    );
-    (field ?? panel.current)?.focus({ preventScroll: true });
-    return () => window.removeEventListener("keydown", key);
+    close.current = onClose;
   }, [onClose]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  // When the window opens, focus the first field so typing works straight
+  // away; otherwise the window itself, so no control shows a focus ring
+  // before it's used. The step window opens on its content: its first field
+  // is a dropdown that shouldn't look selected.
+  useEffect(() => {
+    const body = panel.current?.querySelector(":scope > :not(header)");
+    const field =
+      panel.current?.dataset.size === "step"
+        ? null
+        : body?.querySelector<HTMLElement>(
+            "input:not([type=hidden]):not([type=time]):not([aria-hidden=true]), textarea, [contenteditable=true]",
+          );
+    (field ?? panel.current)?.focus({ preventScroll: true });
+  }, []);
   return (
     <div
       className="element-overlay"
@@ -118,6 +139,7 @@ export function ElementWindow({
         className="element-window"
         tabIndex={-1}
         data-wide={wide || undefined}
+        data-size={size}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -127,8 +149,13 @@ export function ElementWindow({
             <Icon />
           </span>
           <div>
-            <h2>{title}</h2>
-            <p>{help}</p>
+            {eyebrow && <p className="element-eyebrow">{eyebrow}</p>}
+            {heading ?? (
+              <>
+                <h2>{title}</h2>
+                <p>{help}</p>
+              </>
+            )}
           </div>
           <button
             type="button"
@@ -218,7 +245,7 @@ export function Segmented<T extends string>({
   label,
 }: {
   value: T;
-  options: [T, string][];
+  options: [T, ReactNode][];
   onChange: (value: T) => void;
   label: string;
 }) {

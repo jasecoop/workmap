@@ -1,12 +1,20 @@
 // Pieces of the add-element windows that keep their own state: who runs an
 // automation, and the searchable list of existing workflows.
 import { useState } from "react";
-import { Search, Workflow } from "lucide-react";
+import { Bot, Search, Workflow } from "lucide-react";
+import { ChoiceSelect, InitialsAvatar } from "@/components/choice-select";
 import brain from "../../lib/brain";
 import { referenceText } from "../../lib/entity-references.mjs";
 import type { LifecycleTransition } from "./lifecycle-types";
 import { referenceWouldCycle } from "./process-navigation";
 import { Segmented, WindowField } from "./ElementWindow";
+import {
+  LEVELS,
+  levelOf,
+  potentialOf,
+  type AutomationLevel,
+} from "./automation.mjs";
+import { LevelTabs, PotentialChoice, ToolPicker } from "./StepWindowParts";
 
 export const stepTools = brain.tools.filter(
   (t) => !t.resourceType || t.resourceType === "tool",
@@ -24,19 +32,60 @@ export function PersonSelect({
   empty: string;
 }) {
   return (
-    <select
-      aria-label={label}
+    <ChoiceSelect
+      label={label}
       value={value ?? ""}
-      onChange={(e) => onChange(e.target.value || null)}
-    >
-      <option value="">{empty}</option>
-      {brain.people.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.title}
-          {p.role ? ` · ${p.role}` : ""}
-        </option>
-      ))}
-    </select>
+      onChange={(id) => onChange(id || null)}
+      options={[
+        {
+          value: "",
+          label: empty,
+          icon: <span className="choice-icon-none" />,
+        },
+        ...brain.people.map((p) => ({
+          value: p.id,
+          label: p.title,
+          detail: p.role,
+          icon: <InitialsAvatar name={p.title} />,
+        })),
+      ]}
+    />
+  );
+}
+
+/** Pick an agent: one that runs a step, or helps a person with it. */
+export function AgentSelect({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string | null | undefined;
+  onChange: (id: string | null) => void;
+}) {
+  return (
+    <ChoiceSelect
+      label={label}
+      value={value ?? ""}
+      onChange={(id) => onChange(id || null)}
+      placeholder="Choose an agent…"
+      options={[
+        {
+          value: "",
+          label: "Choose an agent…",
+          icon: <span className="choice-icon-none" />,
+        },
+        ...brain.agents.map((a) => ({
+          value: a.id,
+          label: a.title,
+          icon: (
+            <span className="choice-icon-agent">
+              <Bot aria-hidden="true" />
+            </span>
+          ),
+        })),
+      ]}
+    />
   );
 }
 
@@ -98,13 +147,13 @@ export function AutomationRunner({
   };
   return (
     <>
-      <WindowField label="Who runs it">
+      <WindowField label="Who runs it?">
         <Segmented
-          label="Who runs it"
+          label="Who runs it?"
           value={mode}
           options={[
-            ["agent", "An agent"],
-            ["tool", "A tool"],
+            ["agent", "An AI agent"],
+            ["tool", "A tool's own automation"],
           ]}
           onChange={(next) => {
             setMode(next);
@@ -113,66 +162,150 @@ export function AutomationRunner({
           }}
         />
       </WindowField>
-      {mode === "agent" ? (
-        <WindowField
-          label="Agent"
-          hint={
-            brain.agents.length
-              ? undefined
-              : "No agents yet. Add one on the Agents page."
-          }
-        >
-          <select
-            aria-label="Agent"
-            value={value.agent ?? ""}
-            onChange={(e) =>
-              onChange({ ...value, agent: e.target.value || null })
+      <div className="window-field-pair">
+        {mode === "agent" && (
+          <WindowField
+            label="Agent"
+            hint={
+              brain.agents.length
+                ? undefined
+                : "No agents yet. Add one on the Agents page."
             }
           >
-            <option value="">Choose an agent…</option>
-            {brain.agents.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.title}
-              </option>
-            ))}
-          </select>
-        </WindowField>
-      ) : null}
-      <WindowField
-        label={mode === "agent" ? "Tools it uses" : "Which tool"}
-        optional={mode === "agent"}
-      >
-        <ToolChips value={value.tools} onChange={setTools} />
-      </WindowField>
-      <div className="window-switch-row">
-        <div>
-          <strong>Needs a person's approval</strong>
-          <small>Someone checks the result before the work moves on</small>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          className="window-switch"
-          aria-label="Needs a person's approval"
-          aria-checked={value.approval !== undefined && value.approval !== null}
-          disabled={!brain.people.length}
-          onClick={() =>
-            onChange({
-              ...value,
-              approval: value.approval ? null : (brain.people[0]?.id ?? null),
-            })
-          }
-        />
+            <AgentSelect
+              label="Agent"
+              value={value.agent}
+              onChange={(agent) => onChange({ ...value, agent })}
+            />
+          </WindowField>
+        )}
+        <ApprovalField value={value} onChange={onChange} />
       </div>
-      {value.approval && (
-        <WindowField label="Who approves">
-          <PersonSelect
-            label="Who approves"
-            value={value.approval}
-            empty="Choose a person…"
-            onChange={(approval) => onChange({ ...value, approval })}
-          />
-        </WindowField>
+      <WindowField label={mode === "agent" ? "Tools it uses" : "Which tool"}>
+        <ToolPicker value={value.tools} onChange={setTools} />
+      </WindowField>
+    </>
+  );
+}
+
+/** Who must approve a step before the work moves on. Any step can need it. */
+export function ApprovalField({
+  value,
+  onChange,
+}: {
+  value: LifecycleTransition;
+  onChange: (value: LifecycleTransition) => void;
+}) {
+  return (
+    <WindowField label="Needs approval from" optional>
+      <PersonSelect
+        label="Needs approval from"
+        value={value.approval}
+        empty="No approval needed"
+        onChange={(approval) => {
+          const next: LifecycleTransition = { ...value, approval };
+          if (!approval) delete next.approval;
+          onChange(next);
+        }}
+      />
+    </WindowField>
+  );
+}
+
+/**
+ * How a step is done (manual, AI-assisted or automated): tabs, and the fields
+ * each one needs underneath: who does it, the AI that helps or the agent that
+ * runs it, who approves it and the tools it uses. Then whether it could be
+ * automated further.
+ */
+export function StepAutomationFields({
+  value,
+  onChange,
+}: {
+  value: LifecycleTransition;
+  onChange: (value: LifecycleTransition) => void;
+}) {
+  const level = levelOf(value);
+  const could = potentialOf(value);
+  function setLevel(next: AutomationLevel) {
+    const step: LifecycleTransition = {
+      ...value,
+      trigger: next === "automated" ? "automatic" : "manual",
+      automation: next,
+    };
+    // Manual is the default, so the file stays as it was.
+    if (next === "manual") {
+      delete step.automation;
+      step.agent = null;
+    }
+    // An automated step is run by its agent, not a person.
+    if (next === "automated") step.by = null;
+    if (LEVELS.indexOf(could) <= LEVELS.indexOf(next))
+      delete step.automation_potential;
+    onChange(step);
+  }
+  const setTools = (tools: string[]) => {
+    const next: LifecycleTransition = { ...value, tools };
+    if (!tools.length) delete next.tools;
+    onChange(next);
+  };
+  return (
+    <>
+      <LevelTabs level={level} onChange={setLevel}>
+        {level === "automated" ? (
+          <AutomationRunner value={value} onChange={onChange} />
+        ) : (
+          <>
+            <div className="window-field-pair">
+              <WindowField label="Who completes this action?">
+                <PersonSelect
+                  label="Who completes this action?"
+                  value={value.by}
+                  empty="Anyone on the team"
+                  onChange={(by) => onChange({ ...value, by })}
+                />
+              </WindowField>
+              {level === "assisted" ? (
+                <WindowField
+                  label="Which AI helps?"
+                  hint={
+                    brain.agents.length
+                      ? undefined
+                      : "No agents yet. Add one on the Agents page."
+                  }
+                >
+                  <AgentSelect
+                    label="Which AI helps?"
+                    value={value.agent}
+                    onChange={(agent) => onChange({ ...value, agent })}
+                  />
+                </WindowField>
+              ) : (
+                <ApprovalField value={value} onChange={onChange} />
+              )}
+            </div>
+            {level === "assisted" && (
+              <ApprovalField value={value} onChange={onChange} />
+            )}
+            <WindowField label="Tools used">
+              <ToolPicker value={value.tools} onChange={setTools} />
+            </WindowField>
+          </>
+        )}
+      </LevelTabs>
+      {level !== "automated" && (
+        <PotentialChoice
+          level={level}
+          value={could}
+          onChange={(choice) => {
+            const next: LifecycleTransition = {
+              ...value,
+              automation_potential: choice,
+            };
+            if (choice === level) delete next.automation_potential;
+            onChange(next);
+          }}
+        />
       )}
     </>
   );

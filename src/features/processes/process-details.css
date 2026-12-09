@@ -5,7 +5,7 @@
   gap: 28px;
   height: calc(100dvh - 64px);
   overflow: auto;
-  padding: 16px 8px 24px;
+  padding: 12px 8px 24px;
   color: #0a0a0a;
   font-family: "Inter Variable", sans-serif;
 }
@@ -17,6 +17,8 @@
 }
 .pd-header > .pd-subtitle {
   align-self: stretch;
+  /* Same gap under the title as on the map. */
+  margin-top: 2px;
 }
 .pd-save-status {
   margin-left: auto;
@@ -158,12 +160,16 @@ input.pd-editable-input {
 .pd-subtitle input.pd-editable-input {
   flex: 0 1 auto;
 }
+/* Matches the title on the map (font, size, colour and position), so
+   switching between Map and Details doesn't change it. */
 .pd-title,
 .pd-title.pd-editable-input {
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 46px;
-  letter-spacing: -0.025em;
+  font-family: "BB System Pro", "Inter Variable", sans-serif;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 40px;
+  letter-spacing: -0.035em;
+  color: #252525;
 }
 .pd-summary {
   color: #404040;
@@ -172,9 +178,28 @@ input.pd-editable-input {
 }
 
 /* The four-column row: what, when, department, owner. */
+/* Lines up with the map view's row, so switching views doesn't jump. */
+.pd-view-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 8px;
+  margin-top: -26px;
+  padding: 12px 0;
+  border-top: 1px solid #e5e5e5;
+}
+/* Same spacing and label size as the map view's row. */
+.pd-view-row > .pd-field {
+  gap: 4px;
+  margin-right: 12px;
+}
+.pd-view-row .pd-field-label {
+  font-size: 12px;
+  line-height: 18px;
+}
 .pd-overview {
   display: grid;
-  grid-template-columns: 1.6fr 1.2fr 1fr 1fr;
+  grid-template-columns: minmax(0, 360px) minmax(0, 360px);
   gap: 32px;
   padding: 20px 0;
   border-block: 1px solid #e5e5e5;
@@ -278,10 +303,28 @@ input.pd-editable-input {
 }
 .pd-sipoc-scroll {
   display: flex;
-  gap: 8px;
+  gap: 0;
   overflow-x: auto;
   scrollbar-width: thin;
   scroll-snap-type: x proximity;
+}
+/* A small arrow between stages, level with the stage titles. */
+.pd-sipoc-arrow {
+  display: flex;
+  flex: 0 0 28px;
+  justify-content: center;
+  padding-top: 24px;
+}
+.pd-sipoc-arrow svg {
+  box-sizing: content-box;
+  width: 12px;
+  height: 12px;
+  padding: 4px;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  background: #fff;
+  color: #525252;
+  stroke-width: 2.25;
 }
 .pd-sipoc-card {
   display: flex;
@@ -716,6 +759,13 @@ input.pd-editable-input {
   }
 }
 @media (max-width: 700px) {
+  /* The save note drops below the summary instead of squeezing it. */
+  .pd-subtitle {
+    flex-wrap: wrap;
+  }
+  .pd-save-status {
+    margin-left: 0;
+  }
   .pd-overview,
   .pd-guidance-columns {
     grid-template-columns: 1fr;

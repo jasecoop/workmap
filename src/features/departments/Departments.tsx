@@ -53,7 +53,7 @@ export function Departments() {
             return (
               <BlockItem
                 key={department.id}
-                href={`#/business-map/objects?department=${encodeURIComponent(department.id)}`}
+                href={`#/business-map/departments/${encodeURIComponent(department.id)}`}
                 icon={<Users />}
                 color={department.color}
                 tint={department.tint}

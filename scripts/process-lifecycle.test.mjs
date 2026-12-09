@@ -76,6 +76,11 @@ test("invalid lifecycle references and action effects cannot compile", () => {
     [(c) => (c.transitions[0].to = "draft"), /must change state/],
     [(c) => (c.states[0].terminal = true), /terminal state/],
     [(c) => (c.transitions[0].trigger = "external"), /external transitions/],
+    [(c) => (c.transitions[0].automation = "robotic"), /invalid automation/],
+    [(c) => (c.transitions[0].automation = "automated"), /automated steps are automatic/],
+    [(c) => (c.transitions[0].automation_potential = "magic"), /invalid automation_potential/],
+    [(c) => (c.transitions[0].instructions = "Do it"), /list of short lines/],
+    [(c) => (c.transitions[0].instructions = ["Check it", ""]), /list of short lines/],
     [
       (c) => {
         c.transitions[0].from = "review";
@@ -107,6 +112,16 @@ test("invalid lifecycle references and action effects cannot compile", () => {
     () => compileLifecycle(process([container()]), objects, wrongPrecondition),
     /precondition conflicts/,
   );
+});
+test("a step records how it's done and what it could become", () => {
+  const c = container();
+  Object.assign(c.transitions[0], {
+    automation: "assisted",
+    automation_potential: "automated",
+  });
+  const [compiled] = compileLifecycle(process([c]), objects, actions).containers;
+  assert.equal(compiled.transitions[0].automation, "assisted");
+  assert.equal(compiled.transitions[0].automation_potential, "automated");
 });
 test("incomplete and automatic mappings remain drafts with visible issues", () => {
   const c = container();

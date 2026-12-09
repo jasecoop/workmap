@@ -82,6 +82,7 @@ export function authoringGuide(root) {
       "Every person needs `group`: an existing department ID.",
       "Write one Intelligence source (`intelligence/sources/<object-id>.md`, skeleton `source`) per object whose records live in a known tool; `primary.tool` must be a tool record ID, or set `primary: null`. One file per object.",
       "Give each lifecycle transition a `tools` list naming the tool records that step uses (for example `tools: [hubspot, gmail]`), so the map shows where each tool is used. Also list them in the process's `tools`.",
+      "Say how each lifecycle transition is done: `by` (the person), `automation` (`manual`, `assisted` when AI helps, or `automated` with `trigger: automatic` and an `agent`), `approval` (the person who must approve it, if anyone) and `automation_potential` (`assisted` or `automated`) where a step could clearly be automated further. Give each step a few `instructions`: short lines saying how to do it well. Leave out what you don't know.",
       "Write one company map (`processes/company-map/process.md`, ID `process.company-map`) placing each main process as a reference, 640 apart on x, with handoffs between them in order.",
       "Space lifecycle maps so every step is readable: states 576 apart on x (x: 0, 576, 1152, …), each transition between its two states (x half-way minus 48, same y), branches and other containers 320 apart on y, and starts at x: -320. States are 128 wide and transitions 224 wide, so anything closer overlaps.",
     ],

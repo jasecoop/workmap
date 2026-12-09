@@ -70,7 +70,7 @@ Call `get_authoring_guide` for file paths, the process graph schema, skeletons a
 - **Processes:** one per recurring outcome. A main process for the typical job is usually right, plus any separate repeatable ones the person described. Example: a kitchen business might have "Win a job" (enquiry to deposit), "Deliver a kitchen" (design to fit) and "Get paid" (invoice to balance). For each:
   - set the owning department (`group`), the people and tools involved, the trigger, the purpose and the exception;
   - bind the main object and its status property;
-  - draw the `lifecycle` graph with states for its stages and transitions bound to the published actions where they match, giving each transition the `tools` it uses (for example the quote is sent from HubSpot, the invoice from Xero);
+  - draw the `lifecycle` graph with states for its stages and transitions bound to the published actions where they match, giving each transition the `tools` it uses (for example the quote is sent from HubSpot, the invoice from Xero), who does it (`by`), how it's done (`automation`: manual, assisted or automated) and, where it's clear, what it could become (`automation_potential`), and a few short `instructions` lines on how to do it well;
   - fill `sipoc` (who supplies what, what comes out, for whom) following `sipocExample`;
   - put the step-by-step description in the body;
   - leave unknowns in `clarification`.

@@ -276,6 +276,19 @@ kept per company/process in browser session storage. A stale draft cannot be
 saved over a newer snapshot; Discard draft reloads the page's canonical data.
 Workmap saves to the files in the open folder; there is no hosted editing.
 
+## Automation status
+
+Each step (a lifecycle transition) is **manual**, **AI-assisted** or **automated**: the transition's `automation` field, or, without it, `automated` for an automatic trigger and `manual` otherwise. `by` names the person who does it, `agent` the agent that runs it or helps, and `approval` the person who must approve it. `automation_potential` says what it could become.
+
+- **Cards** show the level and who does it, and "Needs approval" where it applies.
+- **The step window** sets them under "How it's done". Choosing Automated makes the step automatic (an Automation card); choosing Manual or AI-assisted makes it manual.
+- **The filter** at the bottom of a map counts that map's steps and fades back the ones outside "Left to automate" or "Automated".
+- **The score** in the row under a process's title weighs manual 0, AI-assisted half and automated in full over all its steps, including subprocesses. "Possible" uses each step's `automation_potential`. External changes aren't counted.
+
+The logic is in [automation.mjs](../src/features/processes/automation.mjs).
+
+Each step can also carry `instructions`: short lines on how to do it well. The step window shows them in its right-hand column, one bullet per line; Enter starts the next line. An older separate instructions file (a `steps/*.md` linked by `step`) still opens from the window's Advanced section.
+
 ## Run history
 
 A future process log should capture object ID, previous state, new state,

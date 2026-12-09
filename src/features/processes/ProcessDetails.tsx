@@ -9,6 +9,9 @@ import { EntityChoose, EntityLink, entityName } from "../references/EntityLink";
 import { SaveBar } from "../workspace/SaveBar";
 import { EditableText } from "./EditableText";
 import { Sipoc } from "./Sipoc";
+import { ViewSwitch } from "./ViewSwitch";
+import { AutomationScore } from "./StepStatus";
+import { processSteps } from "./automation.mjs";
 import { EntityPicker, pickerOptions } from "../references/EntityPicker";
 import { openDefinitionEditor } from "../editor/DefinitionEditor";
 import {
@@ -197,18 +200,54 @@ export function ProcessDetails({ id }: { id?: string }) {
               status={pending && status !== "error" ? "saving" : status}
             />
           )}
-          <span
-            className="pd-status"
-            data-status={creating ? "new" : process!.status}
-          >
-            {creating
-              ? "New · not saved"
-              : process!.status === "draft"
-                ? "Draft"
-                : process!.status}
-          </span>
+          {/* Status is hidden until it means something; a new process
+              still says it isn't saved yet. */}
+          {creating && (
+            <span className="pd-status" data-status="new">
+              New · not saved
+            </span>
+          )}
         </div>
       </header>
+
+      {/* The same row as the map: View, then who's responsible. */}
+      <div className="pd-view-row">
+        {!creating && <ViewSwitch processId={process!.id} view="details" />}
+        <Field label="Department">
+          <ChooseEntity
+            kind="department"
+            value={draft.group}
+            placeholder="Choose department"
+            onChange={(group) => set({ group })}
+          />
+        </Field>
+        <Field label="Owner">
+          <ChooseEntity
+            kind="person"
+            value={draft.owner}
+            placeholder="Choose owner"
+            onChange={(owner) => set({ owner })}
+          />
+        </Field>
+        {!creating && (
+          <AutomationScore steps={processSteps(process!.lifecycle)} />
+        )}
+        {questions.length > 0 && (
+          <button
+            type="button"
+            className="process-question-pill"
+            onClick={() =>
+              document
+                .getElementById("pd-open-questions")
+                ?.scrollIntoView({ behavior: "smooth", block: "center" })
+            }
+          >
+            {questions.length === 1
+              ? "1 open question"
+              : `${questions.length} open questions`}
+          </button>
+        )}
+      </div>
 
       <div className="pd-overview">
         <Field label="What it's for">
@@ -227,22 +266,6 @@ export function ProcessDetails({ id }: { id?: string }) {
             placeholder="What kicks it off? A request, a date, another workflow finishing…"
             label="Starts when"
             onChange={(trigger) => set({ trigger })}
-          />
-        </Field>
-        <Field label="Department">
-          <ChooseEntity
-            kind="department"
-            value={draft.group}
-            placeholder="Choose department"
-            onChange={(group) => set({ group })}
-          />
-        </Field>
-        <Field label="Owner">
-          <ChooseEntity
-            kind="person"
-            value={draft.owner}
-            placeholder="Choose owner"
-            onChange={(owner) => set({ owner })}
           />
         </Field>
       </div>
@@ -526,7 +549,11 @@ function OpenQuestions({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [asking, setAsking] = useState(false);
   return (
-    <section className="pd-questions" aria-label="Open questions">
+    <section
+      id="pd-open-questions"
+      className="pd-questions"
+      aria-label="Open questions"
+    >
       {questions.map((q) => (
         <div key={q.id || "clarification"} className="pd-question">
           <div className="pd-question-heading">

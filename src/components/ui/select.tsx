@@ -75,7 +75,8 @@ function SelectContent({
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-50"
+        // Above Workmap's windows and sheets (z-index 60).
+        className="isolate z-[80]"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChoiceSelect } from "@/components/choice-select";
 import { ArrowRight, Bot, BookOpen, Copy, Plus, Workflow } from "lucide-react";
 import brain, { companyName, companyId, scopedKey } from "@/lib/brain";
 import { Button } from "@/components/ui/button";
@@ -196,32 +197,32 @@ function AgentForm({
           <div className="agent-form-pair">
             <label>
               Department
-              <select
+              <ChoiceSelect
+                label="Department"
                 value={fields.group}
-                onChange={(e) => update({ group: e.target.value })}
-              >
-                <option value="">Company-wide</option>
-                {brain.groups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(group) => update({ group })}
+                options={[
+                  { value: "", label: "Company-wide" },
+                  ...brain.groups.map((group) => ({
+                    value: group.id,
+                    label: group.name,
+                  })),
+                ]}
+              />
             </label>
             <label>
               Status
-              <select
+              <ChoiceSelect
+                label="Status"
                 value={fields.status}
-                onChange={(e) =>
-                  update({ status: e.target.value as AgentProfile["status"] })
+                onChange={(status) =>
+                  update({ status: status as AgentProfile["status"] })
                 }
-              >
-                {Object.entries(statuses).map(([value, name]) => (
-                  <option key={value} value={value}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                options={Object.entries(statuses).map(([value, name]) => ({
+                  value,
+                  label: name,
+                }))}
+              />
             </label>
           </div>
           <label>

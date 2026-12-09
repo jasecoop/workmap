@@ -1,4 +1,5 @@
 import { ReferenceInput } from "../references/ReferenceInput";
+import { ChoiceSelect } from "@/components/choice-select";
 import { ReferenceContext } from "../references/reference-context";
 import { referenceText } from "../../lib/entity-references.mjs";
 import { companyId, scopedKey, snapshotUrl } from "../../lib/brain.ts";
@@ -301,21 +302,18 @@ function Field({
         {required && <span aria-hidden="true"> *</span>}
       </span>
       {options ? (
-        <select
+        <ChoiceSelect
+          label={label}
           disabled={readOnly}
           value={str(value)}
-          onChange={(e) => onChange(e.target.value)}
-          required={required}
-        >
-          {!options.some((option) => option.value === "") && (
-            <option value="">Choose…</option>
-          )}
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          onChange={onChange}
+          options={[
+            ...(options.some((option) => option.value === "")
+              ? []
+              : [{ value: "", label: "Choose…" }]),
+            ...options.map((o) => ({ value: o.value, label: o.label })),
+          ]}
+        />
       ) : references.enabled &&
         !readOnly &&
         type === "text" &&

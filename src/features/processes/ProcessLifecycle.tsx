@@ -4,7 +4,6 @@ import { ReferenceInput } from "../references/ReferenceInput";
 import { ReferenceText } from "../references/ReferenceText";
 import { referenceText } from "../../lib/entity-references.mjs";
 import {
-  Fragment,
   useEffect,
   useRef,
   useState,
@@ -12,7 +11,6 @@ import {
 } from "react";
 import {
   ReactFlow,
-  useStore,
   ConnectionMode,
   Controls,
   Handle,
@@ -37,6 +35,10 @@ import {
   Settings2,
   Trash2,
   Undo2,
+  UserCheck,
+  Box,
+  FileText,
+  ListChecks,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,11 +50,14 @@ import {
   type ElementTone,
 } from "./ElementWindow";
 import {
-  AutomationRunner,
-  PersonSelect,
-  ToolChips,
+  StepAutomationFields,
   WorkflowChooser,
 } from "./ElementForms";
+import {
+  InstructionsEditor,
+  StatusChange,
+  ToolPicker,
+} from "./StepWindowParts";
 import brain, { companyId, scopedKey } from "../../lib/brain";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
 import { DepartmentOverview } from "../departments/DepartmentOverview";
@@ -76,6 +81,19 @@ import {
 import "@xyflow/react/dist/style.css";
 import "./lifecycle.css";
 import { StartEditor } from "./StartEditor";
+import { ChoiceSelect } from "@/components/choice-select";
+import {
+  AutomationFilterBar,
+  StepStatusLine,
+  stepStatus,
+  type StepStatus,
+} from "./StepStatus";
+import {
+  automationSummary,
+  isCountedStep,
+  matchesFilter,
+  type AutomationFilter,
+} from "./automation.mjs";
 import { startLabel, newStartEvent } from "./process-starts";
 import { EntityName, EntityNameInput } from "./EntityName";
 import { toolTint } from "../onboarding/onboarding-tools";
@@ -111,6 +129,10 @@ type GraphData = {
   object?: string | null;
   // Tools a step uses, shown on its card.
   tools?: { id: string; title: string }[];
+  // How a step is done, by whom, and who approves it.
+  status?: StepStatus;
+  // Faded back by the map's automation filter.
+  faded?: boolean;
 };
 type GraphNode = Node<GraphData, "element">;
 type Selection =
@@ -259,10 +281,9 @@ function ToolMark({ title }: { title: string }) {
 }
 function ElementNode({ data, selected }: NodeProps<GraphNode>) {
   const Icon = icons[data.kind];
-  const showPreview = useStore((state) => state.transform[2] >= 0.6);
   return (
     <div
-      className={`process-map-element element-${data.kind} ${selected ? "is-selected" : ""} ${data.preview && !showPreview ? "is-overview" : ""} ${data.tools?.length ? "has-tools" : ""}`}
+      className={`process-map-element element-${data.kind} ${selected ? "is-selected" : ""} ${data.tools?.length ? "has-tools" : ""} ${data.faded ? "is-faded" : ""} ${data.status?.approval ? "has-approval" : ""}`}
       style={
         data.group
           ? ({ "--process-group-color": data.group.color } as CSSProperties)
@@ -308,7 +329,8 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             }
           />
         </div>
-        {data.preview && showPreview && (
+        {/* Always shown, at every zoom, so a subprocess reads as one. */}
+        {data.preview && (
           <svg
             className="subprocess-preview"
             viewBox="0 0 288 100"
@@ -367,8 +389,18 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             )}
           </ul>
         )}
+        {data.status?.approval && (
+          <span className="step-approval">
+            <UserCheck aria-hidden="true" />
+            Needs approval · {data.status.approval}
+          </span>
+        )}
         <div className="process-card-footer">
-          <small>{data.subtitle}</small>
+          {data.status ? (
+            <StepStatusLine status={data.status} />
+          ) : (
+            <small>{data.subtitle}</small>
+          )}
           {data.enter && (
             <button
               className="process-map-enter nodrag nopan"
@@ -391,10 +423,13 @@ const fitOptions = { padding: 0.2, maxZoom: 1 };
 export function ProcessLifecycle({
   process,
   onOpenStep,
+  onFocusChange,
   create = false,
 }: {
   process: Process;
   onOpenStep: (id: string) => void;
+  /** Called with the subprocess the map is showing, or null at the top. */
+  onFocusChange?: (inner: { title: string; notes: string } | null) => void;
   create?: boolean;
 }) {
   const key = scopedKey(`workmap.lifecycle-draft.${process.id}`);
@@ -417,6 +452,8 @@ export function ProcessLifecycle({
     },
   );
   const [focus, setFocus] = useState("");
+  // The map's automation filter: all steps, what's left, or what's automated.
+  const [stepFilter, setStepFilter] = useState<AutomationFilter>("all");
   const [chooser, setChooser] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [error, setError] = useState("");
@@ -457,6 +494,14 @@ export function ProcessLifecycle({
     model.containers.find((item) => !item.parent) ??
     model.containers[0];
   const children = model.containers.filter((item) => item.parent === c.id);
+  // The page header follows the map into a subprocess.
+  const innerTitle = c.parent ? c.title : null;
+  const innerNotes = c.parent ? c.notes : "";
+  useEffect(() => {
+    onFocusChange?.(
+      innerTitle === null ? null : { title: innerTitle, notes: innerNotes },
+    );
+  }, [innerTitle, innerNotes, onFocusChange]);
   const dirty = create || JSON.stringify(model) !== JSON.stringify(baseline);
   const stale = draft.revision !== brain.revision;
   useEffect(() => {
@@ -688,6 +733,8 @@ export function ProcessLifecycle({
               : t.trigger === "external"
                 ? "External change"
                 : "Manual action",
+          status: isCountedStep(t) ? stepStatus(t) : undefined,
+          faded: !matchesFilter(t, stepFilter),
           open: () =>
             setSelection({
               kind: "transition",
@@ -1103,6 +1150,12 @@ export function ProcessLifecycle({
       });
     } else if (selection.kind === "transition") {
       const t = { ...selection.value, title: selection.value.title.trim() };
+      // Instructions keep only lines with words in them.
+      const instructions = (t.instructions ?? [])
+        .map((line) => line.trim())
+        .filter(Boolean);
+      if (instructions.length) t.instructions = instructions;
+      else delete t.instructions;
       if (t.from && t.from === t.to) {
         setError("Choose different input and output states.");
         return;
@@ -1336,50 +1389,6 @@ export function ProcessLifecycle({
       value={{ source: process.source, enabled: true }}
     >
       <div className="process-map-workspace">
-        <div className="process-map-toolbar">
-          <div className="process-map-tools">
-            <Button
-              variant="ghost"
-              size="sm"
-              title="Undo last change"
-              aria-label="Undo last change"
-              disabled={!history.length || saving}
-              onClick={() => {
-                const previous = history.at(-1)!;
-                setHistory((h) => h.slice(0, -1));
-                update(previous, false);
-                setSelection(null);
-              }}
-            >
-              <Undo2 size={15} />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={saving}
-              onClick={() => {
-                setError("");
-                setSelection({
-                  kind: "container",
-                  original: c.id,
-                  value: { ...c },
-                });
-              }}
-            >
-              <Settings2 size={14} />
-              Process settings
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={saving}
-              onClick={() => setChooser(true)}
-            >
-              <Plus size={15} />
-              Add element
-            </Button>
-          </div>
-        </div>
         {(error || stale || storageError) && (
           <div className="process-map-alert" role="alert">
             {error ||
@@ -1597,15 +1606,62 @@ export function ProcessLifecycle({
               </Button>
             </div>
           )}
-          {/* Only when it adds something: inside a nested subprocess, after
-              arriving from another map, or to switch between root maps. */}
-          {(path.length > 1 ||
-            trail.some(
-              (id) =>
-                brain.processes.find((p) => p.id === id)?.process_role !==
-                "company-root",
-            ) ||
-            model.containers.filter((item) => !item.parent).length > 1) && (
+          {/* How automated this map is, and what's left. */}
+          {automationSummary(c.transitions).total > 0 && (
+            <AutomationFilterBar
+              summary={automationSummary(c.transitions)}
+              filter={stepFilter}
+              onChange={setStepFilter}
+            />
+          )}
+          {/* Map actions sit in the top-right corner, opposite the path. */}
+          <div className="process-map-toolbar">
+            <div className="process-map-tools">
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Undo last change"
+                aria-label="Undo last change"
+                disabled={!history.length || saving}
+                onClick={() => {
+                  const previous = history.at(-1)!;
+                  setHistory((h) => h.slice(0, -1));
+                  update(previous, false);
+                  setSelection(null);
+                }}
+              >
+                <Undo2 size={15} />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={saving}
+                onClick={() => {
+                  setError("");
+                  setSelection({
+                    kind: "container",
+                    original: c.id,
+                    value: { ...c },
+                  });
+                }}
+              >
+                <Settings2 size={14} />
+                Process settings
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={saving}
+                onClick={() => setChooser(true)}
+              >
+                <Plus size={15} />
+                Add element
+              </Button>
+            </div>
+          </div>
+          {/* Always shown: where this map sits, from Work Maps down to the
+              subprocess on screen. */}
+          {
             <nav
               aria-label="Process path"
               className="process-map-path process-map-caption nodrag nopan"
@@ -1615,10 +1671,10 @@ export function ProcessLifecycle({
                   onClick={() => enter(path[0].id)}
                   aria-current={path.length === 1 ? "location" : undefined}
                 >
-                  Process Map
+                  Work Maps
                 </button>
               ) : (
-                <a href="#/processes">Process Map</a>
+                <a href="#/processes">Work Maps</a>
               )}
               {trail.map((id, i) => {
                 const ancestor = brain.processes.find((p) => p.id === id);
@@ -1666,7 +1722,7 @@ export function ProcessLifecycle({
                 ),
               )}
             </nav>
-          )}
+          }
           {(dirty || stale) && (
             <SaveBar
               placement="canvas"
@@ -1723,6 +1779,26 @@ export function ProcessLifecycle({
             icon={info.icon}
             title={info.title}
             help={info.help}
+            {...(selection.kind === "transition"
+              ? {
+                  size: "step" as const,
+                  eyebrow: `${selection.value.trigger === "automatic" ? "Automation" : "Action"} · ${referenceText(process.title)}`,
+                  heading: (
+                    <div className="step-window-name">
+                      <EntityNameInput
+                        value={selection.value.title}
+                        mentions={selection.value.mentions}
+                        onChange={(title, mentions) =>
+                          setSelection({
+                            ...selection,
+                            value: { ...selection.value, title, mentions },
+                          })
+                        }
+                      />
+                    </div>
+                  ),
+                }
+              : {})}
             onClose={() => {
               setSelection(null);
               setError("");
@@ -1765,30 +1841,27 @@ export function ProcessLifecycle({
                       }
                     >
                       {stateProperty?.type === "enum" ? (
-                        <select
-                          aria-label="Status it sets"
-                          required
+                        <ChoiceSelect
+                          label="Status it sets"
                           value={selection.value.value}
-                          onChange={(e) =>
+                          onChange={(value) =>
                             setSelection({
                               ...selection,
-                              value: {
-                                ...selection.value,
-                                value: e.target.value,
-                              },
+                              value: { ...selection.value, value },
                             })
                           }
-                        >
-                          {stateProperty.options
-                            ?.filter(
+                          options={(stateProperty.options ?? [])
+                            .filter(
                               (v) =>
                                 v === selection.original ||
                                 !c.states.some((s) => s.value === v),
                             )
-                            .map((v) => (
-                              <option key={v}>{v}</option>
-                            ))}
-                        </select>
+                            .map((v) => ({
+                              value: v,
+                              label: v,
+                              icon: <span className="choice-state-dot" />,
+                            }))}
+                        />
                       ) : (
                         <input
                           aria-label="Status it sets"
@@ -1843,226 +1916,206 @@ export function ProcessLifecycle({
                   </>
                 )}
                 {selection.kind === "transition" && (
-                  <>
-                    <EntityNameInput
-                      value={selection.value.title}
-                      mentions={selection.value.mentions}
-                      onChange={(title, mentions) =>
-                        setSelection({
-                          ...selection,
-                          value: { ...selection.value, title, mentions },
-                        })
-                      }
-                    />
-                    <WindowField label="Moves the work">
-                      <div className="window-pair">
-                        {(["from", "to"] as const).map((field, i) => (
-                          <Fragment key={field}>
-                            {i === 1 && <ArrowRight aria-hidden="true" />}
-                            <select
-                              aria-label={
-                                field === "from" ? "From state" : "To state"
+                  <div className="step-layout">
+                    <div className="step-main">
+                      <StatusChange
+                        from={selection.value.from}
+                        to={selection.value.to}
+                        states={c.states}
+                        record={
+                          brain.objects.find((o) => o.id === c.object)?.name
+                        }
+                        onChange={(field, state) =>
+                          setSelection({
+                            ...selection,
+                            value: { ...selection.value, [field]: state },
+                          })
+                        }
+                      />
+                      {selection.value.trigger === "external" ? (
+                        <section className="step-section">
+                          <div className="step-section-heading">
+                            <h3>How it's done</h3>
+                            <p>
+                              It changes in another tool. Workmap notes it; no
+                              one does it here.
+                            </p>
+                          </div>
+                          <WindowField label="Which tool">
+                            <ToolPicker
+                              value={selection.value.tools}
+                              onChange={(tools) => {
+                                const value: LifecycleTransition = {
+                                  ...selection.value,
+                                  tools,
+                                };
+                                if (!tools.length) delete value.tools;
+                                setSelection({ ...selection, value });
+                              }}
+                            />
+                          </WindowField>
+                        </section>
+                      ) : (
+                        <StepAutomationFields
+                          value={selection.value}
+                          onChange={(value) =>
+                            setSelection({ ...selection, value })
+                          }
+                        />
+                      )}
+                      <details
+                        className="window-more step-advanced"
+                        open={
+                          !!(
+                            selection.value.notes ||
+                            selection.value.trigger === "external"
+                          ) || undefined
+                        }
+                      >
+                        <summary>Advanced</summary>
+                        <div>
+                          {selection.value.trigger !== "automatic" && (
+                            <WindowField label="Where it happens">
+                              <Segmented
+                                label="Where it happens"
+                                value={selection.value.trigger}
+                                options={[
+                                  ["manual", "Someone does it here"],
+                                  ["external", "It changes in another tool"],
+                                ]}
+                                onChange={(trigger) =>
+                                  setSelection({
+                                    ...selection,
+                                    value: {
+                                      ...selection.value,
+                                      trigger,
+                                      ...(trigger === "external"
+                                        ? { action: null }
+                                        : {}),
+                                    },
+                                  })
+                                }
+                              />
+                            </WindowField>
+                          )}
+                          <WindowField
+                            label="Business action"
+                            optional
+                            hint="The action defined in Building blocks that records this change, like Record payment setting an invoice to Paid. It's a definition only; nothing runs."
+                          >
+                            <ChoiceSelect
+                              label="Business action"
+                              disabled={
+                                selection.value.trigger === "external" ||
+                                !c.state_property
                               }
-                              value={selection.value[field] ?? ""}
-                              onChange={(e) =>
+                              value={selection.value.action ?? ""}
+                              onChange={(action) =>
                                 setSelection({
                                   ...selection,
                                   value: {
                                     ...selection.value,
-                                    [field]: e.target.value || null,
+                                    action: action || null,
                                   },
                                 })
                               }
-                            >
-                              <option value="">
-                                {field === "from" ? "From…" : "To…"}
-                              </option>
-                              {c.states
-                                .filter((s) => field !== "from" || !s.terminal)
-                                .map((s) => (
-                                  <option value={s.value} key={s.value}>
-                                    {referenceText(s.label)}
-                                  </option>
-                                ))}
-                            </select>
-                          </Fragment>
-                        ))}
-                      </div>
-                    </WindowField>
-                    {selection.value.trigger === "automatic" ? (
-                      <AutomationRunner
-                        value={selection.value}
-                        onChange={(value) =>
-                          setSelection({ ...selection, value })
-                        }
-                      />
-                    ) : (
-                      <>
-                        <WindowField label="Who does it" optional>
-                          <PersonSelect
-                            label="Who does it"
-                            value={selection.value.by}
-                            empty="Anyone on the team"
-                            onChange={(by) =>
-                              setSelection({
-                                ...selection,
-                                value: { ...selection.value, by },
-                              })
-                            }
-                          />
-                        </WindowField>
-                        <WindowField label="Tools used" optional>
-                          <ToolChips
-                            value={selection.value.tools}
-                            onChange={(tools) => {
-                              const value: LifecycleTransition = {
-                                ...selection.value,
-                                tools,
-                              };
-                              if (!tools.length) delete value.tools;
-                              setSelection({ ...selection, value });
-                            }}
-                          />
-                        </WindowField>
-                      </>
-                    )}
-                    <details
-                      className="window-more"
-                      open={
-                        !!(
-                          selection.value.step ||
-                          selection.value.notes ||
-                          selection.value.action ||
-                          selection.value.trigger === "external"
-                        ) || undefined
-                      }
-                    >
-                      <summary>More</summary>
-                      <div>
-                        {selection.value.trigger !== "automatic" && (
-                          <WindowField label="How it happens">
-                            <Segmented
-                              label="How it happens"
-                              value={selection.value.trigger}
                               options={[
-                                ["manual", "Someone does it here"],
-                                ["external", "It changes in another tool"],
+                                { value: "", label: "Not linked yet" },
+                                ...brain.actions
+                                  .filter(
+                                    (a) =>
+                                      a.object === c.object &&
+                                      a.effects.some(
+                                        (e) => e.property === c.state_property,
+                                      ),
+                                  )
+                                  .map((a) => ({
+                                    value: a.id,
+                                    label: a.name,
+                                    icon: <ArrowRight />,
+                                  })),
                               ]}
-                              onChange={(trigger) =>
+                            />
+                          </WindowField>
+                          {process.steps.length > 0 && (
+                            <WindowField
+                              label="Instructions file"
+                              optional
+                              hint="An older, separate instructions file for this step. New instructions go in the list on the right."
+                            >
+                              <ChoiceSelect
+                                label="Instructions file"
+                                value={selection.value.step ?? ""}
+                                onChange={(step) =>
+                                  setSelection({
+                                    ...selection,
+                                    value: {
+                                      ...selection.value,
+                                      step: step || null,
+                                    },
+                                  })
+                                }
+                                options={[
+                                  { value: "", label: "No file linked" },
+                                  ...process.steps.map((s) => ({
+                                    value: s.id,
+                                    label: referenceText(s.title),
+                                    icon: <FileText />,
+                                  })),
+                                ]}
+                              />
+                            </WindowField>
+                          )}
+                          <WindowField label="Conditions and notes" optional>
+                            <ReferenceInput
+                              label="Notes"
+                              multiline
+                              value={selection.value.notes}
+                              onChange={(notes) =>
                                 setSelection({
                                   ...selection,
-                                  value: {
-                                    ...selection.value,
-                                    trigger,
-                                    ...(trigger === "external"
-                                      ? { action: null }
-                                      : {}),
-                                  },
+                                  value: { ...selection.value, notes },
                                 })
                               }
                             />
                           </WindowField>
-                        )}
-                        <WindowField
-                          label="Linked action"
-                          optional
-                          hint="The defined action that updates the record's status."
-                        >
-                          <select
-                            aria-label="Linked action"
-                            disabled={
-                              selection.value.trigger === "external" ||
-                              !c.state_property
-                            }
-                            value={selection.value.action ?? ""}
-                            onChange={(e) =>
-                              setSelection({
-                                ...selection,
-                                value: {
-                                  ...selection.value,
-                                  action: e.target.value || null,
-                                },
-                              })
-                            }
-                          >
-                            <option value="">Not linked yet</option>
-                            {brain.actions
-                              .filter(
-                                (a) =>
-                                  a.object === c.object &&
-                                  a.effects.some(
-                                    (e) => e.property === c.state_property,
-                                  ),
-                              )
-                              .map((a) => (
-                                <option value={a.id} key={a.id}>
-                                  {a.name}
-                                </option>
-                              ))}
-                          </select>
-                        </WindowField>
-                        <WindowField label="Instructions" optional>
-                          <select
-                            aria-label="Instructions"
-                            value={selection.value.step ?? ""}
-                            onChange={(e) =>
-                              setSelection({
-                                ...selection,
-                                value: {
-                                  ...selection.value,
-                                  step: e.target.value || null,
-                                },
-                              })
-                            }
-                          >
-                            <option value="">No instructions linked</option>
-                            {process.steps.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {referenceText(s.title)}
-                              </option>
-                            ))}
-                          </select>
-                        </WindowField>
-                        <WindowField label="Conditions and notes" optional>
-                          <ReferenceInput
-                            label="Notes"
-                            multiline
-                            value={selection.value.notes}
-                            onChange={(notes) =>
-                              setSelection({
-                                ...selection,
-                                value: { ...selection.value, notes },
-                              })
-                            }
-                          />
-                        </WindowField>
-                        {(selection.value.step || selection.value.action) && (
-                          <div className="window-chips">
-                            {selection.value.step && (
-                              <button
-                                type="button"
-                                className="window-chip-add"
-                                onClick={() => {
-                                  const step = selection.value.step!;
-                                  setSelection(null);
-                                  onOpenStep(step);
-                                }}
-                              >
-                                Open instructions
-                              </button>
-                            )}
-                            {selection.value.action && (
-                              <EditorButton
-                                kind="action"
-                                id={selection.value.action}
-                                label="Edit linked action"
-                              />
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </details>
-                  </>
+                          {(selection.value.step || selection.value.action) && (
+                            <div className="window-chips">
+                              {selection.value.step && (
+                                <button
+                                  type="button"
+                                  className="window-chip-add"
+                                  onClick={() => {
+                                    const step = selection.value.step!;
+                                    setSelection(null);
+                                    onOpenStep(step);
+                                  }}
+                                >
+                                  Open instructions file
+                                </button>
+                              )}
+                              {selection.value.action && (
+                                <EditorButton
+                                  kind="action"
+                                  id={selection.value.action}
+                                  label="Edit business action"
+                                />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </details>
+                    </div>
+                    <InstructionsEditor
+                      value={selection.value.instructions}
+                      onChange={(instructions) =>
+                        setSelection({
+                          ...selection,
+                          value: { ...selection.value, instructions },
+                        })
+                      }
+                    />
+                  </div>
                 )}
                 {selection.kind === "reference" && (
                   <>
@@ -2134,26 +2187,27 @@ export function ProcessLifecycle({
                       />
                     </WindowField>
                     <WindowField label="What's passed over" optional>
-                      <select
-                        aria-label="What's passed over"
+                      <ChoiceSelect
+                        label="What's passed over"
                         value={selection.value.object ?? ""}
-                        onChange={(e) =>
+                        onChange={(object) =>
                           setSelection({
                             ...selection,
                             value: {
                               ...selection.value,
-                              object: e.target.value || null,
+                              object: object || null,
                             },
                           })
                         }
-                      >
-                        <option value="">Not linked</option>
-                        {brain.objects.map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.name}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: "", label: "Not linked" },
+                          ...brain.objects.map((o) => ({
+                            value: o.id,
+                            label: o.name,
+                            icon: <Box />,
+                          })),
+                        ]}
+                      />
                     </WindowField>
                     <WindowField
                       label="Notes"
@@ -2192,55 +2246,57 @@ export function ProcessLifecycle({
                     </WindowField>
                     <div className="window-pair">
                       <WindowField label="Record it follows" optional>
-                        <select
-                          aria-label="Record it follows"
+                        <ChoiceSelect
+                          label="Record it follows"
                           value={selection.value.object ?? ""}
-                          onChange={(e) =>
+                          onChange={(object) =>
                             setSelection({
                               ...selection,
                               value: {
                                 ...selection.value,
-                                object: e.target.value || null,
+                                object: object || null,
                                 state_property: null,
                               },
                             })
                           }
-                        >
-                          <option value="">Not linked yet</option>
-                          {brain.objects.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.name}
-                            </option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: "", label: "Not linked yet" },
+                            ...brain.objects.map((o) => ({
+                              value: o.id,
+                              label: o.name,
+                              icon: <Box />,
+                            })),
+                          ]}
+                        />
                       </WindowField>
                       <WindowField label="Status field" optional>
-                        <select
-                          aria-label="Status field"
+                        <ChoiceSelect
+                          label="Status field"
                           disabled={!selection.value.object}
                           value={selection.value.state_property ?? ""}
-                          onChange={(e) =>
+                          onChange={(state_property) =>
                             setSelection({
                               ...selection,
                               value: {
                                 ...selection.value,
-                                state_property: e.target.value || null,
+                                state_property: state_property || null,
                               },
                             })
                           }
-                        >
-                          <option value="">Not linked yet</option>
-                          {brain.objects
-                            .find((o) => o.id === selection.value.object)
-                            ?.properties.filter((p) =>
-                              ["text", "enum"].includes(p.type),
-                            )
-                            .map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.name ?? p.id}
-                              </option>
-                            ))}
-                        </select>
+                          options={[
+                            { value: "", label: "Not linked yet" },
+                            ...(brain.objects
+                              .find((o) => o.id === selection.value.object)
+                              ?.properties.filter((p) =>
+                                ["text", "enum"].includes(p.type),
+                              )
+                              .map((p) => ({
+                                value: p.id,
+                                label: p.name ?? p.id,
+                                icon: <ListChecks />,
+                              })) ?? []),
+                          ]}
+                        />
                       </WindowField>
                     </div>
                     <WindowField label="Notes" optional>

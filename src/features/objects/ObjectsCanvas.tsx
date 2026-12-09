@@ -1,4 +1,5 @@
 import brain from "../../lib/brain.ts";
+import { ChoiceSelect } from "@/components/choice-select";
 import { useEffect, useRef, useState } from "react";
 import { ReactFlowProvider, useStore } from "@xyflow/react";
 import {
@@ -190,19 +191,17 @@ function ObjectsCanvasContent() {
           <span>{objects.length} objects</span>
         </div>
         <div className="objects-toolbar">
-          <select
+          <ChoiceSelect
             className="object-finder"
-            aria-label="Find an object"
+            size="sm"
+            label="Find an object"
             value={selected ?? ""}
-            onChange={(event) => selectObject(event.target.value || null)}
-          >
-            <option value="">Find an object…</option>
-            {objects.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+            onChange={(id) => selectObject(id || null)}
+            options={[
+              { value: "", label: "Find an object…" },
+              ...objects.map((item) => ({ value: item.id, label: item.name })),
+            ]}
+          />
           <div className="objects-toolbar-actions">
             <Button
               size="icon"
@@ -269,7 +268,11 @@ function ObjectsCanvasContent() {
         />
         <div className="map-caption">
           <span className="map-layer-label">
-            {overview ? "Departments" : showProperties ? "Properties" : "Objects"}
+            {overview
+              ? "Departments"
+              : showProperties
+                ? "Properties"
+                : "Objects"}
           </span>
           <span className="map-caption-dot" />
           {groups.length} departments <span>·</span> {objects.length} objects

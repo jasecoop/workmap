@@ -17,12 +17,12 @@ const initials = (name: string) =>
 // Where each kind of item lives in the app.
 export function entityHref(kind: EntityKind, id: string) {
   return kind === "department"
-    ? "#/business-map/departments"
+    ? `#/business-map/departments/${encodeURIComponent(id)}`
     : kind === "person"
       ? `#/people/${encodeURIComponent(id)}`
       : kind === "tool"
         ? `#/tools/${encodeURIComponent(id)}`
-        : `#/business-map/objects/${encodeURIComponent(id)}/overview`;
+        : `#/business-map/objects/${encodeURIComponent(id)}`;
 }
 
 export function entityName(kind: EntityKind, id: string) {
@@ -86,11 +86,23 @@ export function EntityLink({
     <>
       {mark}
       <span className="entity-link-name">{name}</span>
-      {id && <ArrowUpRight className="entity-link-arrow" aria-hidden="true" />}
+      {/* A removable link keeps this slot even without an arrow, so the X
+          that replaces the arrow on hover never changes the width. */}
+      {(id || onRemove) && (
+        <ArrowUpRight
+          className="entity-link-arrow"
+          aria-hidden="true"
+          data-empty={id ? undefined : true}
+        />
+      )}
     </>
   );
   return (
-    <span className={`entity-link entity-link-${size}`} data-kind={kind}>
+    <span
+      className={`entity-link entity-link-${size}`}
+      data-kind={kind}
+      data-removable={onRemove ? true : undefined}
+    >
       {id ? (
         <a href={entityHref(kind, id)} className="entity-link-main">
           {content}

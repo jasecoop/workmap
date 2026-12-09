@@ -2,7 +2,13 @@
 // scroll sideways. Each item is its own box that can be renamed in place,
 // dragged to reorder and removed. "+ Add" opens a window to pick a person,
 // department, tool or record, or to type a name.
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -157,48 +163,57 @@ export function Sipoc({
   return (
     <section className="pd-sipoc" aria-labelledby="pd-sipoc-title">
       <div className="pd-section-heading">
-        <h2 id="pd-sipoc-title">From supplier to customer</h2>
-        <span>SIPOC · read left to right</span>
+        <h2 id="pd-sipoc-title">Inputs and outputs</h2>
       </div>
       <div className="pd-sipoc-viewport">
         <div className="pd-sipoc-scroll" ref={scroller} onScroll={checkMore}>
-          {ORDER.map((kind) =>
-            kind === "process" ? (
-              <ProcessCard key={kind} process={process} />
-            ) : (
-              <StageCard
-                key={kind}
-                kind={kind}
-                cards={sipoc[kind]}
-                onReorder={(cards) => update(kind, cards)}
-                onRename={(id, title) =>
-                  update(
-                    kind,
-                    sipoc[kind].map((c) => (c.id === id ? { ...c, title } : c)),
-                  )
-                }
-                onUnlink={(id) =>
-                  update(
-                    kind,
-                    sipoc[kind].map((c) =>
-                      c.id === id
-                        ? isRecord(kind)
-                          ? { ...c, object: null }
-                          : {
-                              ...c,
-                              person: undefined,
-                              group: undefined,
-                              tool: undefined,
-                            }
-                        : c,
-                    ),
-                  )
-                }
-                onRemove={(id) => onRemove(kind, id)}
-                onAdd={(link) => setAdding({ kind, link })}
-              />
-            ),
-          )}
+          {ORDER.map((kind, i) => (
+            <Fragment key={kind}>
+              {/* The work moves left to right, one stage into the next. */}
+              {i > 0 && (
+                <span className="pd-sipoc-arrow" aria-hidden="true">
+                  <ArrowRight />
+                </span>
+              )}
+              {kind === "process" ? (
+                <ProcessCard key={kind} process={process} />
+              ) : (
+                <StageCard
+                  key={kind}
+                  kind={kind}
+                  cards={sipoc[kind]}
+                  onReorder={(cards) => update(kind, cards)}
+                  onRename={(id, title) =>
+                    update(
+                      kind,
+                      sipoc[kind].map((c) =>
+                        c.id === id ? { ...c, title } : c,
+                      ),
+                    )
+                  }
+                  onUnlink={(id) =>
+                    update(
+                      kind,
+                      sipoc[kind].map((c) =>
+                        c.id === id
+                          ? isRecord(kind)
+                            ? { ...c, object: null }
+                            : {
+                                ...c,
+                                person: undefined,
+                                group: undefined,
+                                tool: undefined,
+                              }
+                          : c,
+                      ),
+                    )
+                  }
+                  onRemove={(id) => onRemove(kind, id)}
+                  onAdd={(link) => setAdding({ kind, link })}
+                />
+              )}
+            </Fragment>
+          ))}
         </div>
         {more && (
           <div className="pd-sipoc-fade">

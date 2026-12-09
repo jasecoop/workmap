@@ -1,8 +1,12 @@
 import { ReferenceText } from "../references/ReferenceText";
+import { ChoiceSelect } from "@/components/choice-select";
 import { CloudSlot } from "@/extensions/CloudSlot";
 import { ReferenceInput } from "../references/ReferenceInput";
 import { referenceText } from "../../lib/entity-references.mjs";
 import { ProcessLifecycle } from "./ProcessLifecycle";
+import { ViewSwitch } from "./ViewSwitch";
+import { AutomationScore } from "./StepStatus";
+import { processSteps } from "./automation.mjs";
 import { companyName, companyId, scopedKey } from "../../lib/brain.ts";
 import { useRef, useState } from "react";
 import {
@@ -11,7 +15,6 @@ import {
   FileText,
   Folder,
   FolderOpen,
-  Pencil,
   Plus,
   Search,
   UserRound,
@@ -173,6 +176,10 @@ export function ProcessWorkspace({
     null,
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // The subprocess the map is showing, so the header names it too.
+  const [inner, setInner] = useState<{ title: string; notes: string } | null>(
+    null,
+  );
   if (!process)
     return (
       <section className="process-page">
@@ -194,36 +201,31 @@ export function ProcessWorkspace({
       <div className="process-heading">
         <div className="process-heading-text">
           <div className="process-title">
-            <Workflow size={24} />
+            {mainMap && <Workflow size={24} />}
             {/* The main map is named after the business itself. */}
             <h1>
               {mainMap ? (
                 companyName
+              ) : inner ? (
+                inner.title
               ) : (
                 <ReferenceText text={process.title} links={false} />
               )}
             </h1>
           </div>
-          {!mainMap && (
+          {!mainMap && !inner && (
             <p className="process-map-summary">
               <ReferenceText text={process.summary} links={false} />
             </p>
           )}
+          {inner?.notes && <p className="process-map-summary">{inner.notes}</p>}
         </div>
-        {!mainMap && (
-          <a
-            className="pd-button pd-button-primary"
-            href={`#/processes/${process.id}/edit`}
-          >
-            <Pencil aria-hidden="true" />
-            Edit details
-          </a>
-        )}
       </div>
-      {!mainMap && <ProcessInfoStrip process={process} />}
+      {!mainMap && !inner && <ProcessInfoStrip process={process} />}
       <ProcessLifecycle
         process={process}
         onOpenStep={openStep}
+        onFocusChange={setInner}
         create={create}
       />
       <Sheet
@@ -327,6 +329,7 @@ function ProcessInfoStrip({ process }: { process: Process }) {
   }
   return (
     <div className="process-info-strip" aria-busy={saving}>
+      <ViewSwitch processId={process.id} view="map" />
       <div className="process-info-field">
         <span>Department</span>
         <ChooseEntity
@@ -345,6 +348,7 @@ function ProcessInfoStrip({ process }: { process: Process }) {
           onChange={(owner) => void update({ owner })}
         />
       </div>
+      <AutomationScore steps={processSteps(process.lifecycle)} />
       {waiting > 0 && (
         <a
           className="process-question-pill"
@@ -361,9 +365,6 @@ function ProcessInfoStrip({ process }: { process: Process }) {
           {error}
         </span>
       )}
-      <span className="process-status-chip">
-        {process.status === "draft" ? "Draft" : process.status}
-      </span>
     </div>
   );
 }
@@ -573,17 +574,15 @@ function SipocEditor({
             </label>
             <label className="editor-field">
               <span>Linked business object</span>
-              <select
+              <ChoiceSelect
+                label="Linked business object"
                 value={object}
-                onChange={(e) => setObject(e.target.value)}
-              >
-                <option value="">No business object link</option>
-                {brain.objects.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setObject}
+                options={[
+                  { value: "", label: "No business object link" },
+                  ...brain.objects.map((o) => ({ value: o.id, label: o.name })),
+                ]}
+              />
             </label>
             {related.length > 0 && (
               <fieldset className="editor-row">

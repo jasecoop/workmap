@@ -44,11 +44,17 @@ export type LifecycleTransition = {
   notes: string;
   // Tool record IDs this step uses (for example HubSpot, Gmail).
   tools?: string[];
-  // Who does an action (a person's ID), which agent runs an automation, and
-  // who must approve it before it runs.
+  // How the step is done today, and what it could become. Without
+  // `automation`, an automatic step is automated and anything else manual.
+  automation?: "manual" | "assisted" | "automated" | null;
+  automation_potential?: "manual" | "assisted" | "automated" | null;
+  // Who does it (a person's ID), which agent runs it or helps, and who must
+  // approve it before the work moves on.
   by?: string | null;
   agent?: string | null;
   approval?: string | null;
+  // How to do the step well: one short point per line.
+  instructions?: string[];
 };
 export type StartAsker = { person?: string; group?: string; name?: string };
 export type StartEvent =

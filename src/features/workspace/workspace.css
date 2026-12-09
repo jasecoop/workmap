@@ -178,6 +178,29 @@
   flex-shrink: 0;
   gap: 16px;
 }
+.station-breadcrumb[data-process] > nav {
+  display: none;
+}
+@media (min-width: 768px) {
+  .station-breadcrumb[data-process] > [data-slot="sidebar-trigger"] {
+    display: none;
+  }
+}
+/* On a process page: what this page is, in the top-left corner. */
+.station-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  color: #737373;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.station-kind svg {
+  width: 14px;
+  height: 14px;
+}
 .station-breadcrumb-actions {
   display: flex;
   align-items: center;

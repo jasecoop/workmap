@@ -170,3 +170,147 @@
     --panel-radius: 44px;
   }
 }
+
+/* ChoiceSelect (src/components/choice-select.tsx): shadcn's Select, a little
+   roomier, with icons and avatars on each option. */
+.choice-trigger {
+  width: 100%;
+  min-width: 0;
+  height: 40px !important;
+  padding: 0 10px 0 12px !important;
+  border: 1px solid #e5e5e5 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #0a0a0a;
+  font-size: 14px !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  cursor: pointer;
+}
+.choice-trigger:hover {
+  border-color: #d4d4d4 !important;
+  background: #fafafa !important;
+}
+.choice-trigger[data-popup-open],
+.choice-trigger:focus-visible {
+  border-color: #a1a1a1 !important;
+  box-shadow: 0 0 0 3px rgb(161 161 161 / 0.35);
+}
+.choice-trigger[data-size="sm"] {
+  height: 32px !important;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+}
+.choice-trigger svg[class*="text-muted"] {
+  color: #8a8a8a;
+}
+.choice-content {
+  /* As wide as its longest option, never narrower than the field. */
+  width: max-content !important;
+  min-width: max(var(--anchor-width), 220px) !important;
+  max-width: min(440px, calc(100vw - 24px)) !important;
+  padding: 4px;
+  border-radius: 12px !important;
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 12%),
+    0 0 0 1px rgb(0 0 0 / 6%) !important;
+}
+.choice-item {
+  min-height: 36px;
+  padding: 6px 32px 6px 8px !important;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  cursor: pointer !important;
+}
+/* Long options truncate before the check mark instead of running under it. */
+.choice-item > span:first-child {
+  min-width: 0;
+  flex-shrink: 1 !important;
+  overflow: hidden;
+}
+.choice-item[data-highlighted] {
+  background: #f4f4f4 !important;
+}
+.choice-item[data-selected] {
+  font-weight: 500;
+}
+.choice-label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+.choice-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choice-detail {
+  overflow: hidden;
+  color: #8a8a8a;
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choice-placeholder {
+  color: #a3a3a3;
+}
+.choice-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+}
+.choice-icon svg {
+  width: 15px;
+  height: 15px;
+  color: #737373;
+}
+.choice-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #efeafb;
+  color: #6d4cc2;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.choice-icon-agent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #ede7fa;
+}
+.choice-icon-agent svg {
+  width: 13px;
+  height: 13px;
+  color: #6d4cc2;
+}
+.choice-icon-none {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  border: 1.5px dashed #d4d4d4;
+  border-radius: 999px;
+}
+.choice-state-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #629d87;
+}
+/* A small dropdown sitting inside a sentence (the schedule row). */
+.choice-inline {
+  width: auto !important;
+  min-width: 64px;
+}
