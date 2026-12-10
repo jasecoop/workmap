@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   addCheckedRecord,
   addProperty,
+  guessedProperties,
   moveProperty,
   namedRecords,
   propertiesBrief,
@@ -11,6 +12,7 @@ import {
   removeCheckedRecord,
   removeProperty,
   renameProperty,
+  withSuggested,
 } from "./records-check.ts";
 
 const prop = (id, name, source = "Square", type = "Text") => ({ id, name, type, source });
@@ -79,4 +81,62 @@ test("the brief lists each record's properties; the tally names the tools", () =
     "Records and their properties (checked by the person): Order: Order number, id, from Square; Total, money, from Square. Invoice: Due date, date, from Xero.",
   );
   assert.equal(propertiesBrief(undefined), "");
+});
+
+test("a later read adds only new records, with free IDs", () => {
+  const p2 = (id, name) => ({ id, name, type: "", source: "Square" });
+  const first = {
+    records: [{ name: "Order", sources: [], steps: [], properties: [p2("p1", "Total")] }],
+    unplaced: [],
+  };
+  let got = withSuggested(undefined, first, []);
+  assert.equal(got.properties, first);
+  assert.deepEqual(got.offered, ["Order"]);
+
+  // The person removes Order; a later read adds Invoice but not Order again.
+  const removed = { records: [], unplaced: [] };
+  const later = {
+    records: [
+      ...first.records,
+      { name: "Invoice", sources: [], steps: [], properties: [p2("p1", "Due date")] },
+    ],
+    unplaced: [],
+  };
+  got = withSuggested(removed, later, got.offered);
+  assert.deepEqual(got.properties.records.map((r) => r.name), ["Invoice"]);
+  assert.deepEqual(got.offered, ["Order", "Invoice"]);
+
+  // Nothing new: the same object back.
+  const again = withSuggested(got.properties, later, got.offered);
+  assert.equal(again.properties, got.properties);
+
+  // A clashing ID is renumbered.
+  const mine = {
+    records: [{ name: "Order", sources: [], steps: [], properties: [p2("p1", "Total")] }],
+    unplaced: [],
+  };
+  const clash = withSuggested(mine, later, ["Order"]);
+  const ids = clash.properties.records.flatMap((r) => r.properties.map((p) => p.id));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("guessed properties are told apart from ones read from tools", () => {
+  const map = {
+    records: [
+      {
+        name: "Order",
+        sources: [],
+        steps: [],
+        properties: [
+          { id: "p1", name: "Total", type: "Money", source: "Square" },
+          { id: "p2", name: "Child’s name", type: "Text", source: "Shopify", guessed: true },
+        ],
+      },
+    ],
+    unplaced: [],
+  };
+  assert.deepEqual(propertySources(map), ["Square"]);
+  assert.deepEqual(guessedProperties(map), { count: 1, tools: ["Shopify"] });
+  assert.match(propertiesBrief(map), /Child’s name, text, a guess for Shopify/);
+  assert.match(propertiesBrief(map), /Total, money, from Square/);
 });

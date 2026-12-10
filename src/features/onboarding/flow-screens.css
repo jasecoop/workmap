@@ -820,8 +820,7 @@
   .onb-box[data-wide] .onb-body {
     padding: 32px 20px;
   }
-  .onb-footer .onb-park,
-  .onb-footer .onb-later {
+  .onb-footer .onb-park {
     padding-inline: 10px;
   }
   .onb-details-head,
@@ -842,15 +841,15 @@
     min-height: 72px;
   }
 }
-/* On a phone a step's footer holds four buttons: they take a row of their
-   own under All steps. */
+/* On a phone a step's footer buttons take a row of their own under All
+   steps, and Skip drops its hint. */
 @media (max-width: 599px) {
-  .onb-footer:has(.onb-later) {
+  .onb-footer:has(.onb-park) {
     flex-wrap: wrap;
     height: auto;
     padding-block: 8px 12px;
   }
-  .onb-footer:has(.onb-later) .onb-footer-actions {
+  .onb-footer:has(.onb-park) .onb-footer-actions {
     flex: 1 1 100%;
     justify-content: flex-end;
     gap: 4px;
@@ -858,7 +857,10 @@
   .onb-footer .onb-park {
     padding-inline: 6px;
   }
-  .onb-footer:has(.onb-later) .onb-continue {
+  .onb-footer .onb-park-hint {
+    display: none;
+  }
+  .onb-footer:has(.onb-park) .onb-continue {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

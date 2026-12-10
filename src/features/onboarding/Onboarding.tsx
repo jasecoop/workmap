@@ -44,6 +44,7 @@ import {
   recordReplies,
   type Parked,
 } from "./flow-model";
+import { withSuggested } from "./records-check";
 import "../diagram/modules.css";
 import "./onboarding.css";
 
@@ -185,10 +186,14 @@ function Flow({ start }: { start: Start }) {
           // properties it read from the tools fill Check your records.
           setAnswers((a) => {
             const flow = recordReplies(a.flow, insightsOf(p));
-            const properties = a.properties ?? p.suggestedProperties;
+            const { properties, offered } = withSuggested(
+              a.properties,
+              p.suggestedProperties,
+              a.propertiesOffered ?? [],
+            );
             return flow === a.flow && properties === a.properties
               ? a
-              : { ...a, flow, properties };
+              : { ...a, flow, properties, propertiesOffered: offered };
           });
         })
         .catch(() => undefined);
@@ -350,7 +355,8 @@ function Flow({ start }: { start: Start }) {
     );
   };
   const at = sidebarIndex(step);
-  // From a step's own screen: come back to it later, or stop asking.
+  // From a step's own screen: skip it and move on. Its square stays, so they
+  // can come back to it.
   const park = (how: Parked) => {
     if (!onDetail || busy) return;
     const moved = { ...answers, flow: parkStep(answers.flow, detailId(step), how) };
@@ -435,28 +441,17 @@ function Flow({ start }: { start: Start }) {
                   </span>
                 )}
                 {footer.park && (
-                  <>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="lg"
-                      className="onb-park"
-                      disabled={busy}
-                      onClick={() => park("skipped")}
-                    >
-                      Skip this step
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="lg"
-                      className="onb-later"
-                      disabled={busy}
-                      onClick={() => park("later")}
-                    >
-                      Do this later
-                    </Button>
-                  </>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="lg"
+                    className="onb-park"
+                    disabled={busy}
+                    onClick={() => park("skipped")}
+                  >
+                    Skip
+                    <span className="onb-park-hint">(you can change later)</span>
+                  </Button>
                 )}
                 {footer.skip && (
                   <Button

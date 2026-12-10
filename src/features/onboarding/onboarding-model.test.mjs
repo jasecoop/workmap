@@ -386,7 +386,7 @@ test("the footer: skip on questions, park on a step, Build after the records", (
   assert.equal(footerFor("who:send-quotes").skip, "Not sure, skip");
   assert.equal(footerFor("details").continueLabel, "Check your records");
   assert.deepEqual(footerFor("properties"), {
-    skip: "Skip this step",
+    skip: "Skip",
     continueLabel: "Looks right",
   });
   assert.equal(footerFor("detail:s1").park, true);

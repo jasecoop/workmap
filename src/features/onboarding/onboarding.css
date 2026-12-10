@@ -1050,9 +1050,10 @@
   color: var(--muted-foreground);
   font-weight: 500;
 }
-.onb .onb-later {
-  border-radius: 10px;
-  font-weight: 500;
+.onb .onb-park-hint {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  opacity: 0.8;
 }
 .onb-enter {
   display: flex;

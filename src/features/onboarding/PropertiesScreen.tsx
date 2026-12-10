@@ -8,6 +8,7 @@ import { insightsOf } from "./onboarding-model";
 import {
   addCheckedRecord,
   addProperty,
+  guessedProperties,
   moveProperty,
   namedRecords,
   propertyCount,
@@ -98,6 +99,7 @@ export function PropertiesScreen({
     : undefined;
   const count = propertyCount(map);
   const sources = propertySources(map);
+  const guesses = guessedProperties(map);
   const row = (p: RecordProperty, where: string) => (
     <PropertyRow
       key={p.id}
@@ -127,6 +129,14 @@ export function PropertiesScreen({
           </div>
         )}
       </div>
+      {guesses.count > 0 && (
+        <p className="onb-props-guessed">
+          <span className="onb-prop-guess">Guess</span>
+          {guesses.tools.length
+            ? `We couldn’t read ${list(guesses.tools)}, so these are typical fields, not yours. Connect ${guesses.tools.length === 1 ? "it" : "them"} to Claude to use your real ones.`
+            : "These are typical fields, not read from your tools. Check them, or connect your tools to Claude to use your real ones."}
+        </p>
+      )}
       {held && (
         <p className="onb-props-held" role="status">
           Tap the record “{heldName}” belongs to.
@@ -230,6 +240,7 @@ function PropertyRow({
       className="onb-prop"
       data-held={held || undefined}
       data-where={where}
+      data-guessed={p.guessed || undefined}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.setData(dragType, p.id);
@@ -274,7 +285,16 @@ function PropertyRow({
         }}
       />
       <span className="onb-prop-type">{p.type}</span>
-      <span className="onb-prop-source">{p.source}</span>
+      <span
+        className="onb-prop-source"
+        title={
+          p.guessed
+            ? `A typical field${p.source ? ` for ${p.source}` : ""}, not read from your tool`
+            : p.source && `Read from ${p.source}`
+        }
+      >
+        {p.guessed ? <span className="onb-prop-guess">Guess</span> : p.source}
+      </span>
       <button
         type="button"
         className="onb-props-x"

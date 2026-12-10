@@ -23,6 +23,7 @@ import {
   squareState,
   startingDepartments,
   startingFlow,
+  flowSuggestions,
   stepQuestion,
   storySentence,
   toggleOwner,
@@ -34,10 +35,9 @@ const bakery = () =>
     { title: "Bake bread" },
     { title: "Sell bread" },
     { title: "Get paid" },
-    { title: "Take wholesale orders" },
   ]);
 
-test("the flow starts with Claude Code's first four steps", () => {
+test("the flow starts with Claude Code's steps", () => {
   const flow = bakery();
   assert.deepEqual(
     flow.map((s) => [s.id, s.title]),
@@ -49,6 +49,25 @@ test("the flow starts with Claude Code's first four steps", () => {
     ],
   );
   assert.equal(flow[0].note, "Flour, butter");
+});
+
+test("it starts with the first six; the rest are offered", () => {
+  const suggested = [
+    "Design book",
+    "Market book",
+    "Sell book online",
+    "Print book",
+    "Distribute book",
+    "Re-engage customers",
+    "Run book launches",
+  ].map((title) => ({ title }));
+  const flow = startingFlow(suggested);
+  assert.equal(flow.length, 6);
+  assert.equal(flow.at(-1).title, "Re-engage customers");
+  assert.deepEqual(
+    flowSuggestions(flow, suggested).map((s) => s.title),
+    ["Run book launches"],
+  );
 });
 
 test("steps are added once, up to the limit, and can be moved", () => {

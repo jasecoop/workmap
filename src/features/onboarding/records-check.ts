@@ -10,6 +10,8 @@ export type RecordProperty = {
   type: string;
   // The tool it was read from, e.g. "Square".
   source: string;
+  // Not read from their tool: a typical field for it, marked as a guess.
+  guessed?: boolean;
 };
 export type CheckedRecord = {
   name: string;
@@ -63,9 +65,34 @@ export const propertyCount = (map: RecordProperties) =>
   map.unplaced.length;
 
 /** The tools the properties were read from, in order of first use. */
+const allProperties = (map: RecordProperties) => [
+  ...map.records.flatMap((r) => r.properties),
+  ...map.unplaced,
+];
+/** The tools properties were really read from. */
 export function propertySources(map: RecordProperties) {
-  const all = [...map.records.flatMap((r) => r.properties), ...map.unplaced];
-  return [...new Set(all.map((p) => p.source.trim()).filter(Boolean))];
+  return [
+    ...new Set(
+      allProperties(map)
+        .filter((p) => !p.guessed)
+        .map((p) => p.source.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+/** Properties that are guesses, and the tools to connect to read them. */
+export function guessedProperties(map: RecordProperties) {
+  const guessed = allProperties(map).filter((p) => p.guessed);
+  return {
+    count: guessed.length,
+    tools: [
+      ...new Set(
+        guessed
+          .map((p) => p.source.trim())
+          .filter((t) => t && !/^(suggested|guess(ed)?)$/i.test(t)),
+      ),
+    ],
+  };
 }
 
 function findProperty(map: RecordProperties, id: string) {
@@ -196,7 +223,13 @@ export function propertiesBrief(map: RecordProperties | undefined) {
       (r) =>
         `${r.name}: ${r.properties
           .map((p) =>
-            [p.name, p.type && p.type.toLowerCase(), p.source && `from ${p.source}`]
+            [
+              p.name,
+              p.type && p.type.toLowerCase(),
+              p.guessed
+                ? `a guess${p.source ? ` for ${p.source}` : ""}`
+                : p.source && `from ${p.source}`,
+            ]
               .filter(Boolean)
               .join(", "),
           )
@@ -204,4 +237,53 @@ export function propertiesBrief(map: RecordProperties | undefined) {
           .join("; ")}`,
     )
     .join(". ")}.`;
+}
+
+/**
+ * Bring in what Claude Code read from the tools. The first read fills the
+ * screen; a later one (for records named since) adds only records the
+ * person hasn't been offered before, so a record they removed stays gone.
+ * Incoming properties get new IDs where theirs are taken.
+ */
+export function withSuggested(
+  current: RecordProperties | undefined,
+  suggested: RecordProperties | undefined,
+  offered: string[],
+): { properties: RecordProperties | undefined; offered: string[] } {
+  if (!suggested) return { properties: current, offered };
+  if (!current)
+    return {
+      properties: suggested,
+      offered: suggested.records.map((r) => r.name),
+    };
+  const fresh = suggested.records.filter(
+    (r) =>
+      !offered.some((o) => same(o, r.name)) &&
+      !current.records.some((c) => same(c.name, r.name)),
+  );
+  if (!fresh.length) return { properties: current, offered };
+  const ids = new Set(
+    [...current.records.flatMap((r) => r.properties), ...current.unplaced].map(
+      (p) => p.id,
+    ),
+  );
+  let n = Math.max(0, ...[...ids].map((id) => Number(/^p(\d+)$/.exec(id)?.[1]) || 0));
+  const added = fresh.map((record) => ({
+    ...record,
+    properties: record.properties.map((p) => {
+      let id = p.id;
+      if (ids.has(id)) {
+        do n++;
+        while (ids.has(`p${n}`));
+        id = `p${n}`;
+      }
+      ids.add(id);
+      return id === p.id ? p : { ...p, id };
+    }),
+  }));
+  const map = { ...current, records: [...current.records, ...added] };
+  return {
+    properties: map,
+    offered: [...offered, ...fresh.map((r) => r.name)],
+  };
 }

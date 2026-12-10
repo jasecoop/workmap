@@ -168,8 +168,9 @@ test("a parked step keeps its state; checking records asks Claude Code for prope
   assert.deepEqual(map.properties.records[0].properties, [{ id: "p1", name: "Total", type: "Money", source: "Square" }]);
   assert.equal(map.properties.unplaced[0].id, "p1");
 
+  // As soon as they're in Workmap, Claude Code reads the records it found.
   updateProfile(root, {
-    status: "checking-records",
+    status: "in-workmap",
     tools: [{ title: "Square" }],
     records: [{ name: "Order" }],
     map: { flow: [] },
@@ -182,6 +183,36 @@ test("a parked step keeps its state; checking records asks Claude Code for prope
   saveSuggestedProperties(root, { records: [{ name: "Order", properties: [{ id: "p1", name: "Total" }] }] });
   assert.equal(propertiesToRead(readProfile(root)), undefined);
   assert.equal(readProfile(root).suggestedProperties.records[0].properties[0].name, "Total");
+
+  // A record found later waits for Check your records, then is read and added.
+  updateProfile(root, { records: [{ name: "Order" }, { name: "Invoice" }] });
+  assert.equal(propertiesToRead(readProfile(root)), undefined);
+  updateProfile(root, { status: "checking-records" });
+  assert.deepEqual(propertiesToRead(readProfile(root)).records, ["Invoice"]);
+  saveSuggestedProperties(root, {
+    records: [{ name: "Invoice", properties: [{ id: "p1", name: "Due date" }] }],
+    unplaced: [{ id: "p2", name: "Notes" }],
+  });
+  const saved = readProfile(root).suggestedProperties;
+  assert.deepEqual(saved.records.map((r) => r.name), ["Order", "Invoice"]);
+  assert.equal(saved.unplaced[0].name, "Notes");
+  const ids = [...saved.records.flatMap((r) => r.properties), ...saved.unplaced].map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  // A guess is flagged; the old "Suggested" source counts as one too.
+  const guesses = saveSuggestedProperties(root, {
+    records: [
+      {
+        name: "Customer",
+        properties: [
+          { id: "g1", name: "Email", source: "Shopify", guessed: true },
+          { id: "g2", name: "Phone", source: "Suggested" },
+          { id: "g3", name: "Name", source: "Shopify" },
+        ],
+      },
+    ],
+  }).records.at(-1).properties;
+  assert.deepEqual(guesses.map((p) => p.guessed === true), [true, true, false]);
+  assert.equal(propertiesToRead(readProfile(root)), undefined);
   // The status still moves only forward.
   updateProfile(root, { status: "in-workmap" });
   assert.equal(readProfile(root).status, "checking-records");

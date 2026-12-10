@@ -62,7 +62,7 @@ Tell them once, in one line, that next time they work on their business they sho
 
 Tell them in one line what you're doing ("I'll look at your tools and website, then we'll finish in Workmap."), then:
 
-1. **Their tools.** Check which tools this harness can use (MCP servers and connectors). If any look like business systems (CRM, accounting, shop, projects, support, email, calendar), ask once whether you can look at how they're set up, reading structure only, not their data. Note each tool and what kinds of record it holds. Don't ask follow-up questions about what you find.
+1. **Their tools.** Check which tools this harness can use (MCP servers and connectors). If any look like business systems (CRM, accounting, shop, projects, support, email, calendar), ask once whether you can look at how they're set up: the fields they use, from a few recent records, without saving any of their data. Note each tool and what kinds of record it holds. Don't ask follow-up questions about what you find.
 2. **Their website** (if they gave one). Read it and write a short knowledge note, `memory/knowledge/about-<slug>.md`, with what they sell, to whom, where, and how they describe themselves. Save it with `save_company_files`. Use this frontmatter:
 
    ```yaml
@@ -88,7 +88,20 @@ Tell them in one line what you're doing ("I'll look at your tools and website, t
 
 4. **Their revenue records.** The 3–8 key things in their business that result in revenue: what they sell, make, deliver or bill, and who pays (for example Designs, Clients, Orders, Bookings, Invoices). Name them in their own words, from their website, tools and tasks. Not everyday things like emails, messages, meetings, documents or tasks.
 
-5. **Their big steps.** The 3–5 big steps the business (or department, work or project) goes through, in plain words of two or three words each, in order. A bakery buys ingredients, bakes bread, sells bread and gets paid; a kitchen fitter wins the job, designs the kitchen, fits it and gets paid. Add a short note where it helps ("Every night, ready by 6am"). You may add one or two extra steps after the main ones; Workmap offers those as suggestions.
+5. **Their big steps.** The 5–7 big steps the work goes through, from making what they sell to keeping customers coming back. Start from the stages most businesses share, then name each one for this business:
+   - **Make**: design, develop or source what they sell (Design book, Buy ingredients, Develop the app);
+   - **Market**: get noticed and bring people in (Market book, Run ads, Post on Instagram);
+   - **Sell**: win the order, booking or contract (Sell book online, Quote the job, Take orders);
+   - **Produce**: make or prepare this customer's order (Print book, Bake bread, Build the kitchen);
+   - **Deliver**: get it to them or do the work (Distribute book, Deliver to cafés, Fit the kitchen);
+   - **Get paid**: when it's a step of its own (Invoice and chase, Take the balance);
+   - **Keep customers**: bring them back or keep them happy (Re-engage customers, Ask for reviews, Renew contracts).
+
+   Put them in the order the work really flows for this business: a print-on-demand publisher sells before it prints, a bakery bakes before it sells. Leave out a stage that doesn't apply, and merge two when one is tiny. Each step is a verb and their own noun, two to four words (Design book, not Product development). A publisher: Design book → Market book → Sell book online → Print book → Distribute book → Re-engage customers. A kitchen fitter: Market services → Win the job → Design the kitchen → Fit the kitchen → Get paid → Ask for reviews.
+
+   For a department, the same idea inside the team: work coming in, doing it, handing it on, following up (Take requests → Plan the work → Deliver → Report back). For their own work: from a new piece of work arriving to it being done. For a project: its phases from kick-off to done (Plan → Design → Build → Launch → Review).
+
+   Add a short note where it helps ("Every night, ready by 6am"). Workmap starts with your first six; any after that it offers as suggestions.
 
 6. **Who looks after them.** The departments or teams (for their own work: the people they hand work to) who'd look after those steps, for example Kitchen, Shop, Wholesale, Office. Workmap always adds "Me".
 
@@ -114,7 +127,13 @@ Then wait for them: call `wait_for_onboarding`. Don't message them while you wai
   - `found`: people, records and tools they mentioned that are new.
 
   Then call `wait_for_onboarding` again.
-- **`readProperties`:** they've reached Check your records and the page is waiting for you. For each record in `records` (add others the steps clearly need), read its real fields through their connected tools: the tool's MCP server or API (an order in Square, an invoice in Xero), or a sheet's column headers. Keep the fields this business uses, at most 12 per record, named in plain words (Pickup date, not `pickup_at`), each with its `type` and the `source` tool. Where you can't read a tool, suggest the usual fields with `source` "Suggested". Put any field you can't place on a record in `unplaced`. Save them with `save_record_properties`, then call `wait_for_onboarding` again. They move, rename and remove properties in Workmap; what they confirm is in the Mapping brief.
+- **`readProperties`:** read the properties of the records in `records`. This comes as soon as they're in Workmap, so Check your records is ready when they reach it, and again there for any records named since. Step descriptions always come first, so keep replying to those. Read the real fields; don't guess where you can read:
+  1. **Find the record in their tool.** Use the connected tool's MCP server or API (an order in Shopify or Square, an invoice in Xero, a deal in HubSpot), or a sheet's column headers.
+  2. **Look at what they actually fill in.** Read the record type's fields, then 3–5 recent records to see which are used. Look hardest at what they've added themselves: custom fields and metafields, line-item properties and personalisation options, tags, note templates, extra sheet columns. Those are what make their business theirs. Never copy values into files or messages; you only need the field names.
+  3. **Keep the fields this business uses**, at most 12 per record, named in plain words (Child’s name, not `line_item.properties._name`), each with its `type` and the `source` tool. Leave out empty and system fields.
+  4. **Only when you can't read a tool** (it isn't connected, or reading fails), give at most 6 typical fields for that record with `guessed: true` and `source` set to the tool it would live in. Workmap tags them Guess and asks them to connect it. Never present a guess as read.
+
+  Add records the steps clearly need. Put any field you can't place on a record in `unplaced`. Save them with `save_record_properties` (a later save adds to the earlier one), then call `wait_for_onboarding` again. If you guessed any, tell them in one line which tool to connect so you can read the real ones. They move, rename and remove properties in Workmap; what they confirm is in the Mapping brief.
 - **`reached: false`** with nothing to read: call it again.
 
 ## 6. Build when they press Build

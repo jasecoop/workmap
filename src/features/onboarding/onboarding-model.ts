@@ -87,6 +87,9 @@ export type Answers = {
   // until Claude Code has read them from the tools (or the stage opens
   // without Claude Code).
   properties?: RecordProperties;
+  // The records Claude Code's reads have put on Check your records, so a
+  // later read only adds new ones.
+  propertiesOffered?: string[];
 };
 export const emptyAnswers = (): Answers => ({
   name: "",
@@ -774,7 +777,7 @@ export type Footer = {
   // Question screens move on when an answer is picked.
   noContinue?: boolean;
   continueLabel?: string;
-  // A step's own screen offers "Skip this step" and "Do this later".
+  // A step's own screen offers "Skip (you can change later)".
   park?: boolean;
 };
 export function footerFor(step: StepId): Footer {
@@ -786,7 +789,7 @@ export function footerFor(step: StepId): Footer {
   if (step === "owners" || step === "departments") return {};
   if (step === "details") return { continueLabel: "Check your records" };
   if (step === "properties")
-    return { skip: "Skip this step", continueLabel: "Looks right" };
+    return { skip: "Skip", continueLabel: "Looks right" };
   if (isDetailStep(step))
     return { continueLabel: "Next step", park: true };
   return { enterHint: true };

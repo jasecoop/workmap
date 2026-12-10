@@ -105,7 +105,7 @@ export function flowCopy(usingFor: UsingFor, name: string) {
     default:
       return {
         title: `How does ${n} make money, step by step?`,
-        help: "Big steps only, like you’d explain it to a friend. A bakery buys ingredients, bakes bread, sells it and gets paid.",
+        help: "Big steps only, from making what you sell to keeping customers coming back. A publisher designs a book, markets it, sells it online, prints it, ships it and brings readers back.",
         subject: `At ${n} we`,
         departments: `Which departments does ${n} have?`,
         departmentsHelp:
@@ -196,10 +196,13 @@ export function flowSuggestions(flow: FlowStep[], suggested: FlowSuggestion[]) {
   );
 }
 
-/** Starting flow: Claude Code's first four suggestions; the rest are offered. */
+/** How many of Claude Code's suggested steps the flow starts with. */
+export const startingSteps = 6;
+/** Starting flow: Claude Code's first six suggestions; the rest are offered. */
 export function startingFlow(suggested: FlowSuggestion[]): FlowStep[] {
   let flow: FlowStep[] = [];
-  for (const s of suggested.slice(0, 4)) flow = addStep(flow, s.title, s.note);
+  for (const s of suggested.slice(0, startingSteps))
+    flow = addStep(flow, s.title, s.note);
   return flow;
 }
 

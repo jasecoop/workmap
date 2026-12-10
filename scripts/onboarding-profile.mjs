@@ -100,6 +100,8 @@ export function cleanPatch(patch) {
   set("otherProcesses", list(patch.otherProcesses, 12, (d) => text(d, 80) || undefined));
   if (patch.map !== undefined) out.map = cleanMap(patch.map);
   if (patch.suggestedProperties !== undefined) out.suggestedProperties = cleanProperties(patch.suggestedProperties);
+  // The records whose properties Claude Code has read, so it isn't asked twice.
+  set("propertiesReadFor", list(patch.propertiesReadFor, 40, (r) => text(r, 60) || undefined));
   if (patch.status !== undefined) {
     if (!statuses.includes(patch.status)) throw new ProfileError(`status is one of ${statuses.join(", ")}.`);
     out.status = patch.status;
@@ -156,6 +158,9 @@ const cleanProperty = (p, i) =>
         name: text(p.name, 60),
         type: text(p.type, 30) ?? "",
         source: text(p.source, 60) ?? "",
+        // Typical for this kind of tool, not read from theirs. "Suggested"
+        // was the old way of saying so.
+        ...(p.guessed === true || /^(suggested|guess(ed)?)$/i.test(p.source ?? "") ? { guessed: true } : {}),
       }
     : undefined;
 // Records with their properties, and properties not yet placed on one.
@@ -177,24 +182,66 @@ export function cleanProperties(value) {
   };
 }
 
-/** Save Claude Code's records and properties, read from the tools. */
-export function saveSuggestedProperties(root, properties, now = new Date()) {
-  const clean = cleanProperties(properties);
-  updateProfile(root, { suggestedProperties: clean }, now);
-  return clean;
+// The records named so far: the revenue records Claude Code found, plus any
+// the person's step descriptions turned up.
+function recordsNamed(profile) {
+  const records = new Set((profile?.records ?? []).map((r) => r.name));
+  for (const insight of Object.values(profile?.insights ?? {})) for (const r of insight.found?.records ?? []) records.add(r);
+  return [...records];
 }
 
 /**
- * What Claude Code should read when the person reaches "Check your records":
- * the records named so far and the tools they live in. Undefined until then,
- * and once properties are saved.
+ * Save Claude Code's records and properties, read from the tools. A later
+ * read (for records found since) adds to the earlier one: a record read
+ * again replaces its old properties.
+ */
+export function saveSuggestedProperties(root, properties, now = new Date()) {
+  const clean = cleanProperties(properties);
+  const profile = readProfile(root);
+  const before = profile?.suggestedProperties;
+  const merged = before
+    ? {
+        records: [
+          ...before.records.filter((r) => !clean.records.some((c) => c.name === r.name)),
+          ...clean.records,
+        ],
+        unplaced: [
+          ...before.unplaced,
+          ...clean.unplaced.filter((p) => !before.unplaced.some((b) => b.name === p.name)),
+        ],
+      }
+    : clean;
+  // Each read numbers its own properties: renumber any ID used twice.
+  const ids = new Set();
+  let n = 0;
+  const unique = (p) => {
+    if (!ids.has(p.id)) return ids.add(p.id), p;
+    while (ids.has(`p${++n}`));
+    ids.add(`p${n}`);
+    return { ...p, id: `p${n}` };
+  };
+  merged.records = merged.records.map((r) => ({ ...r, properties: r.properties.map(unique) }));
+  merged.unplaced = merged.unplaced.map(unique);
+  const readFor = new Set([...(profile?.propertiesReadFor ?? []), ...recordsNamed(profile), ...clean.records.map((r) => r.name)]);
+  updateProfile(root, { suggestedProperties: merged, propertiesReadFor: [...readFor] }, now);
+  return merged;
+}
+
+/**
+ * The records Claude Code should read the properties of, and the tools they
+ * live in. Asked as soon as the person is in Workmap, so Check your records
+ * is ready when they reach it; asked again there for any records named since.
+ * Undefined when there's nothing new to read.
  */
 export function propertiesToRead(profile) {
-  if (profile?.status !== "checking-records" || profile.suggestedProperties) return undefined;
-  const records = new Set((profile.records ?? []).map((r) => r.name));
-  for (const insight of Object.values(profile.insights ?? {})) for (const r of insight.found?.records ?? []) records.add(r);
+  if (!["in-workmap", "checking-records"].includes(profile?.status)) return undefined;
+  const done = profile.propertiesReadFor;
+  // In the background, read once; the rest wait for Check your records.
+  if (profile.status === "in-workmap" && done) return undefined;
+  const records = recordsNamed(profile).filter((r) => !(done ?? []).includes(r));
+  if (!records.length) return undefined;
   return {
-    records: [...records],
+    records,
     tools: (profile.tools ?? []).map((t) => t.title),
   };
 }
