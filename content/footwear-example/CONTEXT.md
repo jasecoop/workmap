@@ -13,7 +13,7 @@ Each record is one Markdown file with YAML frontmatter: a stable `id`, a `kind`,
 4. Run `npx workmap check .` from this folder after saving.
 
 ## Outputs
-Updated records in their existing homes. Workmap writes its own derived files under `.control-station/`; never edit those by hand.
+Updated records in their existing homes. Workmap writes its own derived files under `.workmap/`; never edit those by hand.
 
 ## Check
 `npx workmap check .` validates the records and their links and prints the first problem it finds. A pass means the files are structurally valid, never that a process works in practice or that an action is approved.

@@ -7,9 +7,9 @@
 // brief drives the agent; it isn't a screen the person has to work through.
 //
 //   node --experimental-strip-types scripts/onboarding-mcp.mjs \
-//     http://127.0.0.1:5181 <company-id>
+//     http://127.0.0.1:4747 <business-folder>
 //
-// CONTROL_STATION_PUBLIC_ORIGIN (optional, https) is used for the link back to
+// WORKMAP_PUBLIC_ORIGIN (optional, https) is used for the link back to
 // Workmap when the person's browser reaches it through a preview proxy.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -20,7 +20,7 @@ import {
 import { pathToFileURL } from "node:url";
 import { authoringGuide, saveCompanyFiles } from "./company-authoring.mjs";
 import { readBrain } from "./compile-brain.mjs";
-import { readProfile, updateProfile, waitForStatus } from "./onboarding-profile.mjs";
+import { readProfile, saveInsight, saveSuggestedProperties, updateProfile, waitForStatus } from "./onboarding-profile.mjs";
 import {
   draftInProgress,
   mergeBrief,
@@ -37,7 +37,7 @@ export function localStation(origin, company, fetcher = fetch) {
     !/^(127\.0\.0\.1|localhost)$/.test(base.hostname) ||
     base.href !== base.origin + "/"
   )
-    throw Error("Supply the local Workmap origin, e.g. http://127.0.0.1:5181");
+    throw Error("Supply the local Workmap origin, e.g. http://127.0.0.1:4747");
   if (!company) throw Error("Supply the company ID.");
   async function call(path, body) {
     const response = await fetcher(new URL(path, base), {
@@ -184,14 +184,36 @@ export function onboardingMcpServer(station, reviewOrigin, root) {
     {
       name: "save_onboarding_profile",
       description:
-        "Save what the person told you and what you found, for Workmap's onboarding to show: usingFor (business|work), name, roles[], website or description, aiConnectsTools, folder, learnt {summary, notes[{title, path}]}, tools [{title, app, connected}], tasks [{title, tools[], source}], records [{name, source}] (revenue records: what the business sells, delivers or bills, and who pays), status. Fields you leave out are kept. Returns the profile.",
+        "Save what the person told you and what you found, for Workmap's onboarding to show: usingFor (business|department|work|project), name, roles[], website or description, aiConnectsTools, folder, learnt {summary, notes[{title, path}]}, tools [{title, app, connected}], tasks [{title, tools[], source}], records [{name, source}] (revenue records: what the business sells, delivers or bills, and who pays), suggestedFlow [{title, note}] (3-6 big steps in plain words, e.g. Buy ingredients, Bake bread, Sell bread, Get paid), suggestedDepartments [] (who looks after the steps, e.g. Kitchen, Shop), otherProcesses [] (other things done regularly, e.g. Hire a baker), status. Fields you leave out are kept. Returns the profile.",
       inputSchema: { type: "object", properties: { profile: { type: "object" } }, required: ["profile"], additionalProperties: false },
     },
     {
       name: "wait_for_onboarding",
       description:
-        "Wait (up to timeoutSeconds, max 540) until the person finishes onboarding in Workmap and presses Build. Returns { reached, profile }. If reached is false, call it again.",
+        "Wait (up to timeoutSeconds, max 540) until the person finishes onboarding in Workmap and presses Build. Returns { reached, profile }. While they work, it also returns early with toRead: steps they've just laid out (revision 0, no answer yet) or just described. Reply to each with save_step_insight straight away (they are watching), then call this again. It also returns early with readProperties { records, tools } when they reach Check your records: read each record's fields from their connected tools and save them with save_record_properties. If reached is false and nothing is to read, call it again.",
       inputSchema: { type: "object", properties: { timeoutSeconds: { type: "number" } }, additionalProperties: false },
+    },
+    {
+      name: "save_step_insight",
+      description:
+        "Reply to a step from wait_for_onboarding's toRead. insight: { revision (the step's revision), reply (what you say back in the step's chat: one short sentence on what you now understand, then your next question; no lists), question (the one plain question to ask them next about this step, specific to their business, e.g. \"When the mill delivers on Monday, who checks the order?\"), inside: [{title, who, tools[]}] (the smaller steps in order, in their words), confidence (0 just a name, 1 rough idea, 2 getting there, 3 nearly there, 4 clear enough to map), summary (one line), followUp: {question, options[2-4]} (the one question that would most help; leave out when clear), found: {people[], records[], tools[]} (new ones they mentioned) }.",
+      inputSchema: {
+        type: "object",
+        properties: { stepId: { type: "string" }, insight: { type: "object" } },
+        required: ["stepId", "insight"],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "save_record_properties",
+      description:
+        "Answer wait_for_onboarding's readProperties: the records the business keeps and the properties on each, for the person to check. Read the real fields through their connected tools (the tool's MCP server or API: an order's fields in Square, an invoice's in Xero, a sheet's column headers), keeping the ones this business uses, at most 12 per record. properties: { records: [{ name (singular, e.g. Order), sources [tools it lives in], steps [big step titles it comes up in], properties: [{ id (p1, p2…, unique), name (plain words, e.g. Pickup date), type (Text, Number, Money, Date, Yes / no, Choice, Link, List, Email, Address or ID), source (the tool it was read from; \"Suggested\" if you couldn't read the tool) }] }], unplaced: [same shape as properties] (ones you couldn't place on a record) }.",
+      inputSchema: {
+        type: "object",
+        properties: { properties: { type: "object" } },
+        required: ["properties"],
+        additionalProperties: false,
+      },
     },
     {
       name: "set_onboarding_status",
@@ -351,8 +373,21 @@ export function onboardingMcpServer(station, reviewOrigin, root) {
     async wait_for_onboarding({ timeoutSeconds } = {}) {
       if (!root) throw Error("This server wasn't given the company folder.");
       const seconds = Math.min(540, Math.max(5, Number(timeoutSeconds) || 540));
-      const result = await waitForStatus(root, ["ready-to-build", "building", "built"], { timeoutMs: seconds * 1000 });
+      const result = await waitForStatus(root, ["ready-to-build", "building", "built"], {
+        timeoutMs: seconds * 1000,
+        steps: true,
+      });
+      if (result.toRead?.length) return { reached: false, toRead: result.toRead };
+      if (result.readProperties) return { reached: false, readProperties: result.readProperties };
       return { reached: result.reached, profile: result.profile ?? readProfile(root) };
+    },
+    async save_step_insight({ stepId, insight }) {
+      if (!root) throw Error("This server wasn't given the company folder.");
+      return { saved: saveInsight(root, stepId, insight) };
+    },
+    async save_record_properties({ properties }) {
+      if (!root) throw Error("This server wasn't given the company folder.");
+      return { saved: saveSuggestedProperties(root, properties) };
     },
     async set_onboarding_status({ status }) {
       if (!root) throw Error("This server wasn't given the company folder.");
@@ -392,12 +427,16 @@ export function onboardingMcpServer(station, reviewOrigin, root) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [origin, company] = process.argv.slice(2);
-  const station = localStation(origin, company);
+  // node scripts/onboarding-mcp.mjs <workmap-origin> <folder>
+  const [origin, folder] = process.argv.slice(2);
+  const { resolveFolder } = await import("./onboarding-folder.mjs");
+  const { root, id } = await resolveFolder(folder);
+  const station = localStation(origin, id);
   const reviewOrigin = (
-    process.env.CONTROL_STATION_PUBLIC_ORIGIN || new URL(origin).origin
+    process.env.WORKMAP_PUBLIC_ORIGIN ||
+    process.env.CONTROL_STATION_PUBLIC_ORIGIN ||
+    new URL(origin).origin
   ).replace(/\/$/, "");
-  const { companyRoot } = await import("./companies.mjs");
-  const { server } = onboardingMcpServer(station, reviewOrigin, companyRoot(company));
+  const { server } = onboardingMcpServer(station, reviewOrigin, root);
   await server.connect(new StdioServerTransport());
 }

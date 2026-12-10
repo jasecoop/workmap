@@ -233,7 +233,7 @@ export function publication(
     `# Mapping review\n\n${d.summary}\n\nCompany: ${session.company}\n\nRun: ${session.run}\n\nReviewed definitions remain drafts until business governance activates them. External MCP citations are agent-supplied and require operator verification.\n\n## Value flow\n\n${d.workflows.map((w) => `### ${w.title}\n\n${w.objects.join(" → ")}\n\n${w.description}`).join("\n\n")}\n\n## Information architecture\n\n${d.navigation.map((n) => `### ${n.title}\n\n${n.purpose}\n\nObjects: ${n.objects.join(", ")}`).join("\n\n")}\n\n## Competency checks\n\n${d.competency.map((c) => `### ${c.question}\n\n${c.answer}\n\n${evidenceText(c.evidence)}`).join("\n\n")}\n\n## Open questions\n\n${d.questions.map((q) => `- ${q.question}`).join("\n") || "None recorded."}\n\n## Evidence ledger\n\n${d.evidence.map((e) => `### ${e.id}\n\nSource: ${e.sourceId}\n\nLocator: ${e.locator}\n\n> ${e.excerpt.replaceAll("\n", "\n> ")}`).join("\n\n")}\n`;
   files[`${folder}/sources.md`] =
     `# Selected sources\n\n## Business brief\n\n${session.input.business}\n\nPurpose: ${session.input.purpose}\n\n${session.input.questions.map((q) => `- ${q}`).join("\n")}\n\n${session.input.sources.map((s) => `## ${s.id}: ${s.name}\n\nType: ${s.kind}\n\n${s.kind === "file" ? s.content : `Selected MCP tool: ${s.tool}. Evidence excerpts are in report.md; credentials are never included.`}`).join("\n\n")}\n`;
-  files[".control-station/views/business-map.json"] =
+  files[".workmap/views/business-map.json"] =
     JSON.stringify(view, null, 2) + "\n";
   const rawDocs = new Map(brain.documents.map((doc) => [doc.source, doc.raw]));
   for (const [path, raw] of Object.entries(files))

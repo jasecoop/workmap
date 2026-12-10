@@ -40,7 +40,7 @@ The starter in `_templates/company-agent/` is the current layout. Supply the fol
 - `people/`: team definitions.
 - `intelligence/sources/`: where each object's records live.
 - `_shared/`, `_templates/`: reusable rules and templates.
-- `.control-station/`: Workmap's derived files and layout. Never edit by hand.
+- `.workmap/`: Workmap's derived files, layout, Mapping session and onboarding profile. Never edit by hand. A folder made before Workmap was renamed may have `.control-station/` instead; Workmap still reads it and writes new files to `.workmap/`.
 
 `layout_version: 2` in config selects these paths. Older folders still read `company.md` and their original folders (`business-map/`, `tools/`). Changing the version requires moving existing files and repairing references first. Stable IDs and YAML kinds do not change.
 

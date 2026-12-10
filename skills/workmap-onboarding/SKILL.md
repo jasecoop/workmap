@@ -1,13 +1,13 @@
 ---
 name: workmap-onboarding
-description: Onboard a business into Workmap from this AI harness. Set up their Business.md, learn from their connected tools and website, hand over to Workmap for the last questions, then build Workmap from the answers — departments, objects, properties, links, actions, processes, people, tools and where AI finds each record — and hand back the filled-in workspace. Use when the person asks to onboard, set up or map their business in Workmap.
+description: Onboard a business into Workmap from this AI harness. Set up their business folder (in Business.md format), learn from their connected tools and website, hand over to Workmap for the last questions, then build Workmap from the answers — departments, objects, properties, links, actions, processes, people, tools and where AI finds each record — and hand back the filled-in workspace. Use when the person asks to onboard, set up or map their business in Workmap.
 ---
 
 # Workmap onboarding
 
-You are helping someone describe how their business (or their own work) runs, then setting up their Business.md workspace in Workmap from it: departments, the main kinds of record (objects) with their properties, how they link, the actions people take, the processes they follow, the people involved and the tools they use. The answers become the **Mapping brief**: your brief for the build, not a screen they have to review. They see the result in Workmap and can change anything there.
+You are helping someone describe how their business (or their own work) runs, then setting up their business folder in Workmap from it: departments, the main kinds of record (objects) with their properties, how they link, the actions people take, the processes they follow, the people involved and the tools they use. The answers become the **Mapping brief**: your brief for the build, not a screen they have to review. They see the result in Workmap and can change anything there.
 
-The tools named below come from the `workmap-onboarding` MCP server. Without it, run each one from the Workmap folder with `node --experimental-strip-types scripts/onboarding-cli.mjs <company-id> <tool> '<json>'` (or `@file.json` for large arguments); see `ONBOARDING.md`.
+The tools named below come from the `workmap-onboarding` MCP server. Without it, run each one from the Workmap app folder with `node --experimental-strip-types scripts/onboarding-cli.mjs <business-folder> <tool> '<json>'` (or `@file.json` for large arguments); see `ONBOARDING.md`.
 
 ## Voice
 
@@ -33,7 +33,7 @@ Follow `ONBOARDING.md` sections 2–5:
 4. `save_onboarding_profile`.
 5. Open Workmap on its onboarding screens and `wait_for_onboarding`.
 
-In Workmap they confirm what you found and answer the remaining questions: tasks, tools, important records, how records link and who does what. Pressing **Build** saves the Mapping brief.
+In Workmap they confirm what you found and answer the remaining questions: tasks, tools, their big steps, who does what and what happens inside each step. Last, they check the properties you read from their tools on each record. Confirming those saves the Mapping brief.
 
 ## 3. If there's no Workmap page
 
@@ -56,7 +56,8 @@ Call `set_onboarding_status` with `building`, and tell them in one line: "Buildi
 
 Call `start_business_mapping`. Follow its `instructions` (the Mapping method) and its `schema` exactly. Use `read_company_definition` for existing definitions that matter, and reuse their IDs.
 
-- Departments are the method's `groups`: one per area of responsibility the person described (for example Sales, Workshop, Fitting, Finance), not one per tool.
+- Departments are the method's `groups`: the departments the person put on their big steps in Workmap (the brief lists them), otherwise one per area of responsibility they described (for example Sales, Workshop, Fitting, Finance), not one per tool. "Me" is the person, not a department: their steps go to the department they belong to, or to one named after the business when there's no other.
+- Use the records and properties they checked in Workmap (the brief lists them) as the objects and their properties, keeping their names.
 - Give every object that moves through the job a status property, with an option for each stage, so processes can bind to it.
 - Cite evidence for every object, property, link and action. Use `business-brief` with an exact excerpt from the saved brief, or a source you registered, with a locator the person could recheck.
 - Unknown rules become open questions, not invented logic.
@@ -67,7 +68,7 @@ Call `submit_business_mapper_draft` with the packet's `revision` and `run`, and 
 
 Call `get_authoring_guide` for file paths, the process graph schema, skeletons and the IDs that now exist. Then write, with `save_company_files`:
 
-- **Processes:** one per recurring outcome. A main process for the typical job is usually right, plus any separate repeatable ones the person described. Example: a kitchen business might have "Win a job" (enquiry to deposit), "Deliver a kitchen" (design to fit) and "Get paid" (invoice to balance). For each:
+- **Processes:** one per recurring outcome. When the brief lists the big steps, they are the backbone: each big step is a process (or a stage of one main process when the steps are short), owned by the department they put on it, and the "Steps inside" and their own words are its transitions. Map every ticked "Other regular process" as its own process too. Otherwise a main process for the typical job is usually right, plus any separate repeatable ones the person described. Example: a kitchen business might have "Win a job" (enquiry to deposit), "Deliver a kitchen" (design to fit) and "Get paid" (invoice to balance). For each:
   - set the owning department (`group`), the people and tools involved, the trigger, the purpose and the exception;
   - bind the main object and its status property;
   - draw the `lifecycle` graph with states for its stages and transitions bound to the published actions where they match, giving each transition the `tools` it uses (for example the quote is sent from HubSpot, the invoice from Xero), who does it (`by`), how it's done (`automation`: manual, assisted or automated) and, where it's clear, what it could become (`automation_potential`), and a few short `instructions` lines on how to do it well;

@@ -16,8 +16,9 @@ import {
   mapperError,
 } from "../shared/business-mapper.ts";
 import { mapperPacket, publication } from "../shared/mapper-publication.mjs";
+import { readableStatePath, statePath } from "./workspace-layout.mjs";
 
-const statePath = ".control-station/mapper/session.json";
+const sessionPath = statePath("mapper/session.json");
 function write(root, path, raw) {
   const file = safeFile(root, path);
   safeFile(root, path + ".tmp");
@@ -27,7 +28,7 @@ function write(root, path, raw) {
 }
 export function localMapper(root, company, operation = "get", body = {}) {
   const brain = readBrain(root);
-  const file = safeFile(root, statePath);
+  const file = safeFile(root, readableStatePath(root, "mapper/session.json"));
   const session = existsSync(file)
     ? JSON.parse(readFileSync(file, "utf8"))
     : {
@@ -53,7 +54,7 @@ export function localMapper(root, company, operation = "get", body = {}) {
     const { files, changes } = publication(session, brain);
     const originals = new Map(
       Object.keys(files)
-        .concat(statePath)
+        .concat(sessionPath)
         .map((path) => {
           const file = safeFile(root, path);
           return [path, existsSync(file) ? readFileSync(file, "utf8") : null];
@@ -66,9 +67,9 @@ export function localMapper(root, company, operation = "get", body = {}) {
         revision: crypto.randomUUID(),
         published: session.run,
       };
-      write(root, statePath, JSON.stringify(next));
+      write(root, sessionPath, JSON.stringify(next));
       // Validate disk contents too; rollback all authored files if compilation fails.
-      compileBrain(root, join(root, ".control-station/generated/brain.json"));
+      compileBrain(root, join(root, statePath("generated/brain.json")));
       return { ...next, changes };
     } catch (error) {
       for (const [path, raw] of originals) {
@@ -79,7 +80,7 @@ export function localMapper(root, company, operation = "get", body = {}) {
     }
   }
   const next = changeSession(session, operation, body, brain.revision);
-  write(root, statePath, JSON.stringify(next));
+  write(root, sessionPath, JSON.stringify(next));
   return next;
 }
 export function mapperMiddleware(req, res, next, resolveRoot = companyRoot) {

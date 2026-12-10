@@ -18,7 +18,7 @@ const outputPath = fileURLToPath(
   new URL("../src/generated/brain.json", import.meta.url),
 );
 import { compileDocuments } from "./brain-model.mjs";
-import { workspaceLayout, workspacePath } from "./workspace-layout.mjs";
+import { readableStatePath, workspaceLayout, workspacePath } from "./workspace-layout.mjs";
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true })
     .flatMap((entry) =>
@@ -52,7 +52,7 @@ export function readBrain(root = sourceRoot) {
       raw: readFileSync(file, "utf8"),
     }));
   // The saved layout is optional: without it the map is laid out on a grid.
-  const viewPath = join(root, ".control-station/views/business-map.json");
+  const viewPath = join(root, readableStatePath(root, "views/business-map.json"));
   const viewRaw = existsSync(viewPath)
     ? readFileSync(viewPath, "utf8")
     : '{"groups":{},"objects":{}}';

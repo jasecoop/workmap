@@ -8,9 +8,10 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const usage = `Usage:
-  workmap [folder] [--port <n>] [--no-open]
+  workmap [folder] [--port <n>] [--strict-port] [--no-open]
       Open the map of a Business.md folder (default: this folder).
-      The map refreshes when a file in the folder changes.
+      The map refreshes when a file in the folder changes. If the port is
+      busy, the next free one is used, unless --strict-port.
   workmap check [folder]
       Check that a Business.md folder's files are valid.`;
 
@@ -57,9 +58,10 @@ function openBrowser(url) {
 }
 
 async function open(args) {
-  const options = { port: 4747, open: true, folder: undefined };
+  const options = { port: 4747, open: true, strict: false, folder: undefined };
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--no-open") options.open = false;
+    else if (args[i] === "--strict-port") options.strict = true;
     else if (args[i] === "--port") options.port = Number(args[++i]);
     else if (args[i].startsWith("-")) throw new Error(`Unknown option ${args[i]}.\n\n${usage}`);
     else options.folder = args[i];
@@ -73,7 +75,7 @@ async function open(args) {
     try {
       running = await startServer({ port });
     } catch (error) {
-      if (error.code !== "EADDRINUSE" || port >= options.port + 20 || options.port === 0)
+      if (error.code !== "EADDRINUSE" || options.strict || port >= options.port + 20 || options.port === 0)
         throw error;
     }
   }

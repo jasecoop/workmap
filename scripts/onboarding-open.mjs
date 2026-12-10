@@ -1,27 +1,27 @@
-// Open a company in Workmap on this computer, starting the app if
-// it isn't running. The app is started fully detached, so it keeps running
-// after the AI session (or terminal) that started it ends.
+// Open a business folder in Workmap on this computer, starting Workmap if it
+// isn't running. Workmap is started fully detached, so it keeps running after
+// the AI session (or terminal) that started it ends.
 //
-//   npm run -s onboard:open -- <company-id> [page]   # start if needed, open the browser
-//   npm run -s onboard:stop                   # stop an app started this way
+//   npm run -s onboard:open -- <folder> [page]   # start if needed, open the browser
+//   npm run -s onboard:stop                      # stop a Workmap started this way
 //
-// CONTROL_STATION_PORT changes the port (default 5181). The app's log and
-// process ID are kept in .local-tools/ (ignored by Git).
+// It runs the same server as `workmap <folder>` (so the app must be built:
+// npm run build). WORKMAP_PORT changes the port (default 4747);
+// WORKMAP_NO_BROWSER=1 only prints the link. The log and process ID are kept
+// in .local-tools/ (ignored by Git).
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { origin, port, publicOrigin, resolveFolder } from "./onboarding-folder.mjs";
 
 const app = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const state = join(app, ".local-tools");
 const pidFile = join(state, "app.pid");
-const port = Number(process.env.CONTROL_STATION_PORT) || 5181;
-const origin = `http://127.0.0.1:${port}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// What's on the port: nothing, Workmap knowing this company,
-// Workmap that doesn't know it yet (started before it was added),
-// or something else.
+// What's on the port: nothing, Workmap showing this company, Workmap
+// showing another folder, or something else.
 export async function probe(company, base = origin) {
   try {
     const r = await fetch(`${base}/api/business-mapper?company=${encodeURIComponent(company)}&operation=get`, {
@@ -59,12 +59,12 @@ export function stopApp() {
   return !!pid;
 }
 
-function startApp() {
+function startApp(root) {
   mkdirSync(state, { recursive: true });
   const log = openSync(join(state, "app.log"), "a");
   const child = spawn(
     process.execPath,
-    [join(app, "node_modules/vite/bin/vite.js"), "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
+    [join(app, "bin/workmap.mjs"), root, "--port", String(port), "--strict-port", "--no-open"],
     { cwd: app, detached: true, stdio: ["ignore", log, log], env: process.env },
   );
   child.unref();
@@ -88,44 +88,46 @@ function openBrowser(url) {
 
 // `page` is the app route to open, without the leading "#/" (default
 // "processes"; onboarding uses "onboarding").
-export async function openCompany(company, { browser = true, page = "processes" } = {}) {
+export async function openFolder(folder, { browser = true, page = "processes" } = {}) {
   if (!/^[a-z0-9/-]{1,80}$/.test(page)) throw Error("Choose a page such as processes or onboarding.");
-  // Read the registry fresh: the company may have been added moments ago.
-  const registry = JSON.parse(readFileSync(join(app, "config/companies.json"), "utf8"));
-  if (!Object.hasOwn(registry.companies ?? {}, company))
-    throw Error(`No company called "${company}" here. Create it with npm run onboard:setup.`);
-  let status = await probe(company);
+  const { root, id } = await resolveFolder(folder);
+  let status = await probe(id);
   if (status === "unknown-company" && ownPid()) {
-    stopApp(); // started before this company was added; restart to pick it up
+    stopApp(); // showing another folder; restart on this one
     await sleep(1000);
     status = "down";
   }
   if (status === "unknown-company" || status === "other")
     throw Error(
-      `Port ${port} is used by another app${status === "unknown-company" ? " (a Workmap started elsewhere)" : ""}. Stop it, or set CONTROL_STATION_PORT.`,
+      `Port ${port} is used by another app${status === "unknown-company" ? " (a Workmap started elsewhere)" : ""}. Stop it, or set WORKMAP_PORT.`,
     );
   if (status === "down") {
-    if (!existsSync(join(app, "node_modules/vite/bin/vite.js"))) throw Error("Run npm ci first.");
-    startApp();
+    if (!existsSync(join(app, "dist/index.html")) || !existsSync(join(app, "node_modules")))
+      throw Error("Workmap isn't installed here yet. Run npm ci and npm run build first.");
+    startApp(root);
     for (let i = 0; i < 120 && status !== "ready"; i++) {
       await sleep(500);
-      status = await probe(company);
+      status = await probe(id);
     }
-    if (status !== "ready")
-      throw Error(`Workmap didn't start. See ${join(state, "app.log")}.`);
+    if (status !== "ready") throw Error(`Workmap didn't start. See ${join(state, "app.log")}.`);
   }
-  const url = `${origin}/?company=${encodeURIComponent(company)}#/${page}`;
+  const url = `${publicOrigin}/?company=${encodeURIComponent(id)}#/${page}`;
   if (browser) openBrowser(url);
   return url;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [command, company, page] = process.argv.slice(2);
+  const [command, folder, page] = process.argv.slice(2);
   try {
     if (command === "stop") console.log(stopApp() ? "Stopped." : "Not running.");
-    else if (command === "open" && company)
-      console.log(await openCompany(company, { browser: !process.env.CONTROL_STATION_NO_BROWSER, page: page || undefined }));
-    else throw Error("Usage: onboarding-open.mjs open <company-id> [page] | stop");
+    else if (command === "open" && folder)
+      console.log(
+        await openFolder(folder, {
+          browser: !(process.env.WORKMAP_NO_BROWSER || process.env.CONTROL_STATION_NO_BROWSER),
+          page: page || undefined,
+        }),
+      );
+    else throw Error("Usage: onboarding-open.mjs open <folder> [page] | stop");
   } catch (e) {
     console.error(e.message);
     process.exitCode = 1;

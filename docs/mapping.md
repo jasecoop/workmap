@@ -49,11 +49,11 @@ Everything starts as a draft the person can change in Workmap.
 With `npm run dev` running, add both to Claude Code for one company (replace the path and company ID):
 
 ```sh
-claude mcp add workmap-onboarding -- node --experimental-strip-types /path/to/workmap/scripts/onboarding-mcp.mjs http://127.0.0.1:5181 <company-id>
+claude mcp add workmap-onboarding -- node --experimental-strip-types /path/to/workmap/scripts/onboarding-mcp.mjs http://127.0.0.1:4747 ~/Documents/<business-folder>
 mkdir -p ~/.claude/skills && ln -s /path/to/workmap/skills/workmap-onboarding ~/.claude/skills/
 ```
 
-Then ask it to "onboard my business into Workmap". For Codex, add the same server with `codex mcp add workmap-onboarding -- node …`, and point it at the skill file. Codex hasn't been tried yet. Set `CONTROL_STATION_PUBLIC_ORIGIN` on the server when the person's browser reaches the app through a preview proxy, so the link works.
+Then ask it to "onboard my business into Workmap". For Codex, add the same server with `codex mcp add workmap-onboarding -- node …`, and point it at the skill file. Codex hasn't been tried yet. Set `WORKMAP_PUBLIC_ORIGIN` on the server when the person's browser reaches the app through a preview proxy, so the link works.
 
 Trials (2026-12-02, Claude Code, no business MCPs connected):
 - **The conversation:** about 10 minutes over six questions produced the kitchen-business brief.
@@ -70,7 +70,7 @@ The beta onboarding has three parts:
 2. **Claude Code:** following `ONBOARDING.md`, Claude asks where Business.md should live and sets it up. It reads the structure of their tools and their website (a note in `memory/knowledge/`) and suggests their likely tasks. It saves all of this to the onboarding profile with `save_onboarding_profile`, opens Workmap on `#/onboarding`, then waits with `wait_for_onboarding`.
 3. **Workmap:** the person adds their email, confirms what was learnt, their tasks, tools and the key records that result in revenue (designs, clients, orders; not emails or meetings), and answers how records connect and who does what. They review the findings and press **Build**. That saves the brief and marks the profile `ready-to-build`. Claude then builds (setting `building`, then `built`), including Intelligence sources for each object, and the page shows the result.
 
-The profile lives in `.control-station/onboarding/profile.json` (`scripts/onboarding-profile.mjs`). The app reads it through `/api/onboarding-profile`. The page may only add the email and move the status to `in-control-station` or `ready-to-build`, and the status never moves backwards.
+The profile lives in `.workmap/onboarding/profile.json` (`scripts/onboarding-profile.mjs`). The app reads it through `/api/onboarding-profile`. The page may only add the email and move the status to `in-workmap` or `ready-to-build`, and the status never moves backwards.
 
 ## Workflow
 
@@ -91,11 +91,11 @@ Publication creates or updates these existing Workmap shelves:
 - `business-map/relationships/<id>.md`
 - `business-map/actions/<id>.md`
 - `business-mapper/<run>/report.md` and `sources.md` for the agreed model, workflow/IA, evidence and limitations
-- `.control-station/views/business-map.json` for presentation positions
+- `.workmap/views/business-map.json` for presentation positions
 
 Existing IDs reuse canonical paths; different definition kinds cannot take over an ID. Unrelated documents and metadata remain intact. Properties use the existing shared-definition/binding format. Generated definitions retain `status: draft`; business owners are recorded separately from the compiler's existing owner-reference field. Actions always have `review: human`. Primary/supporting visibility is an object field, not a deletion of supporting definitions.
 
-The portable [brain-model compiler](../scripts/brain-model.mjs) is extracted from the existing compiler without changing its validation rules. Publication validates the whole merged company, including references from unaffected processes. The local adapter writes atomically per file, restores originals on failure and recompiles the persisted workspace. Sessions live in the ignored `.control-station/mapper/session.json`; saving a draft does not create business definitions.
+The portable [brain-model compiler](../scripts/brain-model.mjs) is extracted from the existing compiler without changing its validation rules. Publication validates the whole merged company, including references from unaffected processes. The local adapter writes atomically per file, restores originals on failure and recompiles the persisted workspace. Sessions live in the ignored `.workmap/mapper/session.json`; saving a draft does not create business definitions.
 
 ## Verification
 

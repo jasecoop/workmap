@@ -3,7 +3,9 @@
 // scripts/onboarding-mcp.mjs, working on the company folder directly, so the
 // app doesn't have to be running.
 //
-//   node --experimental-strip-types scripts/onboarding-cli.mjs <company> <tool> ['<json>' | @file.json]
+//   node --experimental-strip-types scripts/onboarding-cli.mjs <folder> <tool> ['<json>' | @file.json]
+//
+// <folder> is the business folder's path (see onboarding-folder.mjs).
 //
 // Tools: get_onboarding_context, save_business_brief, start_business_mapping,
 // read_company_definition, submit_business_mapper_draft, publish_business_map,
@@ -14,6 +16,7 @@ import { pathToFileURL } from "node:url";
 import { localMapper } from "./mapper-local.mjs";
 import { readBrain } from "./compile-brain.mjs";
 import { onboardingMcpServer } from "./onboarding-mcp.mjs";
+import { publicOrigin, resolveFolder } from "./onboarding-folder.mjs";
 
 // The Mapping session for one company folder, without HTTP.
 export function directStation(root, company) {
@@ -36,7 +39,7 @@ export function directStation(root, company) {
   };
 }
 
-export async function runTool(root, company, tool, args = {}, origin = "http://127.0.0.1:5181") {
+export async function runTool(root, company, tool, args = {}, origin = publicOrigin) {
   const { handlers } = onboardingMcpServer(directStation(root, company), origin, root);
   const handler = handlers[tool];
   if (!handler) throw Error(`Unknown tool ${tool}. Tools: ${Object.keys(handlers).join(", ")}.`);
@@ -44,15 +47,14 @@ export async function runTool(root, company, tool, args = {}, origin = "http://1
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [company, tool, raw] = process.argv.slice(2);
+  const [folder, tool, raw] = process.argv.slice(2);
   try {
-    if (!company || !tool)
-      throw Error("Usage: onboarding-cli.mjs <company> <tool> ['<json>' | @file.json]");
+    if (!folder || !tool)
+      throw Error("Usage: onboarding-cli.mjs <folder> <tool> ['<json>' | @file.json]");
     const text = raw?.startsWith("@") ? readFileSync(raw.slice(1), "utf8") : raw;
     const args = text ? JSON.parse(text) : {};
-    const { companyRoot } = await import("./companies.mjs");
-    const origin = (process.env.CONTROL_STATION_PUBLIC_ORIGIN || "http://127.0.0.1:5181").replace(/\/$/, "");
-    const result = await runTool(companyRoot(company), company, tool, args, origin);
+    const { root, id } = await resolveFolder(folder);
+    const result = await runTool(root, id, tool, args);
     console.log(typeof result === "string" ? result : JSON.stringify(result, null, 2));
   } catch (e) {
     console.error(e.message || String(e));

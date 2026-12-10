@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { companyId, createCompany } from "./onboarding-setup.mjs";
@@ -34,17 +34,21 @@ test("setup creates, registers and validates a company, once", (t) => {
   assert.throws(() => createCompany("Larkspur Ceramics", { parent, registry }), /already exists/);
 });
 
-test("setup can put the workspace inside the app folder as business.md", (t) => {
+test("with a folder, setup creates the business folder there, unregistered", (t) => {
   const { parent, registry } = setup(t);
-  const appRoot = join(parent, "larkspur-ceramics-workmap");
-  cpSync(join(import.meta.dirname, "../_templates"), join(appRoot, "_templates"), { recursive: true });
-  const { id, root } = createCompany("Larkspur Ceramics", { appRoot, registry, folder: "business.md" });
+  const folder = join(parent, "Documents", "larkspur-ceramics");
+  const { id, root } = createCompany("Larkspur Ceramics", { registry, folder });
   assert.equal(id, "larkspur-ceramics");
-  assert.equal(root, join(appRoot, "business.md"));
-  assert.deepEqual(JSON.parse(readFileSync(registry, "utf8")).companies, {
-    "larkspur-ceramics": "./larkspur-ceramics-workmap/business.md/",
-  });
-  assert.throws(() => createCompany("Other", { appRoot, registry, folder: "../elsewhere" }), /inside/);
+  assert.equal(root, folder);
+  assert.ok(existsSync(join(root, "BUSINESS.md")));
+  assert.ok(existsSync(join(root, ".workmap/views/business-map.json")));
+  assert.ok(!existsSync(join(root, ".control-station")));
+  assert.deepEqual(JSON.parse(readFileSync(registry, "utf8")).companies, {});
+  assert.throws(() => createCompany("Larkspur Ceramics", { registry, folder }), /already a folder with files/);
+  // An empty folder the person picked is fine.
+  const empty = join(parent, "picked");
+  mkdirSync(empty);
+  assert.equal(createCompany("Kiln Studio", { registry, folder: empty }).root, empty);
 });
 
 test("the command-line tools work on the new company without the app", async (t) => {
@@ -53,7 +57,7 @@ test("the command-line tools work on the new company without the app", async (t)
   const context = await runTool(root, id, "get_onboarding_context");
   assert.equal(context.status, "empty");
   assert.deepEqual(context.tools, []);
-  assert.equal(context.mapLink, "http://127.0.0.1:5181/?company=kiln-studio#/processes");
+  assert.equal(context.mapLink, "http://127.0.0.1:4747/?company=kiln-studio#/processes");
   const saved = await runTool(root, id, "save_business_brief", {
     business: "We throw and fire pottery and sell it at markets.",
     questions: ["Which pieces sell fastest?"],
@@ -62,4 +66,13 @@ test("the command-line tools work on the new company without the app", async (t)
   const guide = await runTool(root, id, "get_authoring_guide");
   assert.equal(guide.paths.process, "processes/<id>/process.md");
   await assert.rejects(runTool(root, id, "nope"), /Unknown tool/);
+});
+
+test("the command-line tools find a folder by its path", async (t) => {
+  const { parent, registry } = setup(t);
+  const folder = join(parent, "kiln-studio");
+  createCompany("Kiln Studio", { registry, folder });
+  const { resolveFolder } = await import("./onboarding-folder.mjs");
+  assert.deepEqual(await resolveFolder(folder), { id: "kiln-studio", root: folder });
+  await assert.rejects(resolveFolder(join(parent, "missing")), /No Business\.md folder/);
 });

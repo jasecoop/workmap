@@ -42,18 +42,18 @@ test("a workspace built in one place opens on another computer", async (t) => {
   assert.throws(() => importCompany(file, mac), /already here/);
 });
 
-test("an import can land in business.md inside the app folder", (t) => {
+test("an import lands in the business folder the person chose", (t) => {
   const cloud = machine(t, "cloud");
   const mac = machine(t, "mac");
   const { root } = createCompany("Wonderbly", cloud);
   const { file } = exportCompany(root, join(cloud.parent, "wonderbly.tar.gz"));
-  const appRoot = join(mac.parent, "wonderbly-workmap");
-  mkdirSync(appRoot);
-  const imported = importCompany(file, { appRoot, registry: mac.registry, folder: "business.md" });
-  assert.equal(imported.root, join(appRoot, "business.md"));
+  const folder = join(mac.parent, "Documents", "wonderbly");
+  const imported = importCompany(file, { registry: mac.registry, folder });
+  assert.equal(imported.root, folder);
   assert.ok(existsSync(join(imported.root, "config.md")));
-  assert.deepEqual(readdirSync(appRoot).filter((f) => f.startsWith(".cs-import-")), []);
-  assert.throws(() => importCompany(file, { appRoot, registry: mac.registry, folder: "../x" }), /inside/);
+  assert.deepEqual(JSON.parse(readFileSync(mac.registry, "utf8")).companies, {});
+  assert.deepEqual(readdirSync(join(mac.parent, "Documents")), ["wonderbly"]);
+  assert.throws(() => importCompany(file, { registry: mac.registry, folder }), /already a folder/);
 });
 
 test("other files are refused", (t) => {

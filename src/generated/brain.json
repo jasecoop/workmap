@@ -4013,14 +4013,14 @@
       "raw": "---\nschema_version: 1\nid: returns.review-return\nkind: process-step\ntitle: Review return\nsummary: Assess eligibility and select an outcome.\nstep_type: decision\nresponsible: Customer support\ninputs:\n  - return-information\n  - original-line\noutputs: []\noutcomes:\n  - eligible\n  - not-eligible\n  - needs-input\nevidence:\n  - id: decision-note\n    title: Eligibility decision and supporting note\n    type: text\n    required: true\naction: null\nstatus: draft\nowner: null\nupdated: 2026-11-19\nsources:\n  - \"Earlier Ontology Prototype: returns seed, process map, SIPOC and SOP\n    (src/process-model.ts).\"\n---\n\nCheck eligibility and record the inspection decision. Use the Approve return action only when the request qualifies. Escalate missing proof of purchase, worn items, suspected fraud and disputed decisions to the customer experience lead.\n"
     }
   ],
-  "revision": "b2cca39d767e0aef76ddd703d82d525157f667e010149a3db7d16bf8c963f2bd",
+  "revision": "f046820dd92f6c5c45460e26d6fec2fb337a560ad357c95956ccdd1300e42b8f",
   "layoutVersion": 1,
   "agent": {
     "company": "footwear-example",
     "name": "Footwear example",
     "entrypoint": "AGENTS.md",
-    "contextRevision": "b2cca39d767e0aef76ddd703d82d525157f667e010149a3db7d16bf8c963f2bd",
-    "revision": "92eb0c38c5e8328e9e887009e30005f9d5699263a2b583ac0f2e4ae2534f9e53",
+    "contextRevision": "f046820dd92f6c5c45460e26d6fec2fb337a560ad357c95956ccdd1300e42b8f",
+    "revision": "cfe8653b842433370efb179e26ec8204e4feeae4cdafe577c1e77396b5ab2c18",
     "work": []
   }
 }

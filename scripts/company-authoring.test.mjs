@@ -20,9 +20,9 @@ function company(t) {
     join(root, "processes/departments/finance.md"),
     "---\nschema_version: 1\nid: finance\nkind: group\ntitle: Finance\nsummary: Invoices and payments.\nstatus: draft\nowner: null\nupdated: 2026-12-02\nsources: []\ncolor: \"#4f7fa8\"\ntint: \"#eef4fa\"\n---\nInvoices and payments.\n",
   );
-  mkdirSync(join(root, ".control-station/views"), { recursive: true });
+  mkdirSync(join(root, ".workmap/views"), { recursive: true });
   writeFileSync(
-    join(root, ".control-station/views/business-map.json"),
+    join(root, ".workmap/views/business-map.json"),
     '{"groups":{"finance":{"width":540,"height":410,"position":{"x":0,"y":0}}},"objects":{}}',
   );
   t.after(() => rmSync(root, { recursive: true, force: true }));

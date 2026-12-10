@@ -284,8 +284,8 @@ test("blocking questions, incompatible updates and symlink paths cannot produce 
   assert.throws(() => publication(s, brain));
   const escape = mkdtempSync(join(tmpdir(), "mapper-escape-"));
   t.after(() => rmSync(escape, { recursive: true, force: true }));
-  mkdirSync(join(root, ".control-station"), { recursive: true });
-  symlinkSync(escape, join(root, ".control-station/mapper"));
+  mkdirSync(join(root, ".workmap"), { recursive: true });
+  symlinkSync(escape, join(root, ".workmap/mapper"));
   assert.throws(() => localMapper(root, "test"), /Symlink/);
   assert.equal(existsSync(join(escape, "session.json")), false);
 });

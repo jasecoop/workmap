@@ -60,7 +60,6 @@ import {
 } from "./StepWindowParts";
 import brain, { companyId, scopedKey } from "../../lib/brain";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
-import { DepartmentOverview } from "../departments/DepartmentOverview";
 import { VeroniGrid } from "../diagram/VeroniGrid";
 import { SaveBar } from "../workspace/SaveBar";
 import { veroniEdgeTypes, type DiagramEdge } from "../diagram/VeroniEdge";
@@ -1544,7 +1543,23 @@ export function ProcessLifecycle({
             }}
             fitView={!cameras[c.id]}
             defaultViewport={cameras[c.id]}
-            fitViewOptions={fitOptions}
+            fitViewOptions={
+              // The company's map opens readable, on its first two processes,
+              // rather than fitting every process in at a size too small
+              // to read. Zoom out to see them all.
+              process.process_role === "company-root" &&
+              !c.parent &&
+              (c.references?.length ?? 0) > 2
+                ? {
+                    nodes: c.references!.slice(0, 2).map((r) => ({
+                      id: rid(r.id),
+                    })),
+                    padding: 0.3,
+                    minZoom: 0.6,
+                    maxZoom: 0.9,
+                  }
+                : fitOptions
+            }
             minZoom={0.15}
             maxZoom={2.4}
             snapToGrid
@@ -1557,21 +1572,6 @@ export function ProcessLifecycle({
             aria-label={`${c.title} process map`}
           >
             <VeroniGrid />
-            {process.process_role === "company-root" && !c.parent && (
-              <DepartmentOverview
-                placements={[
-                  ...(c.references ?? []).map((r) => ({
-                    id: rid(r.id),
-                    department: brain.processes.find((p) => p.id === r.process)
-                      ?.group,
-                  })),
-                  ...children.map((child) => ({
-                    id: cid(child.id),
-                    department: process.group,
-                  })),
-                ]}
-              />
-            )}
             <Controls
               showInteractive={false}
               fitViewOptions={fitOptions}

@@ -15,6 +15,28 @@ export const folderLayoutPaths = {
   "_shared/agents": "resources/agents",
   "_shared/skills": "resources/skills",
 };
+// Workmap's own files in a folder: its saved layout, Mapping session,
+// onboarding profile and derived map. They are written to .workmap/. A folder
+// made before the rename keeps .control-station/: each file is read from there
+// until Workmap writes it again, to .workmap/.
+export const stateFolder = ".workmap";
+export const legacyStateFolder = ".control-station";
+/** Where Workmap writes one of its files, relative to the folder. */
+export function statePath(path) {
+  return `${stateFolder}/${path}`;
+}
+/** Where Workmap reads one of its files: .workmap/, else .control-station/. */
+export function readableStatePath(root, path) {
+  const current = statePath(path);
+  if (existsSync(join(root, current))) return current;
+  const legacy = `${legacyStateFolder}/${path}`;
+  return existsSync(join(root, legacy)) ? legacy : current;
+}
+/** True for a path inside either state folder's `sub` folder (for watchers). */
+export function inStateFolder(path, sub) {
+  const p = path.replaceAll("\\", "/");
+  return [stateFolder, legacyStateFolder].some((f) => p.includes(`${f}/${sub}/`) || p.startsWith(`${f}/${sub}/`));
+}
 const cache = new Map();
 export function configurationPath(root) {
   return existsSync(join(root, "config.md")) ? "config.md" : "company.md";

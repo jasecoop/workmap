@@ -14,6 +14,7 @@ import { mapperMiddleware } from "./mapper-local.mjs";
 import { companyIdentityMiddleware } from "./company-identity.mjs";
 import { onboardingProfileMiddleware } from "./onboarding-profile.mjs";
 import { toolLogoMiddleware } from "./tool-logo.mjs";
+import { inStateFolder } from "./workspace-layout.mjs";
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -42,8 +43,8 @@ export function isSourceChange(root, file) {
   return (
     /\.(md|json)$/.test(file) &&
     !/(^|\/)(\.git|node_modules)\//.test(relative) &&
-    !relative.includes(".control-station/generated/") &&
-    !relative.includes(".control-station/mapper/") &&
+    !inStateFolder(relative, "generated") &&
+    !inStateFolder(relative, "mapper") &&
     !isRecentSourceSave(file)
   );
 }

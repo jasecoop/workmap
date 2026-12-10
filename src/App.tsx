@@ -35,7 +35,18 @@ import { objectContextBackground } from "@/features/objects/object-context";
 import { Directory } from "@/features/directory/Directory";
 import { Dashboard } from "@/features/overview/Dashboard";
 import { CloudSlot } from "@/extensions/CloudSlot";
-import { ArrowRight, Link2, List, Users, Workflow } from "lucide-react";
+import { Tour } from "@/features/tour/Tour";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Link2,
+  List,
+  Users,
+} from "lucide-react";
+import {
+  processHref,
+  processTrail,
+} from "@/features/processes/process-navigation";
 
 import brain from "@/lib/brain";
 import { referenceText } from "@/lib/entity-references.mjs";
@@ -180,6 +191,18 @@ export function App() {
           )
         : null;
   const editingWorkflow = processRoute?.[2] === "edit";
+  // The processes opened on the way to this one (the map's ?via= trail),
+  // for the breadcrumb and the back arrow.
+  const workflowTrail = workflowTitle
+    ? processTrail().filter(
+        (id) =>
+          brain.processes.find((p) => p.id === id)?.process_role !==
+          "company-root",
+      )
+    : [];
+  const backHref = workflowTrail.length
+    ? processHref(workflowTrail.at(-1)!, workflowTrail.slice(0, -1))
+    : "#/processes";
   const isMap = path === "/processes" || path === "/business-map/object-map";
   const isObjects = path === "/business-map/objects";
   // A building block's own page (an object's lives at objects/<id>).
@@ -242,6 +265,7 @@ export function App() {
     <TooltipProvider>
       <SidebarProvider className="station-shell">
         <StationSidebar location={path} />
+        <Tour path={path} />
         {!background && <DefinitionEditor />}
         <SidebarInset
           aria-label="Workspace"
@@ -252,18 +276,31 @@ export function App() {
               the top bar keeps only its actions. */}
           <header
             className="station-breadcrumb"
-            data-process={
-              (processRoute && processRoute[1] !== "agents") || viewKind
-                ? "true"
-                : undefined
-            }
+            data-process={viewKind ? "true" : undefined}
           >
             <SidebarTrigger />
             <nav aria-label="Breadcrumb">
               {workflowTitle ? (
                 <>
+                  <a
+                    className="station-back"
+                    href={editingWorkflow ? `#/processes/${processRoute![1]}` : backHref}
+                    aria-label="Back"
+                  >
+                    <ArrowLeft aria-hidden="true" />
+                  </a>
                   <a href="#/processes">Work Maps</a>
                   <span aria-hidden="true">/</span>
+                  {workflowTrail.map((id, i) => (
+                    <span key={id} className="station-crumb">
+                      <a href={processHref(id, workflowTrail.slice(0, i))}>
+                        {referenceText(
+                          brain.processes.find((p) => p.id === id)?.title ?? "",
+                        )}
+                      </a>
+                      <span aria-hidden="true">/</span>
+                    </span>
+                  ))}
                   {editingWorkflow ? (
                     <>
                       <a href={`#/processes/${processRoute![1]}`}>
@@ -292,12 +329,6 @@ export function App() {
                 </>
               )}
             </nav>
-            {processRoute && processRoute[1] !== "agents" && (
-              <span className="station-kind">
-                <Workflow aria-hidden="true" />
-                Process
-              </span>
-            )}
             {viewKind && (
               <span className="station-kind">
                 <viewKind.icon aria-hidden="true" />

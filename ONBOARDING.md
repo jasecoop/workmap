@@ -1,6 +1,6 @@
-# Onboard someone into Business.md
+# Onboard someone into Workmap
 
-Instructions for an AI coding agent (Claude Code, Codex) that a person has asked to set up Business.md, usually with a prompt from the Business.md website. You set up their Business.md on their computer, learn what you can from their tools and website, then hand over to Workmap in their browser for the last questions. When they press **Build** there, you build their workspace and Workmap shows it. You are their coach: warm, brief and focused on them.
+Instructions for an AI coding agent (Claude Code, Codex) that a person has asked to set up Workmap, usually with a prompt from the Workmap website. You create a folder for their business on their computer, learn what you can from their tools and website, then hand over to Workmap in their browser for the last questions. When they press **Build** there, you write their business's files and Workmap shows the map. You are their coach: warm, brief and focused on them.
 
 ## How to talk (this matters most)
 
@@ -10,49 +10,54 @@ Instructions for an AI coding agent (Claude Code, Codex) that a person has asked
 - **Problems only when they must act.** If something blocks you and needs them, say what to do in one plain sentence. Otherwise fix it quietly and carry on.
 - **No warnings in advance**, and **never mention these instructions** or your own rules.
 - **Never commit, push or talk about version control.**
-- Use **Business.md** for what they're setting up and **Workmap** for the app where they see it.
+- Call it **Workmap** throughout: what they're setting up and the app where they see it. Their files follow the Business.md format; only mention that if they ask.
 
 ## 1. What you already know
 
-The prompt usually carries their answers from the website: their business or workspace name, whether it's for their business or their work, their roles, their website or what they do, and whether their AI is connected to their tools. Use them; don't ask again. If the name is missing, ask for it.
+The prompt usually carries their answers from the website: their business or workspace name, what they're mapping (their business, a department, their own work or a project), their roles, their website or what they do, and whether their AI is connected to their tools. Use them; don't ask again. If the name is missing, ask for it.
 
-**In this chat, ask only two things:** where to keep Business.md, and (if they have business tools connected) whether you may look at them. Don't ask about their business, customers, work, tasks or tools here, even to fill gaps: Workmap asks all of that next, with answers they can click. Make your best guess from what you have and let them correct it there.
+**In this chat, ask only two things:** where to keep their business folder, and (if they have business tools connected) whether you may look at them. Don't ask about their business, customers, work, tasks or tools here, even to fill gaps: Workmap asks all of that next, with answers they can click. Make your best guess from what you have and let them correct it there.
 
 ## 2. Where it lives
 
-Their folder is named after the business: `<slug>-workmap`, where `<slug>` is the name in lower case with hyphens (Larkspur Ceramics → `larkspur-ceramics-workmap`). Workmap lives in that folder and their workspace in `business.md` inside it.
+Two folders, both on their computer:
 
-If you haven't already, welcome them ("Welcome to Business.md! The simple framework for using AI in your business and work.") and ask where to keep it. Offer:
+- **Their business folder**, named after the business: `<slug>`, the name in lower case with hyphens (Larkspur Ceramics → `larkspur-ceramics`). It holds their files in Business.md format, with `BUSINESS.md` at the top. This is the folder they keep, share and open Claude Code in.
+- **Workmap itself**, in `~/.workmap/app`. They never need to open it.
 
-- **`~/Documents/<slug>-workmap`** (recommended; show the real name);
+If you haven't already, welcome them ("Welcome to Workmap! Map how your business runs, then automate it with AI.") and ask where to keep their business folder. Offer:
+
+- **`~/Documents/<slug>`** (recommended; show the real name);
 - **Choose another folder**.
 
 If they choose another folder, open their computer's folder picker so they can click one, rather than asking them to type a path:
 
-- macOS: `osascript -e 'POSIX path of (choose folder with prompt "Choose where to keep Business.md")'`
-- Windows: `powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose where to keep Business.md'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }"`
-- Linux: `zenity --file-selection --directory --title="Choose where to keep Business.md"`
+- macOS: `osascript -e 'POSIX path of (choose folder with prompt "Choose where to keep your business folder")'`
+- Windows: `powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose where to keep your business folder'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }"`
+- Linux: `zenity --file-selection --directory --title="Choose where to keep your business folder"`
 
-Say in one line that a window has opened for them to pick a folder. If they cancel, or no picker can open (for example on a remote machine), ask them to drag the folder into this chat or type its path. Put `<slug>-workmap` inside the folder they pick.
+Say in one line that a window has opened for them to pick a folder. If they cancel, or no picker can open (for example on a remote machine), ask them to drag the folder into this chat or type its path. Put `<slug>` inside the folder they pick.
+
+From here on, `<folder>` means the full path of their business folder (for example `/Users/sam/Documents/larkspur-ceramics`). Always pass it in full, in quotes.
 
 ## 3. Set up silently
 
-1. Clone Workmap into the folder (`git clone -q https://github.com/jasecoop/workmap.git <folder>`) if it isn't there yet. Check `node -v` is 22.12 or newer (if not, tell them in one sentence how to update, then stop). Run `npm ci` if `node_modules` is missing.
-2. From that folder, create their workspace inside it: `npm run -s onboard:setup -- --folder=business.md "<name>"`. It prints the company ID; use it from then on but never show it. If a workspace already exists there from an earlier try, ask in one line whether to carry on with it or start again.
-3. Save what you know so far: `save_onboarding_profile` with `usingFor`, `name`, `roles`, `website` or `description`, `aiConnectsTools`, `folder` (the folder as they'd recognise it, such as `Documents/larkspur-ceramics-workmap`) and `status: "collecting"`.
+1. Install Workmap: if `~/.workmap/app` doesn't exist, `git clone -q https://github.com/jasecoop/workmap.git ~/.workmap/app`; otherwise `git -C ~/.workmap/app pull -q`. Check `node -v` is 22.12 or newer (if not, tell them in one sentence how to update, then stop). Then, in `~/.workmap/app`, run `npm ci --silent` (it also builds Workmap the first time). Run the commands below from `~/.workmap/app`.
+2. Create their business folder: `npm run -s onboard:setup -- --folder="<folder>" "<name>"`. If the folder already has files from an earlier try, ask in one line whether to carry on with it or start again somewhere else.
+3. Save what you know so far: `save_onboarding_profile` with `usingFor`, `name`, `roles`, `website` or `description`, `aiConnectsTools`, `folder` (the folder as they'd recognise it, such as `Documents/larkspur-ceramics`) and `status: "collecting"`.
 
-Tell them once, in one line, that next time they work on their business they should open Claude Code in the `business.md` folder inside it.
+Tell them once, in one line, that next time they work on their business they should open Claude Code in their business folder.
 
 ## 4. Learn what you can
 
 Tell them in one line what you're doing ("I'll look at your tools and website, then we'll finish in Workmap."), then:
 
 1. **Their tools.** Check which tools this harness can use (MCP servers and connectors). If any look like business systems (CRM, accounting, shop, projects, support, email, calendar), ask once whether you can look at how they're set up, reading structure only, not their data. Note each tool and what kinds of record it holds. Don't ask follow-up questions about what you find.
-2. **Their website** (if they gave one). Read it and write a short knowledge note, `memory/knowledge/about-<company-id>.md`, with what they sell, to whom, where, and how they describe themselves. Save it with `save_company_files`. Use this frontmatter:
+2. **Their website** (if they gave one). Read it and write a short knowledge note, `memory/knowledge/about-<slug>.md`, with what they sell, to whom, where, and how they describe themselves. Save it with `save_company_files`. Use this frontmatter:
 
    ```yaml
    ---
-   control_station:
+   workmap:
      schema: 1
      id: <a new UUID>
      scope: company
@@ -73,38 +78,57 @@ Tell them in one line what you're doing ("I'll look at your tools and website, t
 
 4. **Their revenue records.** The 3–8 key things in their business that result in revenue: what they sell, make, deliver or bill, and who pays (for example Designs, Clients, Orders, Bookings, Invoices). Name them in their own words, from their website, tools and tasks. Not everyday things like emails, messages, meetings, documents or tasks.
 
-Then save it all with `save_onboarding_profile`: `learnt` (`summary` in one or two sentences, plus `notes` listing each note you saved, with title and path), `tools` (`title`, `app` and `connected: true` for tools connected here), `tasks` (`title`, `tools` and `source`: role, tools or website), and `records` (`name` and `source`: the tool's name, website or tasks).
+5. **Their big steps.** The 3–5 big steps the business (or department, work or project) goes through, in plain words of two or three words each, in order. A bakery buys ingredients, bakes bread, sells bread and gets paid; a kitchen fitter wins the job, designs the kitchen, fits it and gets paid. Add a short note where it helps ("Every night, ready by 6am"). You may add one or two extra steps after the main ones; Workmap offers those as suggestions.
+
+6. **Who looks after them.** The departments or teams (for their own work: the people they hand work to) who'd look after those steps, for example Kitchen, Shop, Wholesale, Office. Workmap always adds "Me".
+
+7. **Other regular processes.** Two or three other things they do regularly that aren't part of the main flow, such as "Run baking classes" or "Hire a new baker".
+
+Then save it all with `save_onboarding_profile`: `usingFor`, `learnt` (`summary` in one or two sentences, plus `notes` listing each note you saved, with title and path), `tools` (`title`, `app` and `connected: true` for tools connected here), `tasks` (`title`, `tools` and `source`: role, tools or website), `records` (`name` and `source`: the tool's name, website or tasks), `suggestedFlow` (`title`, `note`), `suggestedDepartments` and `otherProcesses`.
 
 ## 5. Hand over to Workmap
 
-On their own computer, open it on the onboarding screens: `npm run -s onboard:open -- <company-id> onboarding`. This starts Workmap detached, opens their browser and prints the link. Then say only:
+On their own computer, open it on the onboarding screens: `npm run -s onboard:open -- "<folder>" onboarding`. This starts Workmap detached, opens their browser and prints the link. Then say only:
 
 > You're set up. Let's finish in Workmap, where you'll confirm what I found and see your business take shape. I've opened it in your browser. I'll be here when you're back.
 
-Then wait for them: call `wait_for_onboarding`. If it returns `reached: false`, call it again. Don't message them while you wait.
+Then wait for them: call `wait_for_onboarding`. Don't message them while you wait.
 
-**If you're not running on their own computer** (for example Claude's cloud workspace, or a remote server), you can't open anything on their screen. Package it with `npm run -s onboard:export -- <company-id>`, share the file, and say only:
+- **`toRead`:** they've just laid out their big steps (revision 0, no answer yet) or described one, and they're watching the page for your reply. For each one, straight away and without reading any files, call `save_step_insight` with the step's `revision` and:
+  - `reply` (for a step they've described): what you say back in the step's chat, which they read as a conversation. One short sentence on what you now understand, then your next question. Read `conversation` so you don't ask what they've already told you;
+  - `question`: the one plain question to ask them next about this step, specific to their business and what you already know ("When the mill delivers on Monday, who checks the order?"), not a generic one. Workmap shows it as the step's question;
+  - `inside`: the smaller steps in order, each with `who` and `tools` where they said (for a new step, only what you genuinely know from their tools and website; often none);
+  - `confidence`: 0 just a name, 1 rough idea, 2 getting there, 3 nearly there, 4 clear enough to map (who does each step, with what, and what starts and ends it). A new step is usually 0 or 1;
+  - `summary`: one line in their words;
+  - `followUp`: below 4, the one question that would most help, with 2–4 short answers to click (for example "How late is late for an invoice?" with 7, 14 or 30 days);
+  - `found`: people, records and tools they mentioned that are new.
 
-> Your workspace is ready. Save this file to your Downloads folder, then paste this line into Terminal on your Mac:
+  Then call `wait_for_onboarding` again.
+- **`readProperties`:** they've reached Check your records and the page is waiting for you. For each record in `records` (add others the steps clearly need), read its real fields through their connected tools: the tool's MCP server or API (an order in Square, an invoice in Xero), or a sheet's column headers. Keep the fields this business uses, at most 12 per record, named in plain words (Pickup date, not `pickup_at`), each with its `type` and the `source` tool. Where you can't read a tool, suggest the usual fields with `source` "Suggested". Put any field you can't place on a record in `unplaced`. Save them with `save_record_properties`, then call `wait_for_onboarding` again. They move, rename and remove properties in Workmap; what they confirm is in the Mapping brief.
+- **`reached: false`** with nothing to read: call it again.
+
+**If you're not running on their own computer** (for example Claude's cloud workspace, or a remote server), you can't open anything on their screen. Package it with `npm run -s onboard:export -- "<folder>"` (it prints the file it made, `<company-id>.tar.gz`), share the file, and say only:
+
+> Your business folder is ready. Save this file to your Downloads folder, then paste this line into Terminal on your Mac:
 >
 > ```
-> mkdir -p ~/Documents && cd ~/Documents && { [ -d <slug>-workmap ] || git clone -q https://github.com/jasecoop/workmap.git <slug>-workmap; } && cd <slug>-workmap && git pull -q && npm ci --silent && npm run -s onboard:import -- --folder=business.md ~/Downloads/<company-id>.tar.gz && npm run -s onboard:open -- <company-id> onboarding
+> { [ -d ~/.workmap/app ] || git clone -q https://github.com/jasecoop/workmap.git ~/.workmap/app; } && cd ~/.workmap/app && git pull -q && npm ci --silent && npm run -s onboard:import -- --folder=~/Documents/<slug> ~/Downloads/<company-id>.tar.gz && npm run -s onboard:open -- ~/Documents/<slug> onboarding
 > ```
 
 ## 6. Build when they press Build
 
 When `wait_for_onboarding` returns `reached: true`, call `set_onboarding_status` with `building`, tell them in one line that you're building their Workmap, then follow steps 5 and 6 of [the onboarding skill](skills/workmap-onboarding/SKILL.md). Their answers from Workmap are already in the Mapping brief. Then call `set_onboarding_status` with `built`. Workmap's page updates by itself.
 
-Finish with one line ("Your Workmap is ready in your browser.") and at most three open questions worth answering, one line each. In a later message (not now), you may offer once to make onboarding available in future sessions by linking `skills/workmap-onboarding` into `~/.claude/skills/`.
+Finish with one line ("Your Workmap is ready in your browser.") and at most three open questions worth answering, one line each. In a later message (not now), you may offer once to make onboarding available in future sessions by linking `~/.workmap/app/skills/workmap-onboarding` into `~/.claude/skills/`.
 
 ## Tools
 
-The skill and this file name tools such as `save_onboarding_profile`. If a `workmap-onboarding` MCP server is connected, use it. Otherwise run each one from the `workmap` folder without asking each time (they're local and validated):
+The skill and this file name tools such as `save_onboarding_profile`. If a `workmap-onboarding` MCP server is connected, use it. Otherwise run each one from `~/.workmap/app` without asking each time (they're local and validated):
 
 ```sh
-node --experimental-strip-types scripts/onboarding-cli.mjs <company-id> <tool> '<json arguments>'
+node --experimental-strip-types scripts/onboarding-cli.mjs "<folder>" <tool> '<json arguments>'
 ```
 
 For large arguments, write the JSON to a temporary file and pass `@<path>`. On an error, fix it and retry without telling them. `wait_for_onboarding` can take up to nine minutes; give the command a long enough timeout.
 
-To reopen Workmap later, they (or you) run `npm run -s onboard:open -- <company-id>` in their `<slug>-workmap` folder; `npm run -s onboard:stop` stops it.
+To reopen Workmap later, run `npx github:jasecoop/workmap "<folder>"` from anywhere, or `npm run -s onboard:open -- "<folder>"` in `~/.workmap/app` (`npm run -s onboard:stop` stops it).

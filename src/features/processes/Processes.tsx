@@ -102,7 +102,11 @@ export function WorkflowList() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <a className="pd-button pd-button-primary" href="#/processes/new">
+          <a
+            className="pd-button pd-button-primary"
+            href="#/processes/new"
+            data-tour="new-workflow"
+          >
             <Plus aria-hidden="true" /> New workflow
           </a>
         </div>
@@ -212,6 +216,12 @@ export function ProcessWorkspace({
                 <ReferenceText text={process.title} links={false} />
               )}
             </h1>
+            {!mainMap && !inner && (
+              <span className="process-kind-tag">
+                <Workflow aria-hidden="true" />
+                Process
+              </span>
+            )}
           </div>
           {!mainMap && !inner && (
             <p className="process-map-summary">

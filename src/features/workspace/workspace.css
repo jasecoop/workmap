@@ -228,6 +228,34 @@
 .station-breadcrumb nav > :first-child {
   color: #666;
 }
+/* On a process page: a back arrow to where you came from, then the trail. */
+.station-breadcrumb nav > .station-back {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+  border-radius: 6px;
+  color: #404040;
+}
+.station-back:hover {
+  background: #f0f0f0;
+}
+.station-back svg {
+  width: 15px;
+  height: 15px;
+}
+.station-breadcrumb nav > .station-back + a {
+  color: #666;
+}
+.station-breadcrumb nav a:hover {
+  color: #0a0a0a;
+}
+.station-crumb {
+  display: contents;
+  color: #666;
+}
 .station-breadcrumb nav > :last-child {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -16,7 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { compileBrain, readBrain } from "./compile-brain.mjs";
-import { resourceFolder, workspaceLayout, workspacePath } from "./workspace-layout.mjs";
+import { resourceFolder, statePath, workspaceLayout, workspacePath } from "./workspace-layout.mjs";
 
 const definitionShelves = ["departments", "objects", "properties", "links", "actions"];
 const slug = "[a-z0-9]+(?:-[a-z0-9]+)*";
@@ -318,6 +318,6 @@ export function saveCompanyFiles(root, files, { replace = false } = {}) {
     writeFileSync(file + ".tmp", markdown);
     renameSync(file + ".tmp", file);
   }
-  compileBrain(root, join(root, ".control-station/generated/brain.json"));
+  compileBrain(root, join(root, statePath("generated/brain.json")));
   return files.map((f) => f.path);
 }

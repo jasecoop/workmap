@@ -1,6 +1,7 @@
 // Saving onboarding's findings as the Mapping brief. An existing
 // brief is never overwritten: the onboarding text is appended to it and new
 // questions are added, without duplicates, up to ten.
+import type { Insights } from "./flow-model.ts";
 import {
   mapperBrief,
   maxQuestions,
@@ -64,8 +65,9 @@ const isConflict = (e: unknown) =>
 export async function saveBrief(
   answers: Answers,
   api: MapperApi,
+  insights: Insights = {},
 ): Promise<{ saved: boolean; reason?: "draft" }> {
-  const brief = mapperBrief(answers);
+  const brief = mapperBrief(answers, insights);
   // A revision conflict (someone saved in between) is retried once against
   // the latest brief.
   for (let attempt = 0; ; attempt++) {

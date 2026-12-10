@@ -1,0 +1,275 @@
+/* Check your records (Paper board ②): records as cards in two columns,
+   each property a row with a grip, its name, kind and source. */
+.onb-props-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+}
+.onb-props-tally {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.onb-props-tally strong {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+.onb-props-tally span {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.onb-reading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.onb-props-held {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d4ed8;
+}
+.onb-props-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px dashed #d97706;
+  border-radius: 10px;
+  background: #fffbeb;
+}
+.onb-props-tray > strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #92400e;
+}
+.onb-props-tray ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.onb-props-tray .onb-prop {
+  height: 32px;
+  padding-inline: 4px 6px;
+  border: 1px solid #f5d9a8;
+  background: var(--background);
+}
+.onb .onb-props-tray .onb-prop-name {
+  flex: none;
+  width: auto;
+  min-width: 4ch;
+  max-width: 24ch;
+  field-sizing: content;
+}
+.onb-props-tray .onb-prop-type {
+  display: none;
+}
+.onb-props-tray .onb-prop-source {
+  width: auto;
+}
+.onb-props-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.onb-props-record {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+  transition: border-color 150ms, box-shadow 150ms;
+}
+.onb-props-record[data-ready] {
+  cursor: pointer;
+  border-color: #93c5fd;
+}
+:is(.onb-props-record, .onb-props-tray)[data-over] {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px #dbeafe;
+}
+.onb-props-record header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--sidebar, #fafafa);
+}
+.onb-props-record header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.onb-props-record header strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.onb-props-record header small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.onb-props-count {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.onb-props-put {
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+}
+.onb-props-record ul {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 6px 0;
+}
+.onb-prop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding-inline: 4px 6px;
+  border-radius: 8px;
+  cursor: grab;
+}
+.onb-prop:hover,
+.onb-prop:focus-within {
+  background: var(--muted);
+}
+.onb-prop[data-held] {
+  background: #eff6ff;
+  box-shadow: inset 0 0 0 1.5px #2563eb;
+}
+.onb-prop-grip {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 28px;
+  border-radius: 6px;
+  color: #a3a3a3;
+  cursor: grab;
+}
+.onb-prop-grip[aria-pressed="true"] {
+  color: #2563eb;
+}
+.onb .onb-prop-name {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--foreground);
+  text-overflow: ellipsis;
+  outline: none;
+}
+.onb .onb-prop-name:focus {
+  border-color: var(--ring);
+  background: var(--background);
+  cursor: text;
+}
+.onb-prop-type,
+.onb-prop-source {
+  flex-shrink: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.onb-prop-type {
+  width: 64px;
+}
+.onb-prop-source {
+  width: 84px;
+  text-align: right;
+}
+.onb-props-x {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.onb-props-x:hover {
+  color: var(--foreground);
+  background: var(--background);
+}
+:is(.onb-prop, .onb-props-record header):is(:hover, :focus-within) .onb-props-x {
+  opacity: 1;
+}
+@media (hover: none) {
+  .onb-props-x {
+    opacity: 1;
+  }
+}
+.onb-prop-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 6px 8px;
+  padding-inline: 8px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+  cursor: text;
+}
+.onb-prop-add:focus-within {
+  background: var(--muted);
+}
+.onb .onb-prop-add input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font-size: 14px;
+}
+.onb-props-new .onb-prop-add {
+  margin: 0;
+  max-width: 380px;
+  border: 1px dashed var(--border);
+}
+@media (max-width: 599px) {
+  .onb-props-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .onb-props-tally {
+    align-items: flex-start;
+  }
+  .onb-prop-source {
+    display: none;
+  }
+}

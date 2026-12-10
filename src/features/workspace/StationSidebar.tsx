@@ -8,6 +8,7 @@ import {
   Blocks,
   LayoutDashboard,
   ListChecks,
+  Sparkles,
   Map as MapIcon,
   Library,
   type LucideIcon,
@@ -33,6 +34,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { companies, companyId, switchCompany } from "@/lib/brain";
+import { startTour } from "@/features/tour/tour-store";
 import "./station-sidebar.css";
 // The name for the departments, objects, properties, links and actions that
 // maps are built from (the ontology). Interim until the name is decided.
@@ -104,13 +106,14 @@ export function StationSidebar({ location }: { location: string }) {
     setOpen: (open: boolean) => void,
     active: boolean,
     itemActive: (target: string) => boolean = linkActive,
+    tour?: string,
   ) {
     return (
       <Collapsible
         key={label}
         open={open}
         onOpenChange={setOpen}
-        render={<SidebarMenuItem />}
+        render={<SidebarMenuItem data-tour={tour} />}
       >
         <SidebarMenuButton
           render={
@@ -203,6 +206,8 @@ export function StationSidebar({ location }: { location: string }) {
                 blocksOpen,
                 setBlocksOpen,
                 path.startsWith("/business-map"),
+                linkActive,
+                "blocks",
               )}
               {section(
                 "Resources",
@@ -211,6 +216,8 @@ export function StationSidebar({ location }: { location: string }) {
                 resourcesOpen,
                 setResourcesOpen,
                 resourceActive,
+                linkActive,
+                "resources",
               )}
               {section(
                 "Intelligence",
@@ -230,6 +237,22 @@ export function StationSidebar({ location }: { location: string }) {
             {item("Dashboard", "/dashboard", LayoutDashboard)}
             {item("Activity", "/activity", History)}
             {item("Onboarding", "/onboarding", ListChecks)}
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                render={
+                  <a
+                    href="#/processes"
+                    onClick={() => {
+                      close();
+                      startTour();
+                    }}
+                  />
+                }
+              >
+                <Sparkles aria-hidden="true" />
+                <span>Take the tour</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </nav>
       </SidebarFooter>

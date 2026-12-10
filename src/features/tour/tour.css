@@ -1,0 +1,321 @@
+/* The first-visit tour (Paper: "Workmap · first-visit tour"). */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  --tour-dim: rgb(10 10 10 / 0.45);
+}
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--tour-dim);
+  animation: tour-fade 200ms ease-out;
+}
+/* With an area lit up, the spot's huge shadow is the dim instead. */
+.tour[data-pointing] .tour-dim {
+  background: transparent;
+}
+.tour-spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 4px rgb(255 255 255 / 0.9),
+    0 0 0 200vmax var(--tour-dim);
+  pointer-events: none;
+  transition:
+    top 250ms ease,
+    left 250ms ease,
+    width 250ms ease,
+    height 250ms ease;
+}
+
+.tour-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(500px, 100%);
+  overflow: clip;
+  border-radius: 20px;
+  background: #fff;
+  color: #0a0a0a;
+  box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.35);
+  outline: none;
+  animation: tour-rise 220ms ease-out;
+}
+.tour-card[data-kind="step"] {
+  position: fixed;
+  width: min(360px, calc(100vw - 24px));
+  overflow: visible;
+  border-radius: 16px;
+  box-shadow: 0 20px 48px -12px rgb(0 0 0 / 0.35);
+  animation-name: tour-fade;
+}
+/* The pointer: a small white diamond on the side facing the lit-up area. */
+.tour-card[data-kind="step"]::before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.tour-card[data-side="right"]::before {
+  left: -6px;
+  top: calc(var(--tour-arrow) - 7px);
+}
+.tour-card[data-side="left"]::before {
+  right: -6px;
+  top: calc(var(--tour-arrow) - 7px);
+}
+.tour-card[data-side="bottom"]::before {
+  top: -6px;
+  left: calc(var(--tour-arrow) - 7px);
+}
+.tour-card[data-side="top"]::before {
+  bottom: -6px;
+  left: calc(var(--tour-arrow) - 7px);
+}
+
+.tour-words {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px 32px 8px;
+}
+.tour-words h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+  letter-spacing: -0.03em;
+}
+.tour-words p {
+  margin: 0;
+  color: #525252;
+  font-size: 16px;
+  line-height: 24px;
+}
+.tour-card[data-kind="step"] .tour-words {
+  gap: 8px;
+  padding: 20px 22px 0;
+}
+.tour-card[data-kind="step"] .tour-words h2 {
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: -0.02em;
+}
+.tour-card[data-kind="step"] .tour-words p {
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.tour-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 32px 28px;
+}
+.tour-card[data-kind="step"] .tour-footer {
+  padding: 18px 22px 18px;
+}
+.tour-dots {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tour-dots li {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #d4d4d4;
+  transition: width 200ms ease;
+}
+.tour-dots li[data-current] {
+  width: 16px;
+  background: #171717;
+}
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tour-actions button {
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tour-card[data-kind="step"] .tour-actions {
+  gap: 6px;
+}
+.tour-card[data-kind="step"] .tour-actions button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.tour-quiet {
+  background: transparent;
+  color: #737373;
+}
+.tour-quiet:hover {
+  background: #f5f5f5;
+  color: #0a0a0a;
+}
+.tour-next {
+  background: #171717;
+  color: #fafafa;
+}
+.tour-card .tour-next {
+  padding: 0 18px;
+}
+.tour-next:hover {
+  background: #404040;
+}
+.tour-actions button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Pictures on the centred cards, on the app's grid. */
+.tour-picture {
+  background:
+    linear-gradient(to right, #fff 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#fff 1px, transparent 1px) 0 0 / 24px 24px,
+    #f0f0f0;
+}
+.tour-squares {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 168px;
+}
+.tour-square-pair {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 10px;
+}
+.tour-square-pair:first-child {
+  margin-left: 0;
+}
+.tour-square-pair i {
+  width: 18px;
+  height: 2px;
+  background: #171717;
+}
+.tour-square-pair b {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  animation: tour-pop 360ms cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+.tour-square-pair:nth-child(2) b {
+  animation-delay: 80ms;
+}
+.tour-square-pair:nth-child(3) b {
+  animation-delay: 160ms;
+}
+.tour-square-pair:nth-child(4) b {
+  animation-delay: 240ms;
+}
+.tour-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 32px;
+}
+.tour-chat p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.tour-chat-you {
+  align-self: end;
+  padding: 9px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: #171717;
+  color: #fafafa;
+}
+.tour-chat-check {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  background: #fff;
+  color: #525252;
+  font-size: 12px !important;
+  font-weight: 500;
+}
+.tour-chat-check b {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #16a34a;
+}
+.tour-chat-ai {
+  align-self: start;
+  max-width: 380px;
+  padding: 9px 14px;
+  border-radius: 14px 14px 14px 4px;
+  background: #fff;
+}
+
+@media (max-width: 599px) {
+  .tour-words {
+    padding: 24px 20px 4px;
+  }
+  .tour-words h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .tour-footer {
+    padding: 20px;
+  }
+  .tour-chat {
+    padding: 20px;
+  }
+}
+
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tour-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes tour-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-dim,
+  .tour-card,
+  .tour-square-pair b {
+    animation: none;
+  }
+  .tour-spot {
+    transition: none;
+  }
+}

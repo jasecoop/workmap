@@ -21,6 +21,9 @@ import {
   footerFor,
   fromClaudeCode,
   handedOver,
+  detailId,
+  insightsOf,
+  isDetailStep,
   onboardingSteps,
   prefill,
   sidebarIndex,
@@ -32,8 +35,15 @@ import {
   type Profile,
   type StepId,
 } from "./onboarding-model";
-import { drawWave, waveDuration } from "./background-wave";
+import { mountGrid, type Grid } from "./grid-engine";
 import { Screen, type PendingDraft } from "./screens";
+import { detailContinue } from "./FlowScreens";
+import {
+  nextStepToDescribe,
+  parkStep,
+  recordReplies,
+  type Parked,
+} from "./flow-model";
 import "../diagram/modules.css";
 import "./onboarding.css";
 
@@ -85,8 +95,13 @@ export function Onboarding() {
         // Claude Code is told the person has arrived.
         if (profile?.status === "collecting")
           void profileApi.save({ status: "in-workmap" }).catch(() => undefined);
+        const answers = prefill(saved.answers, profile, companyName);
         setStart({
-          answers: prefill(saved.answers, profile, companyName),
+          // Replies that arrived while the page was closed.
+          answers: {
+            ...answers,
+            flow: recordReplies(answers.flow, insightsOf(profile)),
+          },
           step: handedOver(profile) ? "done" : saved.step,
           profile,
           // Fixed for the visit, so saving the email doesn't remove its step.
@@ -115,7 +130,7 @@ function Flow({ start }: { start: Start }) {
   );
   const [claudeCode] = useState(() => fromClaudeCode(start.profile));
   const [direction, setDirection] = useState<1 | -1>(1);
-  // Counts forward moves; each one sends a wave across the background.
+  // Counts forward moves; each one sends a ripple across the grid.
   const [waves, setWaves] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -123,10 +138,63 @@ function Flow({ start }: { start: Start }) {
   // left as it was.
   const [briefKept, setBriefKept] = useState(false);
   const steps = onboardingSteps(answers, options);
-  const index = Math.max(0, steps.indexOf(stepId));
-  const step = steps[index];
+  // A step's details screen sits outside the list, under "details".
+  const onDetail =
+    isDetailStep(stepId) && answers.flow.some((s) => `detail:${s.id}` === stepId);
+  const index = Math.max(0, steps.indexOf(onDetail ? "details" : stepId));
+  const step = onDetail ? stepId : steps[index];
+  const insights = insightsOf(profile);
   const progress = index / (steps.length - 1);
-  const footer = footerFor(step);
+  const footer = onDetail
+    ? { ...footerFor(step), continueLabel: detailContinue(answers, step, insights) }
+    : footerFor(step);
+  const wide =
+    ["flow", "departments", "owners", "details", "properties"].includes(step) ||
+    onDetail;
+
+  // The map is saved to the profile as it changes, so Claude Code can read
+  // each step's description while the person carries on.
+  const mapJson = JSON.stringify({
+    flow: answers.flow,
+    departments: answers.departments,
+    otherProcesses: answers.otherProcesses,
+    properties: answers.properties,
+  });
+  useEffect(() => {
+    if (!claudeCode) return;
+    const timer = setTimeout(() => {
+      void profileApi
+        .save({ map: JSON.parse(mapJson) })
+        .then(setProfile)
+        .catch(() => undefined);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [mapJson, claudeCode]);
+  // While steps are being described, pick up Claude Code's replies.
+  const listening =
+    claudeCode && (step === "details" || step === "properties" || onDetail);
+  useEffect(() => {
+    if (!listening) return;
+    const timer = setInterval(() => {
+      void profileApi
+        .get()
+        .then((p) => {
+          if (!p) return;
+          setProfile(p);
+          // Claude Code's replies join each step's conversation, and the
+          // properties it read from the tools fill Check your records.
+          setAnswers((a) => {
+            const flow = recordReplies(a.flow, insightsOf(p));
+            const properties = a.properties ?? p.suggestedProperties;
+            return flow === a.flow && properties === a.properties
+              ? a
+              : { ...a, flow, properties };
+          });
+        })
+        .catch(() => undefined);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [listening]);
   const heading = useRef<HTMLHeadingElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   // Text typed into the current screen's add field but not yet added.
@@ -151,6 +219,16 @@ function Flow({ start }: { start: Start }) {
     setError("");
     setDirection(by);
     if (by === 1) setWaves((n) => n + 1);
+    // From one step's details: on to the next step to describe, or back to
+    // the overview.
+    if (onDetail) {
+      const after =
+        by === 1
+          ? nextStepToDescribe(next.flow, insights, step.slice("detail:".length))
+          : undefined;
+      setStepId(after ? `detail:${after.id}` : "details");
+      return;
+    }
     const list = onboardingSteps(next, options);
     const at = Math.max(0, list.indexOf(step));
     setStepId(list[Math.min(list.length - 1, Math.max(0, at + by))]);
@@ -180,8 +258,15 @@ function Flow({ start }: { start: Start }) {
       const moved = { ...current, tools };
       return { ...moved, records: syncRecords(moved) };
     }
-    if (step === "findings") {
-      const result = await saveBrief(current, mapperApi);
+    if (step === "details") {
+      // Claude Code reads each record's properties from the tools while
+      // the person checks them.
+      if (claudeCode && !current.properties)
+        setProfile(await profileApi.save({ status: "checking-records" }));
+      return current;
+    }
+    if (step === "findings" || step === "properties") {
+      const result = await saveBrief(current, mapperApi, insights);
       setBriefKept(result.reason === "draft");
       // Hand over: Claude Code waits for this to build the workspace. Where
       // the profile service isn't available (not from Claude Code), the
@@ -215,7 +300,14 @@ function Flow({ start }: { start: Start }) {
       ? validEmail(a.email)
       : step === "records"
         ? a.records.length > 0
-        : true;
+        : step === "flow"
+          ? a.flow.length > 0
+          : step === "departments"
+            ? a.departments.length > 0
+            : step === "properties"
+              ? // Wait for Claude Code's properties; Skip moves on without.
+                !!a.properties
+              : true;
   const canContinue = canContinueWith(answers);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -258,12 +350,19 @@ function Flow({ start }: { start: Start }) {
     );
   };
   const at = sidebarIndex(step);
+  // From a step's own screen: come back to it later, or stop asking.
+  const park = (how: Parked) => {
+    if (!onDetail || busy) return;
+    const moved = { ...answers, flow: parkStep(answers.flow, detailId(step), how) };
+    setAnswers(moved);
+    go(moved, 1);
+  };
 
   return (
     <div className="onb">
-      <BackgroundWave play={waves} />
       <StepList step={step} steps={steps} onJump={jump} />
       <div className="onb-stage">
+        <GridBackground play={waves} />
         <div className="onb-compact" aria-hidden="true">
           <span>
             {step === "done"
@@ -273,7 +372,12 @@ function Flow({ start }: { start: Start }) {
           {step !== "done" && <strong>{sidebarSteps[at]?.title}</strong>}
           {step !== "done" && <a href="#/activity">Save and exit</a>}
         </div>
-        <form className="onb-box" onSubmit={submit} noValidate>
+        <form
+          className="onb-box"
+          data-wide={wide || undefined}
+          onSubmit={submit}
+          noValidate
+        >
           <div
             className="onb-progress"
             role="progressbar"
@@ -300,6 +404,7 @@ function Flow({ start }: { start: Start }) {
                 answers={answers}
                 update={update}
                 next={next}
+                goTo={jump}
                 setPending={setPending}
                 heading={heading}
               />
@@ -317,16 +422,41 @@ function Flow({ start }: { start: Start }) {
                 variant="ghost"
                 size="lg"
                 className="onb-back"
-                disabled={index === 0 || busy}
+                disabled={(index === 0 && !onDetail) || busy}
                 onClick={() => go(answers, -1)}
               >
-                <ChevronLeft data-icon="inline-start" /> Back
+                <ChevronLeft data-icon="inline-start" />{" "}
+                {onDetail ? "All steps" : "Back"}
               </Button>
               <div className="onb-footer-actions">
                 {footer.enterHint && (
                   <span className="onb-enter" aria-hidden="true">
                     <kbd>Enter ↵</kbd> to continue
                   </span>
+                )}
+                {footer.park && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="lg"
+                      className="onb-park"
+                      disabled={busy}
+                      onClick={() => park("skipped")}
+                    >
+                      Skip this step
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      className="onb-later"
+                      disabled={busy}
+                      onClick={() => park("later")}
+                    >
+                      Do this later
+                    </Button>
+                  </>
                 )}
                 {footer.skip && (
                   <Button
@@ -361,38 +491,31 @@ function Flow({ start }: { start: Start }) {
   );
 }
 
-// A canvas over the grid background that plays the wave each time `play`
-// changes. Skipped when the person prefers reduced motion.
-function BackgroundWave({ play }: { play: number }) {
+// The grid behind the box: squares round off under the pointer, and each
+// move forward sends a ripple out from behind the box.
+function GridBackground({ play }: { play: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const grid = useRef<Grid | null>(null);
   useEffect(() => {
     const element = canvas.current;
-    const context = element?.getContext("2d");
-    if (!play || !element || !context) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const { width, height } = element.getBoundingClientRect();
-    const ratio = window.devicePixelRatio || 1;
-    element.width = Math.round(width * ratio);
-    element.height = Math.round(height * ratio);
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const cell =
-      parseFloat(getComputedStyle(element).getPropertyValue("--veroni-cell")) ||
-      32;
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = (now - start) / waveDuration;
-      drawWave(context, width, height, cell, t);
-      if (t < 1) frame = requestAnimationFrame(tick);
-      else context.clearRect(0, 0, width, height);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-      context.clearRect(0, 0, width, height);
-    };
+    const stage = element?.parentElement;
+    if (!element || !stage) return;
+    grid.current = mountGrid(stage, element);
+    return () => grid.current?.destroy();
+  }, []);
+  useEffect(() => {
+    if (!play) return;
+    const stage = canvas.current?.parentElement;
+    const box = stage?.querySelector(".onb-box")?.getBoundingClientRect();
+    const origin = stage?.getBoundingClientRect();
+    if (box && origin)
+      grid.current?.pulse(
+        box.left - origin.left + box.width / 2,
+        box.top - origin.top + Math.min(box.height, window.innerHeight) / 2,
+      );
+    else grid.current?.pulse();
   }, [play]);
-  return <canvas ref={canvas} className="onb-wave" aria-hidden="true" />;
+  return <canvas ref={canvas} className="onb-grid" aria-hidden="true" />;
 }
 
 // The step list on the grid: one white item per step, done, current or

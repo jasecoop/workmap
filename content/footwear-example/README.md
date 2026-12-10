@@ -11,7 +11,7 @@ Edit the Markdown in `business-map/`, `processes/`, `tools/` or `people/`. The d
 - `properties/`: reusable meanings. Objects reference these using `ref`; do not maintain an inverse object list here.
 - `relationships/`: one file per directed link type, including cardinality and the backing field/target key.
 - `actions/`: one file per action definition, including its affected object, inputs, preconditions, effects, human review and checks.
-- `.control-station/views/business-map.json`: initial layout only. Business meaning does not depend on card positions. Personal rearrangements remain in browser storage.
+- `.workmap/views/business-map.json`: initial layout only. Business meaning does not depend on card positions. Personal rearrangements remain in browser storage.
 
 Each Markdown file has YAML frontmatter with `schema_version: 1`, a workspace-unique `id`, `kind`, `title`, `summary`, `status`, `owner`, `updated` and `sources`. An unassigned owner is allowed on a draft. The body explains meaning and exceptions. File names are for navigation; references use IDs. Keep IDs stable when renaming files or titles.
 

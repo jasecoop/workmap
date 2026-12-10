@@ -72,7 +72,10 @@ export const profileApi = {
     return profile && Object.keys(profile).length ? profile : null;
   },
   save: (
-    patch: { email: string } | { status: "in-workmap" | "ready-to-build" },
+    patch:
+      | { email: string }
+      | { status: "in-workmap" | "checking-records" | "ready-to-build" }
+      | { map: NonNullable<Profile["map"]> },
   ) => json<Profile>(profileUrl(), patch),
 };
 export const mapperApi: MapperApi = {

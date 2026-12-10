@@ -301,7 +301,7 @@ test("action questions ask who does each ticked task, at most three", () => {
   assert.equal(questions[0].from, undefined);
 });
 
-test("link and action questions share one step and one count", () => {
+test("the screens: tasks and tools, then the big steps, owners, details and records", () => {
   const a = answers({
     records: ["Customers", "Quotes"].map((name) => ({ name, sources: [] })),
     tasks: [task("Send quotes"), task("Chase payments")],
@@ -312,16 +312,17 @@ test("link and action questions share one step and one count", () => {
     "learnt",
     "tasks",
     "tools",
-    "records",
-    "link:customers~quotes",
-    "who:send-quotes",
-    "who:chase-payments",
-    "findings",
+    "flow",
+    "departments",
+    "owners",
+    "details",
+    "properties",
     "done",
   ]);
+  // Link and action questions still share one count where they're used.
   assert.deepEqual(connectPosition("who:send-quotes", a), { index: 2, total: 3 });
-  assert.equal(sidebarIndex("link:customers~quotes"), 5);
-  assert.equal(sidebarIndex("who:chase-payments"), 5);
+  // A step's details screen counts as Fill in the details.
+  assert.equal(sidebarIndex("detail:s2"), 7);
   // The email is skipped when Claude Code already has it.
   assert.equal(onboardingSteps(a, { askEmail: false })[0], "learnt");
 });
@@ -340,18 +341,20 @@ test("a skipped question leaves no answer behind", () => {
   assert.deepEqual(a.links, { "customers-orders": "Yes, often" });
 });
 
-test("every screen maps onto one of the seven step-list entries", () => {
-  assert.equal(sidebarSteps.length, 7);
+test("every screen maps onto one of the step-list entries", () => {
+  assert.equal(sidebarSteps.length, 9);
   const expected = {
     email: 0,
     learnt: 1,
     tasks: 2,
     tools: 3,
-    records: 4,
-    "link:customers-orders": 5,
-    "who:send-quotes": 5,
-    findings: 6,
-    done: 7,
+    flow: 4,
+    departments: 5,
+    owners: 6,
+    details: 7,
+    "detail:s1": 7,
+    properties: 8,
+    done: 9,
   };
   for (const [step, index] of Object.entries(expected))
     assert.equal(sidebarIndex(step), index, step);
@@ -362,8 +365,8 @@ test("step-list states follow the current screen", () => {
     [0, 1, 2, 3].map((i) => sidebarState("tasks", i)),
     ["done", "done", "current", "upcoming"],
   );
-  assert.equal(sidebarState("who:send-quotes", 5), "current");
-  assert.equal(sidebarState("findings", 5), "done");
+  assert.equal(sidebarState("departments", 5), "current");
+  assert.equal(sidebarState("detail:s1", 6), "done");
   assert.ok(sidebarSteps.every((_, i) => sidebarState("done", i) === "done"));
 });
 
@@ -371,18 +374,23 @@ test("jumping back to a step lands on its first screen that exists", () => {
   const steps = onboardingSteps(answers(), { askEmail: false });
   // The email was known, so its step resolves to What we learnt.
   assert.equal(firstScreenOf(0, steps), "learnt");
-  // No records or tasks: How things connect resolves to the review.
-  assert.equal(firstScreenOf(5, steps), "findings");
+  assert.equal(firstScreenOf(4, steps), "flow");
 });
 
-test("the footer: skip on questions, Build on the review, none at the end", () => {
+test("the footer: skip on questions, park on a step, Build after the records", () => {
   assert.deepEqual(footerFor("email"), { enterHint: true });
   assert.deepEqual(footerFor("link:customers-orders"), {
     skip: "Not sure, skip",
     noContinue: true,
   });
   assert.equal(footerFor("who:send-quotes").skip, "Not sure, skip");
-  assert.equal(footerFor("findings").continueLabel, "Build my Workmap");
+  assert.equal(footerFor("details").continueLabel, "Check your records");
+  assert.deepEqual(footerFor("properties"), {
+    skip: "Skip this step",
+    continueLabel: "Looks right",
+  });
+  assert.equal(footerFor("detail:s1").park, true);
+  assert.equal(footerFor("flow").continueLabel, "Looks right");
   assert.equal(footerFor("done").hidden, true);
 });
 

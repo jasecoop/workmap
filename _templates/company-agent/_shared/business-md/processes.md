@@ -25,7 +25,7 @@ Use a local nested container for detail used only inside its parent. Use a refer
 - Canonical processes: `processes/<stable-id>/process.md`, with existing task instructions in that process's `steps/` where present.
 - Object, property, action, department and link definitions: the matching subfolders of `processes/`: departments, objects, properties, links and actions. Preserve IDs and YAML kinds.
 - Draft process: a canonical process file with `status: draft`. Mapping questions live beside it in `clarification.md`, not in the process body.
-- Stable system rules: this handbook. Profile instructions: `resources/agents/profiles/`. Workmap's derived files: `.control-station/`, never hand-edited.
+- Stable system rules: this handbook. Profile instructions: `resources/agents/profiles/`. Workmap's derived files: `.workmap/`, never hand-edited.
 
 ## Validation and governance
 Use the [graph schema](process-schema.md), then run `npx workmap check .`. Address structural errors before saving. Report incomplete mappings and unsupported semantics as open questions. The owner reviews each draft; an active process is neither a running automation nor evidence of successful execution. If no repeatable sequence is justified, don't create one.

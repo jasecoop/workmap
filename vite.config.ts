@@ -9,6 +9,7 @@ import { companyIdentityMiddleware } from "./scripts/company-identity.mjs";
 import { onboardingProfileMiddleware } from "./scripts/onboarding-profile.mjs";
 import { brainMiddleware, isRecentSourceSave } from "./scripts/write-brain.mjs";
 import { toolLogoMiddleware } from "./scripts/tool-logo.mjs";
+import { inStateFolder, statePath } from "./scripts/workspace-layout.mjs";
 
 // Paid features plug in through one module. The free build uses
 // src/extensions/none.ts; a paid build sets WORKMAP_EXTENSIONS to another
@@ -51,8 +52,8 @@ export default defineConfig({
             !["add", "change", "unlink"].includes(event) ||
             isRecentSourceSave(path) ||
             !roots.some((root) => path.startsWith(root)) ||
-            path.includes("/.control-station/generated/") ||
-            path.includes("/.control-station/mapper/") ||
+            inStateFolder(path, "generated") ||
+            inStateFolder(path, "mapper") ||
             !/\.(md|json)$/.test(path)
           )
             return;
@@ -65,7 +66,7 @@ export default defineConfig({
                 if (root !== ownerRoot) continue;
                 compileBrain(
                   root,
-                  resolve(root, ".control-station/generated/brain.json"),
+                  resolve(root, statePath("generated/brain.json")),
                 );
               }
               server.ws.send({ type: "full-reload" });

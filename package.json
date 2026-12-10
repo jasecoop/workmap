@@ -26,7 +26,7 @@
     "dev": "vite --host 127.0.0.1 --port 5181 --strictPort",
     "build": "tsc -b && vite build && vite build -c vite.server.config.ts",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test src/features/diagram/geometry.test.mjs src/features/processes/process-map-geometry.test.mjs src/features/objects/map-model.test.mjs src/features/objects/object-context.test.mjs scripts/compile-brain.test.mjs scripts/write-brain.test.mjs scripts/process-model.test.mjs scripts/process-lifecycle.test.mjs scripts/directory-model.test.mjs scripts/companies.test.mjs scripts/workspace-configuration.test.mjs scripts/workspace-layout.test.mjs scripts/business-mapper.test.mjs scripts/company-identity.test.mjs scripts/onboarding-tools.test.mjs scripts/onboarding-brief.test.mjs scripts/onboarding-mcp.test.mjs scripts/onboarding-profile.test.mjs scripts/company-authoring.test.mjs scripts/onboarding-setup.test.mjs scripts/onboarding-transfer.test.mjs scripts/onboarding-open.test.mjs scripts/agent-profiles.test.mjs src/features/onboarding/onboarding-model.test.mjs src/features/onboarding/background-wave.test.mjs src/features/onboarding/setup-card.test.mjs scripts/intelligence-sources.test.mjs src/features/intelligence/sources-model.test.mjs scripts/tool-logo.test.mjs scripts/cli.test.mjs scripts/server.test.mjs scripts/process-details.test.mjs src/features/processes/automation.test.mjs",
+    "test": "node --experimental-strip-types --test src/features/diagram/geometry.test.mjs src/features/processes/process-map-geometry.test.mjs src/features/objects/map-model.test.mjs src/features/objects/object-context.test.mjs scripts/compile-brain.test.mjs scripts/write-brain.test.mjs scripts/process-model.test.mjs scripts/process-lifecycle.test.mjs scripts/directory-model.test.mjs scripts/companies.test.mjs scripts/workspace-configuration.test.mjs scripts/workspace-layout.test.mjs scripts/business-mapper.test.mjs scripts/company-identity.test.mjs scripts/onboarding-tools.test.mjs scripts/onboarding-brief.test.mjs scripts/onboarding-mcp.test.mjs scripts/onboarding-profile.test.mjs scripts/company-authoring.test.mjs scripts/onboarding-setup.test.mjs scripts/onboarding-transfer.test.mjs scripts/onboarding-open.test.mjs scripts/agent-profiles.test.mjs src/features/onboarding/onboarding-model.test.mjs src/features/onboarding/flow-model.test.mjs src/features/onboarding/records-check.test.mjs src/features/tour/tour-model.test.mjs src/features/onboarding/setup-card.test.mjs scripts/intelligence-sources.test.mjs src/features/intelligence/sources-model.test.mjs scripts/tool-logo.test.mjs scripts/cli.test.mjs scripts/server.test.mjs scripts/process-details.test.mjs src/features/processes/automation.test.mjs",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc -b --noEmit",
     "preview": "vite preview",
@@ -40,9 +40,13 @@
     "onboard:import": "node scripts/onboarding-transfer.mjs import",
     "onboard:open": "node scripts/onboarding-open.mjs open",
     "onboard:stop": "node scripts/onboarding-open.mjs stop",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "prepare": "node scripts/prepare.mjs"
   },
   "dependencies": {
+    "clsx": "^2.1.1",
+    "motion": "^15.0.2",
+    "tailwind-merge": "^3.7.3",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },

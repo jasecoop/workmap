@@ -28,7 +28,7 @@ function fixture(t) {
 
 test("folder layout preserves definition IDs and real record paths", t => {
   const { root, before } = fixture(t);
-  const after = compileBrain(root, join(root, ".control-station/generated/brain.json"));
+  const after = compileBrain(root, join(root, ".workmap/generated/brain.json"));
   assert.deepEqual(after.index.filter(d => d.kind !== "agent").map(d => d.id).sort(), before.index.filter(d => d.kind !== "agent").map(d => d.id).sort());
   assert.equal(after.layoutVersion, 2);
   assert.ok(after.index.filter(d => d.kind === "relationship").every(d => d.path.startsWith("processes/links/")));
@@ -56,13 +56,36 @@ test("new object and agent edits use the new homes", t => {
 
 test("a folder without a saved layout opens on a grid, keeping saved positions", (t) => {
   const { root } = fixture(t);
-  const saved = JSON.parse(readFileSync(join(root, ".control-station/views/business-map.json"), "utf8"));
-  rmSync(join(root, ".control-station/views/business-map.json"));
+  const saved = JSON.parse(readFileSync(join(root, ".workmap/views/business-map.json"), "utf8"));
+  rmSync(join(root, ".workmap/views/business-map.json"));
   const brain = readBrain(root);
   assert.ok(brain.objects.length > 0);
   assert.ok(brain.objects.every(o => Number.isFinite(o.position.x) && Number.isFinite(o.position.y)));
   assert.ok(brain.groups.every(g => g.width > 0 && g.height > 0));
   const [first] = Object.keys(saved.objects);
-  writeFileSync(join(root, ".control-station/views/business-map.json"), JSON.stringify({ groups: {}, objects: { [first]: saved.objects[first] } }));
+  writeFileSync(join(root, ".workmap/views/business-map.json"), JSON.stringify({ groups: {}, objects: { [first]: saved.objects[first] } }));
   assert.deepEqual(readBrain(root).objects.find(o => o.id === first).position, saved.objects[first]);
+});
+
+test("a folder made before the rename keeps working from .control-station/", async (t) => {
+  const { readProfile, updateProfile } = await import("./onboarding-profile.mjs");
+  const { readableStatePath, statePath } = await import("./workspace-layout.mjs");
+  const root = mkdtempSync(join(tmpdir(), "wm-legacy-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync(new URL("../_templates/company-agent/", import.meta.url), root, { recursive: true });
+  mkdirSync(join(root, ".control-station/onboarding"), { recursive: true });
+  mkdirSync(join(root, ".control-station/views"), { recursive: true });
+  writeFileSync(join(root, ".control-station/onboarding/profile.json"), JSON.stringify({ version: 1, status: "collecting", name: "Old" }));
+  writeFileSync(join(root, ".control-station/views/business-map.json"), JSON.stringify({ groups: {}, objects: {} }));
+  // Read from the old folder…
+  assert.equal(readableStatePath(root, "views/business-map.json"), ".control-station/views/business-map.json");
+  assert.equal(readProfile(root).name, "Old");
+  readBrain(root);
+  // …written to the new one, which is then read first.
+  updateProfile(root, { status: "in-workmap" });
+  assert.ok(existsSync(join(root, statePath("onboarding/profile.json"))));
+  assert.equal(readProfile(root).status, "in-workmap");
+  assert.equal(readProfile(root).name, "Old");
+  // A new folder only ever has .workmap/.
+  assert.equal(readableStatePath(join(root, "nowhere"), "views/business-map.json"), ".workmap/views/business-map.json");
 });

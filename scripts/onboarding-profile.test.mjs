@@ -5,9 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventEmitter } from "node:events";
 import {
+  cleanMap,
   cleanPatch,
   onboardingProfileMiddleware,
+  propertiesToRead,
   readProfile,
+  saveInsight,
+  saveSuggestedProperties,
+  stepsToRead,
   updateProfile,
   waitForStatus,
 } from "./onboarding-profile.mjs";
@@ -36,7 +41,7 @@ test("patches keep known fields only, trimmed and checked", () => {
     tasks: [{ title: "Send quotes", tools: ["HubSpot"], source: "tools" }],
     records: [{ name: "Quotes", source: "website" }, { name: "Jobs", source: "" }],
   });
-  assert.throws(() => cleanPatch({ usingFor: "fun" }), /business or work/);
+  assert.throws(() => cleanPatch({ usingFor: "fun" }), /business, department, work, project/);
   assert.throws(() => cleanPatch({ email: "not-an-email" }), /valid email/);
   assert.throws(() => cleanPatch({ status: "done" }), /status is one of/);
 });
@@ -101,4 +106,83 @@ test("the page can add the email and hand over, nothing more", async (t) => {
   assert.equal((await call(root)).body.name, "Larkspur Ceramics");
   assert.equal((await call(root, { host: "evil.example" })).status, 403);
   assert.equal((await call(root, { method: "POST", body: {}, origin: "http://evil.example" })).status, 403);
+});
+
+test("the page's map is cleaned, and Claude Code replies to each described step", async (t) => {
+  const root = folder(t);
+  const map = cleanMap({
+    flow: [
+      { id: "s1", title: " Buy ingredients ", owners: ["Office", ""], answer: "Order from the mill.", revision: 1, followUps: [] },
+      { id: "bad id", title: "Dropped" },
+      { id: "s2", title: "Bake bread", revision: -3 },
+    ],
+    departments: ["Office", "Kitchen"],
+    otherProcesses: [{ title: "Hire a baker", ticked: true }, { title: "" }],
+  });
+  assert.deepEqual(map.flow.map((s) => [s.id, s.title, s.revision]), [
+    ["s1", "Buy ingredients", 1],
+    ["s2", "Bake bread", 0],
+  ]);
+  assert.deepEqual(map.flow[0].owners, ["Office"]);
+  assert.deepEqual(map.otherProcesses, [{ title: "Hire a baker", ticked: true }]);
+
+  updateProfile(root, { map });
+  // The new step (for an opening question) and the described one.
+  assert.deepEqual(stepsToRead(readProfile(root)).map((s) => s.stepId), ["s1", "s2"]);
+  // Claude Code is told about it without waiting for Build.
+  const waited = await waitForStatus(root, ["ready-to-build"], { timeoutMs: 50, everyMs: 10, steps: true });
+  assert.equal(waited.reached, false);
+  assert.equal(waited.toRead[0].answer, "Order from the mill.");
+  assert.equal(waited.toRead[1].answer, "");
+
+  assert.throws(() => saveInsight(root, "s9", { revision: 1, confidence: 2 }), /No step s9/);
+  assert.throws(() => saveInsight(root, "s1", { revision: 1, confidence: 7 }), /confidence is 0 to 4/);
+  const saved = saveInsight(root, "s1", {
+    revision: 1,
+    confidence: 3,
+    inside: [{ title: "Check stock", who: "Office" }, { title: "" }],
+    followUp: { question: "Which day do you order?", options: ["Monday", "Friday"] },
+  });
+  assert.deepEqual(saved.inside, [{ title: "Check stock", who: "Office", tools: [] }]);
+  saveInsight(root, "s2", { revision: 0, confidence: 1, question: "Who starts the dough?" });
+  assert.deepEqual(stepsToRead(readProfile(root)), []);
+  // A newer description is to read again.
+  updateProfile(root, { map: { ...map, flow: [{ ...map.flow[0], answer: "More detail.", revision: 2 }] } });
+  assert.deepEqual(stepsToRead(readProfile(root)).map((s) => s.revision), [2]);
+});
+
+test("a parked step keeps its state; checking records asks Claude Code for properties", async (t) => {
+  const root = folder(t);
+  const map = cleanMap({
+    flow: [
+      { id: "s1", title: "Buy ingredients", parked: "later" },
+      { id: "s2", title: "Bake bread", parked: "lost" },
+    ],
+    properties: {
+      records: [{ name: "Order", properties: [{ id: "p1", name: " Total ", type: "Money", source: "Square" }, { name: "" }] }],
+      unplaced: [{ id: "BAD ID", name: "Allergens" }],
+    },
+  });
+  assert.equal(map.flow[0].parked, "later");
+  assert.equal("parked" in map.flow[1], false);
+  assert.deepEqual(map.properties.records[0].properties, [{ id: "p1", name: "Total", type: "Money", source: "Square" }]);
+  assert.equal(map.properties.unplaced[0].id, "p1");
+
+  updateProfile(root, {
+    status: "checking-records",
+    tools: [{ title: "Square" }],
+    records: [{ name: "Order" }],
+    map: { flow: [] },
+    insights: {},
+  });
+  assert.deepEqual(propertiesToRead(readProfile(root)), { records: ["Order"], tools: ["Square"] });
+  const waited = await waitForStatus(root, ["ready-to-build"], { timeoutMs: 50, everyMs: 10, steps: true });
+  assert.deepEqual(waited.readProperties.records, ["Order"]);
+
+  saveSuggestedProperties(root, { records: [{ name: "Order", properties: [{ id: "p1", name: "Total" }] }] });
+  assert.equal(propertiesToRead(readProfile(root)), undefined);
+  assert.equal(readProfile(root).suggestedProperties.records[0].properties[0].name, "Total");
+  // The status still moves only forward.
+  updateProfile(root, { status: "in-workmap" });
+  assert.equal(readProfile(root).status, "checking-records");
 });

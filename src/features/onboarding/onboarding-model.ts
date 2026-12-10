@@ -1,3 +1,16 @@
+import {
+  flowBrief,
+  startingDepartments,
+  startingFlow,
+  type FlowStep,
+  type FlowSuggestion,
+  type Insights,
+  type OtherProcess,
+  type StepInsight,
+  type UsingFor,
+} from "./flow-model.ts";
+import { propertiesBrief, type RecordProperties } from "./records-check.ts";
+
 // Onboarding (beta flow): Claude Code gathers the basics and writes them to
 // the onboarding profile; Workmap shows what it found, lets the
 // person confirm their tasks, tools, important records and how things
@@ -64,6 +77,16 @@ export type Answers = {
   rejectedLinks: string[];
   // Who usually does each ticked task, keyed by the task title.
   taskOwners: Record<string, string>;
+  // What the Workmap is for, and its big steps, departments and other
+  // regular processes.
+  usingFor: UsingFor;
+  flow: FlowStep[];
+  departments: string[];
+  otherProcesses: OtherProcess[];
+  // The records and their properties as the person checked them; unset
+  // until Claude Code has read them from the tools (or the stage opens
+  // without Claude Code).
+  properties?: RecordProperties;
 };
 export const emptyAnswers = (): Answers => ({
   name: "",
@@ -82,17 +105,22 @@ export const emptyAnswers = (): Answers => ({
   links: {},
   rejectedLinks: [],
   taskOwners: {},
+  usingFor: "business",
+  flow: [],
+  departments: [],
+  otherProcesses: [],
 });
 
 // The onboarding profile Claude Code writes (scripts/onboarding-profile.mjs).
 export type ProfileStatus =
   | "collecting"
   | "in-workmap"
+  | "checking-records"
   | "ready-to-build"
   | "building"
   | "built";
 export type Profile = {
-  usingFor?: "business" | "work";
+  usingFor?: UsingFor;
   name?: string;
   roles?: string[];
   website?: string;
@@ -105,8 +133,26 @@ export type Profile = {
   tasks?: { title: string; tools?: string[]; source?: string }[];
   // Revenue records Claude Code found, e.g. { name: "Orders", source: "Shopify" }.
   records?: { name: string; source?: string }[];
+  // Claude Code's guesses at the big steps, departments and other regular
+  // processes, offered for the person to change.
+  suggestedFlow?: FlowSuggestion[];
+  suggestedDepartments?: string[];
+  otherProcesses?: string[];
+  // What the person has mapped so far (written by this page) and what
+  // Claude Code made of each step's description.
+  map?: {
+    flow?: FlowStep[];
+    departments?: string[];
+    otherProcesses?: OtherProcess[];
+    properties?: RecordProperties;
+  };
+  // The records and properties Claude Code read from the tools.
+  suggestedProperties?: RecordProperties;
+  insights?: Record<string, StepInsight>;
   status?: ProfileStatus;
 };
+export const insightsOf = (profile: Profile | null): Insights =>
+  profile?.insights ?? {};
 // Whether Claude Code wrote anything about the business, as opposed to no
 // profile at all (or one holding only the email and status this page saved).
 export const fromClaudeCode = (profile: Profile | null) =>
@@ -119,7 +165,8 @@ export const fromClaudeCode = (profile: Profile | null) =>
     profile.learnt?.summary?.trim() ||
     profile.tools?.length ||
     profile.tasks?.length ||
-    profile.records?.length
+    profile.records?.length ||
+    profile.suggestedFlow?.length
   );
 // Once the person has asked to build, onboarding opens on the final screen.
 export const handedOver = (profile: Profile | null) =>
@@ -200,9 +247,31 @@ export function prefill(
   const suggested = (p.tasks ?? []).filter((t) => t.title?.trim());
   const tools = (p.tools ?? []).filter((t) => t.title?.trim());
   const found = (p.records ?? []).filter((r) => r.name?.trim());
+  const usingFor = p.usingFor ?? answers.usingFor;
+  // A page reopened mid-way picks up the map it saved.
+  const saved = p.map ?? {};
   return {
     ...answers,
     prefilled: true,
+    usingFor,
+    flow: saved.flow?.length
+      ? saved.flow
+      : answers.flow.length
+        ? answers.flow
+        : startingFlow(p.suggestedFlow ?? []),
+    departments: saved.departments?.length
+      ? saved.departments
+      : answers.departments.length
+        ? answers.departments
+        : startingDepartments(usingFor, p.suggestedDepartments ?? []),
+    otherProcesses: saved.otherProcesses?.length
+      ? saved.otherProcesses
+      : answers.otherProcesses.length
+        ? answers.otherProcesses
+        : (p.otherProcesses ?? [])
+            .filter((t) => t?.trim())
+            .slice(0, 12)
+            .map((title) => ({ title: title.trim(), ticked: false })),
     name: p.name?.trim() || answers.name || fallbackName,
     roles: roles.length ? roles : answers.roles,
     website: p.website?.trim() || answers.website,
@@ -636,9 +705,10 @@ export function answerOwner(
 
 export type StepId = string;
 // The screens in order. The email is asked only when Claude Code doesn't
-// have it yet.
+// have it yet. (The answers no longer change the list; the parameter stays
+// for callers.)
 export function onboardingSteps(
-  answers: Answers,
+  _answers: Answers,
   { askEmail = true }: { askEmail?: boolean } = {},
 ): StepId[] {
   return [
@@ -646,27 +716,39 @@ export function onboardingSteps(
     "learnt",
     "tasks",
     "tools",
-    "records",
-    ...connectQuestions(answers).map((q) => q.step),
-    "findings",
+    "flow",
+    "departments",
+    "owners",
+    "details",
+    "properties",
     "done",
   ];
 }
+/** A screen describing one big step, opened from the details screen. */
+export const detailStep = (id: string) => `detail:${id}`;
+export const isDetailStep = (step: StepId) => step.startsWith("detail:");
+export const detailId = (step: StepId) => step.slice("detail:".length);
 
-// The seven steps shown in the step list. Every link and action question
+// The steps shown in the step list. Every link and action question
 // counts as How things connect; "done" is past the last step.
 export const sidebarSteps = [
   { id: "email", title: "Your email" },
   { id: "learnt", title: "What we learnt" },
   { id: "tasks", title: "Your tasks" },
   { id: "tools", title: "Tools you use" },
-  { id: "records", title: "Important records" },
-  { id: "connect", title: "How things connect" },
-  { id: "findings", title: "Review your map" },
+  { id: "flow", title: "Your big steps" },
+  { id: "departments", title: "Your departments" },
+  { id: "owners", title: "Who does what" },
+  { id: "details", title: "Fill in the details" },
+  { id: "properties", title: "Check your records" },
 ] as const;
 export function sidebarIndex(step: StepId): number {
   if (step === "done") return sidebarSteps.length;
-  const id = isConnectStep(step) ? "connect" : step;
+  const id = isConnectStep(step)
+    ? "connect"
+    : isDetailStep(step)
+      ? "details"
+      : step;
   return Math.max(
     0,
     sidebarSteps.findIndex((s) => s.id === id),
@@ -692,12 +774,21 @@ export type Footer = {
   // Question screens move on when an answer is picked.
   noContinue?: boolean;
   continueLabel?: string;
+  // A step's own screen offers "Skip this step" and "Do this later".
+  park?: boolean;
 };
 export function footerFor(step: StepId): Footer {
   if (step === "done") return { hidden: true };
   if (isConnectStep(step)) return { skip: "Not sure, skip", noContinue: true };
   if (step === "findings")
     return { enterHint: true, continueLabel: "Build my Workmap" };
+  if (step === "flow") return { continueLabel: "Looks right" };
+  if (step === "owners" || step === "departments") return {};
+  if (step === "details") return { continueLabel: "Check your records" };
+  if (step === "properties")
+    return { skip: "Skip this step", continueLabel: "Looks right" };
+  if (isDetailStep(step))
+    return { continueLabel: "Next step", park: true };
   return { enterHint: true };
 }
 
@@ -794,13 +885,23 @@ const briefOwners: Record<string, string> = {
 const fallbackQuestion = "What needs attention in the business this week?";
 const list = (items: string[]) => items.filter(Boolean).join(", ");
 // The Mapping brief built from the confirmed answers.
-export function mapperBrief(answers: Answers) {
+export function mapperBrief(answers: Answers, insights: Insights = {}) {
   const findings = draftFindings(answers);
+  const flow = flowBrief(
+    answers.usingFor,
+    answers.flow,
+    answers.departments,
+    answers.otherProcesses,
+    insights,
+  );
   const business = [
     `${answers.name.trim()}.`,
     answers.website.trim() && `Website: ${answers.website.trim()}.`,
     answers.description.trim(),
     answers.roles.length && `Set up by: ${list(answers.roles)}.`,
+    // The big steps come early so they survive the length limit.
+    flow,
+    propertiesBrief(answers.properties),
     answers.tools.length &&
       `Tools: ${list(answers.tools.map((t) => t.title))}.`,
     findings.tasks.length &&
@@ -838,7 +939,7 @@ export function mapperBrief(answers: Answers) {
   // The Mapper needs at least one question.
   if (!questions.length) questions = [fallbackQuestion];
   return {
-    purpose: `Map how ${answers.name.trim() || "the business"} works: the records it keeps, how they link, who does what, and the questions the team needs answered.`,
+    purpose: `Map how ${answers.name.trim() || "the business"} works: its big steps and who looks after each, the records it keeps, how they link, and the questions the team needs answered.`,
     business: business.slice(0, 6000),
     questions,
   };

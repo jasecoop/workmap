@@ -27,12 +27,9 @@ test("without knowing the brief or tools, the card stays hidden", () => {
 
 test("the card names the step to resume from", () => {
   assert.deepEqual(card({ step: "tasks" }), { resume: "Your tasks" });
-  assert.deepEqual(card({ step: "records" }), { resume: "Important records" });
-  assert.deepEqual(card({ step: "link:customers-orders" }), {
-    resume: "How things connect",
-  });
-  assert.deepEqual(card({ step: "who:send-invoices" }), {
-    resume: "How things connect",
+  assert.deepEqual(card({ step: "flow" }), { resume: "Your big steps" });
+  assert.deepEqual(card({ step: "detail:s3" }), {
+    resume: "Fill in the details",
   });
   assert.deepEqual(card({ step: "email" }), { resume: null });
   assert.deepEqual(card({ step: "learnt" }), { resume: null });

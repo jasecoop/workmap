@@ -39,6 +39,16 @@ import {
   type ToolPick,
 } from "./onboarding-model";
 
+import {
+  DepartmentsScreen,
+  DetailScreen,
+  DetailsScreen,
+  FlowScreen,
+  OwnersScreen,
+} from "./FlowScreens";
+import { startTour } from "@/features/tour/tour-store";
+import { PropertiesScreen } from "./PropertiesScreen";
+
 // Text typed into an add field but not yet added. Continue includes it, and
 // a keyboard submit from inside the field adds it (phone keyboards don't
 // always report Enter to the field itself).
@@ -61,13 +71,15 @@ export type ScreenProps = {
   answers: Answers;
   update: (patch: Partial<Answers>) => void;
   next: (patch?: Partial<Answers>) => Promise<void>;
+  // Opens another screen, such as one step's details.
+  goTo: (step: StepId) => void;
   heading: RefObject<HTMLHeadingElement | null>;
 };
 const isEnter = (e: KeyboardEvent<HTMLElement>) =>
   e.key === "Enter" && !e.nativeEvent.isComposing;
 
 // Registers a screen's unadded text with the shell while there is some.
-function usePending(
+export function usePending(
   setPending: ScreenProps["setPending"],
   draft: string,
   patch: () => Partial<Answers>,
@@ -89,7 +101,7 @@ function usePending(
   }, [has, setPending]);
 }
 
-function Title({
+export function Title({
   heading,
   title,
   help,
@@ -118,6 +130,12 @@ export function Screen(props: ScreenProps) {
   if (step.startsWith("link:") || step.startsWith("who:"))
     return <QuestionScreen {...props} />;
   if (step === "findings") return <FindingsScreen {...props} />;
+  if (step === "flow") return <FlowScreen {...props} />;
+  if (step === "departments") return <DepartmentsScreen {...props} />;
+  if (step === "owners") return <OwnersScreen {...props} />;
+  if (step === "details") return <DetailsScreen {...props} />;
+  if (step === "properties") return <PropertiesScreen {...props} />;
+  if (step.startsWith("detail:")) return <DetailScreen {...props} />;
   return <ReadyScreen {...props} />;
 }
 
@@ -127,7 +145,7 @@ function EmailScreen({ answers, update, heading }: ScreenProps) {
       <Title
         heading={heading}
         title="What’s your email?"
-        help="So we can send you Business.md updates and help if you get stuck. Your business stays on your computer."
+        help="So we can send you Workmap updates and help if you get stuck. Your business stays on your computer."
       />
       <div className="onb-field">
         <input
@@ -148,7 +166,7 @@ function EmailScreen({ answers, update, heading }: ScreenProps) {
             checked={answers.tips}
             onChange={(e) => update({ tips: e.target.checked })}
           />
-          Send me tips for getting more from Business.md
+          Send me tips for getting more from Workmap
         </label>
       </div>
     </>
@@ -878,6 +896,8 @@ function ReadyScreen({ answers, heading, profile, claudeCode, briefKept }: Scree
     };
   }, [isBuilt]);
   const open = () => {
+    // Work Maps opens with the first-visit tour.
+    startTour();
     const url = new URL(window.location.href);
     url.hash = "/processes";
     window.location.assign(url);
@@ -933,7 +953,7 @@ function ReadyScreen({ answers, heading, profile, claudeCode, briefKept }: Scree
     <>
       <Title
         heading={heading}
-        title="Your Business Workmap is ready"
+        title="Your Workmap is ready"
         help={
           built
             ? `${builtSummary(answers.name, built.counts)} Everything is a draft you can change.`
@@ -964,7 +984,7 @@ function ReadyScreen({ answers, heading, profile, claudeCode, briefKept }: Scree
       </Button>
       {folder && (
         <p className="onb-folder">
-          Your Business.md lives in <code>{folder}</code>. Open Claude Code
+          Your business folder is <code>{folder}</code>. Open Claude Code
           there whenever you work on your business.
         </p>
       )}

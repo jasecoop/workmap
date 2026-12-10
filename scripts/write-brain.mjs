@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { parseDocument, stringify } from "yaml";
 import { compileBrain, readBrain, sourceRoot } from "./compile-brain.mjs";
 import { companyRoot, listCompanies } from "./companies.mjs";
-import { resourceFolder, workspacePath, workspaceLayout } from "./workspace-layout.mjs";
+import { readableStatePath, resourceFolder, statePath, workspacePath, workspaceLayout } from "./workspace-layout.mjs";
 import { rebaseLink, rebaseMarkdownLinks } from "./markdown-paths.mjs";
 const folders = {
   agent: "_shared/agents/profiles",
@@ -339,8 +339,11 @@ export function saveDefinition(request, root = sourceRoot) {
           fail("That file already exists.");
         write(source, `---\n${stringify(data)}---\n\n${body.trim()}\n`);
         if (request.kind === "object") {
-          const path = ".control-station/views/business-map.json";
-          const view = JSON.parse(readFileSync(join(stage, path), "utf8"));
+          const path = statePath("views/business-map.json");
+          const saved = join(stage, readableStatePath(stage, "views/business-map.json"));
+          const view = existsSync(saved)
+            ? JSON.parse(readFileSync(saved, "utf8"))
+            : { groups: {}, objects: {} };
           const n = current.objects.filter(
             (o) => o.group === patch.group,
           ).length;
@@ -509,7 +512,7 @@ export function brainMiddleware(req, res, next) {
       // Each folder keeps its own compiled copy. The app's bundled example
       // (src/generated) is rebuilt by `npm run content:build`, never by a save,
       // so the dev server keeps serving one consistent copy of it.
-      compileBrain(root, join(root, ".control-station/generated/brain.json"));
+      compileBrain(root, join(root, statePath("generated/brain.json")));
       send(200, result);
     } catch (error) {
       send(error.status ?? 400, { error: error.message });

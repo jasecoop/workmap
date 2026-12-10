@@ -20,3 +20,9 @@ Workmap is a local, file-based map of a Business.md folder. This repository is t
 | Inspect the starter folder's agent instructions | [Starter](_templates/company-agent/AGENTS.md) |
 
 Checks before finishing: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+
+## UI components (Kokonut UI)
+
+- The `@kokonutui` shadcn registry is set up in `components.json`. Before building an animated or interactive component from scratch, check https://kokonutui.com/llms.txt (any docs page is Markdown with `.md` added to its URL).
+- Install with the shadcn CLI, never by pasting code: `npx shadcn@latest add @kokonutui/<name>`. It writes `src/components/kokonutui/<name>.tsx` and installs dependencies.
+- Installed components are project code: restyle them to Workmap's tokens and edit them in place rather than wrapping them.

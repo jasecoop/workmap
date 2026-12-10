@@ -62,7 +62,7 @@ test("generic instructions load configured identity and configuration changes in
   cpSync(sourceRoot, root, { recursive: true, filter: withoutLocalState });
   setupAgent("sample-studio", () => root);
   writeFileSync(join(root, "company.md"), "---\nid: sample-studio\ntitle: Sample Studio\n---\n");
-  const before = compileBrain(root, join(root, ".control-station/generated/brain.json"));
+  const before = compileBrain(root, join(root, ".workmap/generated/brain.json"));
   assert.equal(before.agent.company, "sample-studio");
   assert.equal(before.agent.name, "Sample Studio");
   writeFileSync(join(root, "company.md"), "---\nid: sample-studio\ntitle: Renamed Studio\n---\n");
