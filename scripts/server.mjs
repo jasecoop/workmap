@@ -45,6 +45,9 @@ export function isSourceChange(root, file) {
     !/(^|\/)(\.git|node_modules)\//.test(relative) &&
     !inStateFolder(relative, "generated") &&
     !inStateFolder(relative, "mapper") &&
+    // Onboarding's progress (profile.json) is saved on every answer and read
+    // by the page itself: reloading for it would loop.
+    !inStateFolder(relative, "onboarding") &&
     !isRecentSourceSave(file)
   );
 }

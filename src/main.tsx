@@ -41,7 +41,12 @@ async function start() {
 function watchFolder() {
   if (typeof EventSource === "undefined") return;
   const events = new EventSource("/api/events");
-  events.addEventListener("reload", () => window.location.reload());
+  // Onboarding follows its own progress and doesn't need a reload; Claude
+  // Code writes many files while building, which would flash the page.
+  events.addEventListener("reload", () => {
+    if (!window.location.hash.startsWith("#/onboarding"))
+      window.location.reload();
+  });
   events.addEventListener("problem", (event) => {
     const { message } = JSON.parse((event as MessageEvent).data);
     let banner = document.getElementById("workmap-problem");

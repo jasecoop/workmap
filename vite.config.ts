@@ -54,6 +54,9 @@ export default defineConfig({
             !roots.some((root) => path.startsWith(root)) ||
             inStateFolder(path, "generated") ||
             inStateFolder(path, "mapper") ||
+            // Onboarding saves its progress here as people answer; the page
+            // reads it itself, so a reload would only restart the screen.
+            inStateFolder(path, "onboarding") ||
             !/\.(md|json)$/.test(path)
           )
             return;

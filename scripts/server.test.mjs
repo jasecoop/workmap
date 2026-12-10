@@ -83,6 +83,7 @@ test("only built files are served, and only source files trigger a reload", () =
   assert.equal(staticFile(app, "/"), join(app, "index.html"));
   assert.ok(isSourceChange(folder, join(folder, "processes/returns/process.md")));
   assert.ok(!isSourceChange(folder, join(folder, ".workmap/generated/brain.json")));
+  assert.ok(!isSourceChange(folder, join(folder, ".workmap/onboarding/profile.json")));
   assert.ok(!isSourceChange(folder, join(folder, ".control-station/generated/brain.json")));
   assert.ok(!isSourceChange(folder, join(folder, ".git/HEAD.md")));
   assert.ok(!isSourceChange(folder, join(folder, "notes.txt")));
