@@ -13,11 +13,14 @@ import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { builtStamp, ensureBuilt } from "./build-stamp.mjs";
 import { origin, port, publicOrigin, resolveFolder } from "./onboarding-folder.mjs";
 
 const app = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const state = join(app, ".local-tools");
 const pidFile = join(state, "app.pid");
+// The build the running Workmap started with, to restart it after an update.
+const runningStampFile = join(state, "app.stamp");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // What's on the port: nothing, Workmap showing this company, Workmap
@@ -70,6 +73,16 @@ function startApp(root) {
   child.unref();
   closeSync(log);
   writeFileSync(pidFile, String(child.pid));
+  writeFileSync(runningStampFile, builtStamp(app) ?? "");
+}
+
+// True when the Workmap this started is serving an older build.
+function runningOlderBuild() {
+  try {
+    return readFileSync(runningStampFile, "utf8").trim() !== (builtStamp(app) ?? "");
+  } catch {
+    return true; // started before stamps existed
+  }
 }
 
 function openBrowser(url) {
@@ -91,7 +104,14 @@ function openBrowser(url) {
 export async function openFolder(folder, { browser = true, page = "processes" } = {}) {
   if (!/^[a-z0-9/-]{1,80}$/.test(page)) throw Error("Choose a page such as processes or onboarding.");
   const { root, id } = await resolveFolder(folder);
+  // After an update, build it and restart a Workmap still on the old build.
+  ensureBuilt(app, { stdio: "ignore" });
   let status = await probe(id);
+  if (status === "ready" && ownPid() && runningOlderBuild()) {
+    stopApp();
+    await sleep(1000);
+    status = "down";
+  }
   if (status === "unknown-company" && ownPid()) {
     stopApp(); // showing another folder; restart on this one
     await sleep(1000);
