@@ -12,6 +12,16 @@ Instructions for an AI coding agent (Claude Code, Codex) that a person has asked
 - **Never commit, push or talk about version control.**
 - Call it **Workmap** throughout: what they're setting up and the app where they see it. Their files follow the Business.md format; only mention that if they ask.
 
+## 0. Check you're on their computer
+
+Workmap is set up on their own computer: you need to run commands and open their browser there. You can do that in Claude Code (Code mode in the Claude app, or Claude Code in a terminal or editor), Codex, or GitHub Copilot in Agent mode.
+
+If you're anywhere else, don't set anything up: no cloning, no files to download, no commands for them to paste. That includes a chat (Claude or ChatGPT chat, even with a code sandbox), a cloud workspace and a remote server. Signs: you have no shell; your home folder is `/home/claude`, `/root` or similar; there's a `/mnt/user-data` folder; or you can't open a window on their screen. Say only:
+
+> Workmap runs on your computer, so it can't be set up in this chat. Open the Claude app, choose **Code** at the top, and paste the same prompt there. Using ChatGPT? Paste it into **Codex**. Using GitHub Copilot? Paste it into Copilot Chat in **Agent** mode.
+
+Then stop.
+
 ## 1. What you already know
 
 The prompt usually carries their answers from the website: their business or workspace name, what they're mapping (their business, a department, their own work or a project), their roles, their website or what they do, and whether their AI is connected to their tools. Use them; don't ask again. If the name is missing, ask for it.
@@ -106,14 +116,6 @@ Then wait for them: call `wait_for_onboarding`. Don't message them while you wai
   Then call `wait_for_onboarding` again.
 - **`readProperties`:** they've reached Check your records and the page is waiting for you. For each record in `records` (add others the steps clearly need), read its real fields through their connected tools: the tool's MCP server or API (an order in Square, an invoice in Xero), or a sheet's column headers. Keep the fields this business uses, at most 12 per record, named in plain words (Pickup date, not `pickup_at`), each with its `type` and the `source` tool. Where you can't read a tool, suggest the usual fields with `source` "Suggested". Put any field you can't place on a record in `unplaced`. Save them with `save_record_properties`, then call `wait_for_onboarding` again. They move, rename and remove properties in Workmap; what they confirm is in the Mapping brief.
 - **`reached: false`** with nothing to read: call it again.
-
-**If you're not running on their own computer** (for example Claude's cloud workspace, or a remote server), you can't open anything on their screen. Package it with `npm run -s onboard:export -- "<folder>"` (it prints the file it made, `<company-id>.tar.gz`), share the file, and say only:
-
-> Your business folder is ready. Save this file to your Downloads folder, then paste this line into Terminal on your Mac:
->
-> ```
-> { [ -d ~/.workmap/app ] || git clone -q https://github.com/jasecoop/workmap.git ~/.workmap/app; } && cd ~/.workmap/app && git pull -q && npm ci --silent && npm run -s onboard:import -- --folder=~/Documents/<slug> ~/Downloads/<company-id>.tar.gz && npm run -s onboard:open -- ~/Documents/<slug> onboarding
-> ```
 
 ## 6. Build when they press Build
 
