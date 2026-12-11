@@ -115,7 +115,7 @@ On their own computer, open it on the onboarding screens: `npm run -s onboard:op
 
 > You're set up. Let's finish in Workmap, where you'll confirm what I found and see your business take shape. I've opened it in your browser. I'll be here when you're back.
 
-Then wait for them: call `wait_for_onboarding`. Don't message them while you wait.
+Then wait for them: call `wait_for_onboarding`. Don't message them while you wait, and don't end your turn: keep calling it until it returns `reached: true`, however long they take. If you stop, nobody builds when they press Build.
 
 - **`toRead`:** they've just laid out their big steps (revision 0, no answer yet) or described one, and they're watching the page for your reply. For each one, straight away and without reading any files, call `save_step_insight` with the step's `revision` and:
   - `reply` (for a step they've described): what you say back in the step's chat, which they read as a conversation. One short sentence on what you now understand, then your next question. Read `conversation` so you don't ask what they've already told you;
@@ -139,6 +139,8 @@ Then wait for them: call `wait_for_onboarding`. Don't message them while you wai
 ## 6. Build when they press Build
 
 When `wait_for_onboarding` returns `reached: true`, call `set_onboarding_status` with `building`, tell them in one line that you're building their Workmap, then follow steps 5 and 6 of [the onboarding skill](skills/workmap-onboarding/SKILL.md). Their answers from Workmap are already in the Mapping brief. Then call `set_onboarding_status` with `built`. Workmap's page updates by itself.
+
+**If they come back and ask you to build** ("Build my Workmap from my onboarding answers", or they say Workmap is stuck on Building): call `wait_for_onboarding`. When they've pressed Build it returns `reached: true` straight away; build as above. If it doesn't, they haven't pressed Build yet; tell them in one line to finish in Workmap, then keep waiting.
 
 Finish with one line ("Your Workmap is ready in your browser.") and at most three open questions worth answering, one line each. In a later message (not now), you may offer once to make onboarding available in future sessions by linking `~/.workmap/app/skills/workmap-onboarding` into `~/.claude/skills/`.
 

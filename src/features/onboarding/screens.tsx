@@ -821,6 +821,12 @@ function FindingsScreen({ answers, update, heading }: ScreenProps) {
 }
 
 const buildInstruction = "Build my Workmap from my onboarding answers";
+// Claude Code marks the build started within seconds of Build being pressed;
+// if it hasn't, it stopped waiting and needs asking again.
+const pickUpSeconds = 20;
+const slowBuildSeconds = 240;
+const notPickedUp = (status: string | undefined, waited: number) =>
+  status !== "building" && status !== "built" && waited >= pickUpSeconds;
 type Preview = { id: string; title: string; group?: string; color?: string };
 // What the built workspace holds, and its main processes for the preview,
 // in department order. Tools are counted from the tools catalogue, where
@@ -857,7 +863,15 @@ function ReadyScreen({ answers, heading, profile, claudeCode, briefKept }: Scree
   const [folder, setFolder] = useState(profile?.folder);
   const [built, setBuilt] = useState<ReturnType<typeof summarise> | null>(null);
   const [copied, setCopied] = useState(false);
+  // Seconds spent waiting, so a build nobody picked up (Claude Code stopped
+  // waiting) or one that's taking long gets a way forward.
+  const [waited, setWaited] = useState(0);
   const isBuilt = status === "built";
+  useEffect(() => {
+    if (isBuilt) return;
+    const timer = setInterval(() => setWaited((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [isBuilt]);
   useEffect(() => {
     if (isBuilt) return;
     let live = true;
@@ -922,9 +936,13 @@ function ReadyScreen({ answers, heading, profile, claudeCode, briefKept }: Scree
             help="Claude Code is setting up your departments, records and processes. Keep Claude Code open; this page updates by itself."
           />
         </div>
-        {!claudeCode && (
+        {(!claudeCode || notPickedUp(status, waited)) && (
           <div className="onb-prompt">
-            <p>Paste this into Claude Code to build it:</p>
+            <p>
+              {claudeCode
+                ? "Claude Code hasn't started yet. Go back to Claude Code and paste this:"
+                : "Paste this into Claude Code to build it:"}
+            </p>
             <div>
               <code>{buildInstruction}</code>
               <Button
@@ -937,6 +955,12 @@ function ReadyScreen({ answers, heading, profile, claudeCode, briefKept }: Scree
               </Button>
             </div>
           </div>
+        )}
+        {status === "building" && waited >= slowBuildSeconds && (
+          <p className="onb-hint">
+            Still building. If Claude Code has asked you something, answer
+            it there and this page carries on.
+          </p>
         )}
         {briefKept && (
           <p className="onb-hint">
