@@ -1,0 +1,358 @@
+/* The app's navigation: a narrow rail of sections, and beside it a panel with
+   the open section's pages (for Work Maps, the tree of maps). Paper: page
+   "Workmap · files & folders sidebar", boards ⑮–⑳. */
+.workmap-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-shrink: 0;
+  height: 100svh;
+  font-family: "Inter Variable", sans-serif;
+  background: #fff;
+}
+
+.workmap-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 80px;
+  padding: 14px 0 12px;
+  border-right: 1px solid #e5e5e5;
+  background: #fff;
+}
+.workmap-rail-company {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 14px;
+  border-radius: 9px;
+  background: #171717;
+  color: #fafafa;
+  cursor: default;
+}
+.workmap-rail-company svg {
+  width: 18px;
+  height: 18px;
+}
+/* With several companies, the mark is the switcher. */
+.workmap-rail-company select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.workmap-rail-company:has(select:focus-visible) {
+  outline: 2px solid #527569;
+  outline-offset: 2px;
+}
+.workmap-rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 72px;
+  padding: 6px 0;
+  border-radius: 10px;
+  color: #525252;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.workmap-rail-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  border-radius: 8px;
+}
+.workmap-rail-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+.workmap-rail-item:hover .workmap-rail-icon {
+  background: #f5f5f5;
+}
+.workmap-rail-item[data-active] {
+  color: #0a0a0a;
+  font-weight: 600;
+}
+.workmap-rail-item[data-active] .workmap-rail-icon {
+  background: #e8e8e8;
+}
+.workmap-rail-item:focus-visible,
+.workmap-rail-button:focus-visible {
+  outline: 2px solid #527569;
+  outline-offset: 1px;
+}
+/* Work Maps sits apart from the other sections. */
+.workmap-rail-divider {
+  width: 32px;
+  height: 1px;
+  margin: 8px 0;
+  background: #d9d9d9;
+}
+.workmap-rail-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #e5e5e5;
+  width: 44px;
+}
+.workmap-rail-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
+  border-radius: 8px;
+  color: #525252;
+}
+.workmap-rail-button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+.workmap-rail-button:hover,
+.workmap-rail-button[data-active] {
+  background: #f0f0f0;
+  color: #0a0a0a;
+}
+
+.workmap-panel {
+  display: flex;
+  flex-direction: column;
+  width: 264px;
+  padding: 16px 10px 12px;
+  overflow-y: auto;
+  border-right: 1px solid #e5e5e5;
+  background: #fff;
+}
+.workmap-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 4px 8px 8px;
+}
+.workmap-panel-header h2 {
+  flex: 1;
+  margin: 0;
+  color: #0a0a0a;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.workmap-panel-header h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.workmap-panel-action {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #737373;
+  cursor: pointer;
+}
+.workmap-panel-action svg {
+  width: 14px;
+  height: 14px;
+}
+.workmap-panel-action:hover {
+  background: #f0f0f0;
+  color: #0a0a0a;
+}
+.workmap-panel-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  height: 30px;
+  padding: 0 2px 0 8px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  color: #737373;
+}
+.workmap-panel-search > svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.workmap-panel-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0a0a0a;
+  font: inherit;
+  font-size: 13px;
+}
+.workmap-panel-empty {
+  padding: 8px;
+  color: #737373;
+  font-size: 13px;
+}
+
+.workmap-panel-links {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workmap-panel-links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: #262626;
+  font-size: 14px;
+  line-height: 18px;
+  text-decoration: none;
+}
+.workmap-panel-links svg {
+  width: 16px;
+  height: 16px;
+  color: #525252;
+  stroke-width: 1.75;
+}
+.workmap-panel-links a:hover {
+  background: #f5f5f5;
+}
+.workmap-panel-links a[data-active] {
+  background: #ebebeb;
+  color: #0a0a0a;
+  font-weight: 500;
+}
+.workmap-panel-links a[data-active] svg {
+  color: #0a0a0a;
+}
+
+.workmap-tree,
+.workmap-tree ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Each level hangs off a guide line under its parent's chevron. */
+.workmap-tree ul {
+  margin-left: 11px;
+  padding-left: 4px;
+  border-left: 1px solid #e5e5e5;
+}
+.workmap-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding-left: 4px;
+  border-radius: 6px;
+}
+.workmap-tree-row:hover {
+  background: #f5f5f5;
+}
+.workmap-tree-row[data-current] {
+  background: #ebebeb;
+}
+.workmap-tree-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #a1a1a1;
+  cursor: pointer;
+}
+span.workmap-tree-toggle {
+  cursor: default;
+}
+.workmap-tree-toggle svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 120ms;
+}
+.workmap-tree-toggle svg[data-open] {
+  transform: rotate(90deg);
+  color: #737373;
+}
+.workmap-tree-row a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding-right: 8px;
+  color: #404040;
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: none;
+}
+.workmap-tree-row a > svg {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  color: #525252;
+  stroke-width: 1.75;
+}
+.workmap-tree-row a > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workmap-tree-row[data-current] a {
+  color: #0a0a0a;
+  font-weight: 600;
+}
+.workmap-tree-row[data-current] a > svg {
+  color: #0a0a0a;
+}
+.workmap-tree-row a:focus-visible,
+.workmap-tree-toggle:focus-visible,
+.workmap-panel-links a:focus-visible,
+.workmap-panel-action:focus-visible {
+  outline: 2px solid #527569;
+  outline-offset: -2px;
+}
+
+/* On a phone the rail stays and the panel opens over the page. */
+@media (max-width: 767px) {
+  .workmap-rail {
+    width: 64px;
+  }
+  .workmap-rail-item {
+    width: 60px;
+    font-size: 10px;
+  }
+  .workmap-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 64px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+  }
+}

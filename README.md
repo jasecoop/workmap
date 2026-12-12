@@ -31,7 +31,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5181/. The development server opens the folders registered in [config/companies.json](config/companies.json): two illustrative examples, [footwear-example](content/footwear-example/README.md) and `ferry-yard-footwear`. Switch between them with the selector above the sidebar, or `?company=<id>`.
+Open http://127.0.0.1:5181/. The development server opens the folders registered in [config/companies.json](config/companies.json): two illustrative examples, [footwear-example](content/footwear-example/README.md) and `ferry-yard-footwear`. Switch between them with the company mark at the top of the sidebar, or `?company=<id>`.
 
 Editing a Markdown file in a registered folder rebuilds the map and reloads the page. Invalid files show an error overlay and leave the last valid map in place.
 
@@ -46,7 +46,7 @@ The runtime behind `npx workmap` is [scripts/server.mjs](scripts/server.mjs): a 
 
 ## What it shows
 
-- **Processes:** the company map, each process's canvas (states, actions, automations, subprocesses), and its steps. Departments, objects, properties, links and actions sit beneath it. See [process definitions](docs/process-lifecycle.md).
+- **Work Maps:** every work map, each map's canvas (states, actions, automations, subprocesses), and its steps. Departments, objects, properties, links and actions sit beneath it. See [process definitions](docs/process-lifecycle.md).
 - **Resources:** tools, skills, assets, agents and people, each linked to the processes that use them. A resource file is a plain reference; Workmap never connects to the tool.
 - **Intelligence:** sources, which say where each object's records live. Pointers only, never data.
 - **The file behind any card:** every card opens its Markdown, with light editing. Saves validate the whole folder first and never overwrite a newer version.

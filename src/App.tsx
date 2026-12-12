@@ -7,9 +7,10 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import {
-  StationSidebar,
+  WorkmapNav,
   blocksLabel,
-} from "@/features/workspace/StationSidebar";
+  hasPanel,
+} from "@/features/workspace/WorkmapNav";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ObjectsCanvas } from "@/features/objects/ObjectsCanvas";
 import { Departments } from "@/features/departments/Departments";
@@ -26,7 +27,8 @@ import { objects } from "@/features/objects/map-model";
 import { DefinitionEditor } from "@/features/editor/DefinitionEditor";
 
 import { ProcessWorkspace } from "@/features/processes/Processes";
-import { WorkMaps } from "@/features/processes/WorkMaps";
+import { WorkMapsOverview } from "@/features/processes/WorkMapsOverview";
+import { exampleMap, exampleMapId } from "@/features/processes/example-map";
 import { ProcessDetails } from "@/features/processes/ProcessDetails";
 import { Agents } from "@/features/processes/ProcessDirectories";
 
@@ -186,8 +188,10 @@ export function App() {
       ? "New workflow"
       : processRoute && !["workflows", "agents"].includes(processRoute[1])
         ? referenceText(
-            brain.processes.find((p) => p.id === processRoute[1])?.title ??
-              "Workflow",
+            (processRoute[1] === exampleMapId
+              ? exampleMap
+              : brain.processes.find((p) => p.id === processRoute[1])
+            )?.title ?? "Workflow",
           )
         : null;
   const editingWorkflow = processRoute?.[2] === "edit";
@@ -264,7 +268,7 @@ export function App() {
   return (
     <TooltipProvider>
       <SidebarProvider className="station-shell">
-        <StationSidebar location={path} />
+        <WorkmapNav location={path} />
         <Tour path={path} />
         {!background && <DefinitionEditor />}
         <SidebarInset
@@ -278,7 +282,7 @@ export function App() {
             className="station-breadcrumb"
             data-process={viewKind ? "true" : undefined}
           >
-            <SidebarTrigger />
+            {hasPanel(path) && <SidebarTrigger />}
             <nav aria-label="Breadcrumb">
               {workflowTitle ? (
                 <>
@@ -313,6 +317,8 @@ export function App() {
                     <span>{workflowTitle}</span>
                   )}
                 </>
+              ) : path === "/processes" ? (
+                <span>Work Maps</span>
               ) : (
                 <>
                   <span>{section}</span>
@@ -362,7 +368,7 @@ export function App() {
           ) : path === "/business-map/departments" ? (
             <Departments />
           ) : path === "/processes" ? (
-            <WorkMaps />
+            <WorkMapsOverview />
           ) : path === "/processes/agents" ? (
             <Agents
               agentId={new URLSearchParams(pageLocation.split("?")[1]).get(
@@ -379,6 +385,9 @@ export function App() {
               id={processRoute[1]}
               view={processRoute[2]}
               automationId={processRoute[3]}
+              processOverride={
+                processRoute[1] === exampleMapId ? exampleMap : undefined
+              }
             />
           ) : objectRoute ? (
             <ObjectView key={objectRoute[1]} id={objectRoute[1]} />

@@ -2,27 +2,15 @@ import { ReferenceText } from "../references/ReferenceText";
 import { ChoiceSelect } from "@/components/choice-select";
 import { CloudSlot } from "@/extensions/CloudSlot";
 import { ReferenceInput } from "../references/ReferenceInput";
-import { referenceText } from "../../lib/entity-references.mjs";
 import { ProcessLifecycle } from "./ProcessLifecycle";
 import { ViewSwitch } from "./ViewSwitch";
 import { AutomationScore } from "./StepStatus";
 import { processSteps } from "./automation.mjs";
 import { companyName, companyId, scopedKey } from "../../lib/brain.ts";
 import { useRef, useState } from "react";
-import {
-  ArrowRight,
-  ChevronRight,
-  FileText,
-  Folder,
-  FolderOpen,
-  Plus,
-  Search,
-  UserRound,
-  Workflow,
-  Zap,
-} from "lucide-react";
+import { mapParams } from "./process-navigation";
+import { ArrowRight, UserRound, Workflow, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
@@ -36,7 +24,6 @@ import { DefinitionText, Source } from "../catalogue/DefinitionContent";
 import brain from "../../lib/brain.ts";
 import {
   processes,
-  processGroupIds,
   automationRoute,
   kindLabel,
   type Process,
@@ -50,117 +37,7 @@ import { AutomationDetail } from "./AutomationDetail";
 import "../catalogue/catalogue.css";
 import "./processes.css";
 import "./process-details.css";
-const route = (id: string) => `#/processes/${id}`;
-const reporters = (process: Process) =>
-  (process.people ?? [])
-    .map((id) => brain.people.find((p) => p.id === id)?.title ?? id)
-    .join(", ");
 const outcome = (value: string) => value.replaceAll("-", " ");
-// Every workflow, grouped by its responsible department: the list beneath the
-// main map on Work Maps. Names only, like navigation.
-export function WorkflowList() {
-  const [query, setQuery] = useState("");
-  const visible = processes
-    .filter((p) => p.process_role !== "company-root")
-    .filter((p) =>
-      `${p.title} ${p.summary} ${p.owner || reporters(p)} ${processGroupIds(p)
-        .map((id) => brain.groups.find((g) => g.id === id)?.name)
-        .join(" ")}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-    )
-    .sort((a, b) =>
-      referenceText(a.title).localeCompare(referenceText(b.title)),
-    );
-  // In the company's department order; workflows without one come last.
-  const sections = [
-    ...brain.groups.map((g) => ({
-      id: g.id,
-      name: g.name,
-      processes: visible.filter((p) => p.group === g.id),
-    })),
-    {
-      id: "unassigned",
-      name: "No department",
-      processes: visible.filter(
-        (p) => !p.group || !brain.groups.some((g) => g.id === p.group),
-      ),
-    },
-  ].filter((section) => section.processes.length > 0);
-  return (
-    <section className="workflow-list" aria-labelledby="workflow-list-title">
-      <div className="workflow-list-heading">
-        <h2 id="workflow-list-title">Workflows</h2>
-        <div className="workflow-list-actions">
-          <div className="process-search">
-            <Search size={15} />
-            <Input
-              type="search"
-              aria-label="Search workflows"
-              placeholder="Search workflows…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <a
-            className="pd-button pd-button-primary"
-            href="#/processes/new"
-            data-tour="new-workflow"
-          >
-            <Plus aria-hidden="true" /> New workflow
-          </a>
-        </div>
-      </div>
-      <ul className="workflow-tree" aria-label="Workflows by department">
-        {sections.map((group) => (
-          <li key={group.id}>
-            <details open>
-              <summary>
-                <ChevronRight
-                  size={14}
-                  className="workflow-tree-chevron"
-                  aria-hidden="true"
-                />
-                <Folder
-                  size={15}
-                  className="workflow-tree-closed"
-                  aria-hidden="true"
-                />
-                <FolderOpen
-                  size={15}
-                  className="workflow-tree-open"
-                  aria-hidden="true"
-                />
-                <span>{group.name}</span>
-                <span className="workflow-tree-count">
-                  {group.processes.length}
-                </span>
-              </summary>
-              <ul>
-                {group.processes.map((p) => (
-                  <li key={p.id}>
-                    <a href={route(p.id)}>
-                      <FileText size={15} aria-hidden="true" />
-                      <span className="workflow-tree-name">
-                        <ReferenceText text={p.title} links={false} />
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </li>
-        ))}
-      </ul>
-      {!visible.length && (
-        <p className="catalogue-empty">
-          {query ? "No matching workflows." : "No workflows yet."}
-        </p>
-      )}
-    </section>
-  );
-}
-
 export function ProcessWorkspace({
   id,
   view,
@@ -175,7 +52,14 @@ export function ProcessWorkspace({
   processOverride?: Process;
 }) {
   const process = processOverride ?? processes.find((p) => p.id === id);
-  const [selected, setSelected] = useState<string | null>(null);
+  // A link can open a step's window straight away (?step=).
+  const [selected, setSelected] = useState<string | null>(() => {
+    const { step } = mapParams();
+    const found = (
+      processOverride ?? processes.find((p) => p.id === id)
+    )?.steps.find((s) => s.id === step);
+    return found ? found.id : null;
+  });
   const [card, setCard] = useState<{ kind: SipocKind; card: SipocCard } | null>(
     null,
   );

@@ -27,9 +27,9 @@ export const tourSteps: TourStep[] = [
   },
   {
     id: "processes",
-    title: "Your processes",
-    body: "Each card is one process. Click it to see the steps inside, or zoom out to see them all.",
-    target: '.react-flow__node[data-id^="reference:"]',
+    title: "Your work maps",
+    body: "Each one maps a piece of work, step by step. Open one to see its steps, or the sub-processes inside it.",
+    target: '[data-tour="work-maps"]',
   },
   {
     id: "resources",

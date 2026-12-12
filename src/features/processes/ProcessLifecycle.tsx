@@ -97,9 +97,11 @@ import { startLabel, newStartEvent } from "./process-starts";
 import { EntityName, EntityNameInput } from "./EntityName";
 import { toolTint } from "../onboarding/onboarding-tools";
 import {
+  mapParams,
   processHref,
   processTrail,
   referenceWouldCycle,
+  showInside,
 } from "./process-navigation";
 import { useCardMotion } from "../diagram/use-card-motion";
 import {
@@ -450,11 +452,24 @@ export function ProcessLifecycle({
       return { model: canonical, revision: brain.revision };
     },
   );
-  const [focus, setFocus] = useState("");
+  // A link can open the map inside a sub-process (?in=) and on a step (?step=).
+  const [focus, setFocus] = useState(() => {
+    const { inside } = mapParams();
+    return inside && draft.model.containers.some((item) => item.id === inside)
+      ? inside
+      : "";
+  });
   // The map's automation filter: all steps, what's left, or what's automated.
   const [stepFilter, setStepFilter] = useState<AutomationFilter>("all");
   const [chooser, setChooser] = useState(false);
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(() => {
+    const { inside, step } = mapParams();
+    const shown =
+      draft.model.containers.find((item) => item.id === inside) ??
+      draft.model.containers.find((item) => !item.parent);
+    const t = shown?.transitions.find((item) => item.id === step);
+    return t ? { kind: "transition", original: t.id, value: { ...t } } : null;
+  });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -561,7 +576,27 @@ export function ProcessLifecycle({
     setSelection(null);
     setChooser(false);
     setError("");
+    const target = model.containers.find((item) => item.id === id);
+    showInside(target?.parent ? id : null);
   }
+  // The sidebar tree links into sub-processes of the map that's already open.
+  const enterRef = useRef(enter);
+  const focusedRef = useRef(c.id);
+  useEffect(() => {
+    enterRef.current = enter;
+    focusedRef.current = c.id;
+  });
+  useEffect(() => {
+    function follow() {
+      const { inside } = mapParams();
+      const root = model.containers.find((item) => !item.parent);
+      const target =
+        model.containers.find((item) => item.id === inside)?.id ?? root?.id;
+      if (target && target !== focusedRef.current) enterRef.current(target);
+    }
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, [model.containers]);
   const path: ProcessContainer[] = [];
   let ancestor: ProcessContainer | undefined = c;
   while (ancestor && !path.some((item) => item.id === ancestor!.id)) {

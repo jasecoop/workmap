@@ -1,6 +1,6 @@
 # Ontology-backed process definitions
 
-**Processes** opens the company process map. Opening a process shows a large editable canvas using the Company Map grid,
+**Work Maps** lists every work map (process). Opening one shows a large editable canvas using the map grid,
 filled cards and orthogonal connections. **Add element** offers Start / trigger, State, Action,
 Automation, Subprocess and Existing process. Click or drag from the palette, drag cards to arrange
 them, and connect handles to define the flow. Click an element to edit it.
@@ -91,10 +91,9 @@ existing canonical group IDs, definitions and references are retained.
 
 ## Company navigation and shared processes
 
-`#/processes` renders the definition with `process_role: company-root`. Only one
-company root is allowed. For a company without one, the canvas initially displays
-its unreferenced process definitions; Save process creates the canonical root.
-**Workflows** (`#/processes/workflows`, in the sidebar under Processes) lists every process grouped by its responsible department, with processes that have none under "No department". Grouping is presentation only; a process's `group` stays metadata. Each row opens that process's map.
+`#/processes` is the Work Maps page: a short introduction, then every work map A to Z with its department, owner and step count. A map with sub-processes can be opened in place to show them. There is no built-in main map: a definition with `process_role: company-root` is listed like any other map, so a business can make one if it wants. A folder with no maps sees an empty state and a built-in example map (`#/processes/workmap-example`), which lives only in the app and is never written to the folder.
+
+Inside a map, the sidebar panel shows the same tree: each map, then the sub-processes on its canvas (its nested lifecycle containers), in flow order. Steps stay on the map. Links can open a sub-process and a step directly: `#/processes/<id>?in=<container>&step=<transition or step>`. Moving into a sub-process on the canvas updates `in` so the tree follows.
 
 A local **Subprocess** is nested in the same file. **Existing process** adds a
 reference to another canonical definition. Click its window or zoom into it to
@@ -352,8 +351,7 @@ context works in both directions for agents. Arbitrary pasted HTML is not render
 
 ## Object context while browsing processes
 
-The sidebar parent **Processes** opens the process map, with Departments, Objects,
-Properties, Links and Actions below it. Mapping and the standalone
+The sidebar is a rail of sections (Work Maps, then Building blocks, Resources and Intelligence) with a panel for the open section: the Work Maps tree inside a map, or the section's pages (Departments, Objects, Properties, Links and Actions under Building blocks). The panel is hidden on the Work Maps page, which lists the maps itself; the breadcrumb's panel button shows or hides it. Mapping and the standalone
 Automations panel are hidden; their prior content remains available in the code.
 Process-specific automation definitions remain part of processes.
 
