@@ -131,7 +131,7 @@ export function ProcessDetails({ id }: { id?: string }) {
     return (
       <section className="pd-page">
         <h1 className="pd-title">Workflow not found</h1>
-        <a href="#/processes">Back to Work Maps</a>
+        <a href="#/processes">Back to Workmaps</a>
       </section>
     );
   const set = (patch: Partial<DetailsDraft>) =>

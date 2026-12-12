@@ -65,14 +65,16 @@ export function ProcessWorkspace({
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
   // The subprocess the map is showing, so the header names it too.
-  const [inner, setInner] = useState<{ title: string; notes: string } | null>(
-    null,
-  );
+  const [inner, setInner] = useState<{
+    id: string;
+    title: string;
+    notes: string;
+  } | null>(null);
   if (!process)
     return (
       <section className="process-page">
         <h1>Process not found</h1>
-        <a href="#/processes">Work Maps</a>
+        <a href="#/processes">Workmaps</a>
       </section>
     );
   if (view === "automation")
@@ -100,7 +102,7 @@ export function ProcessWorkspace({
                 <ReferenceText text={process.title} links={false} />
               )}
             </h1>
-            {!mainMap && !inner && (
+            {!mainMap && (
               <span className="process-kind-tag">
                 <Workflow aria-hidden="true" />
                 Process
@@ -115,7 +117,9 @@ export function ProcessWorkspace({
           {inner?.notes && <p className="process-map-summary">{inner.notes}</p>}
         </div>
       </div>
-      {!mainMap && !inner && <ProcessInfoStrip process={process} />}
+      {/* A subprocess gets the same header as its process: department and
+          owner are the process's own; the automation score counts its steps. */}
+      {!mainMap && <ProcessInfoStrip process={process} inside={inner?.id} />}
       <ProcessLifecycle
         process={process}
         onOpenStep={openStep}
@@ -191,7 +195,13 @@ export function ProcessWorkspace({
 // Under a workflow's title on its map: who's responsible, what's waiting on a
 // person, and its status. Department and owner change right here and save
 // straight to the workflow's file.
-function ProcessInfoStrip({ process }: { process: Process }) {
+function ProcessInfoStrip({
+  process,
+  inside,
+}: {
+  process: Process;
+  inside?: string;
+}) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const waiting =
@@ -242,7 +252,14 @@ function ProcessInfoStrip({ process }: { process: Process }) {
           onChange={(owner) => void update({ owner })}
         />
       </div>
-      <AutomationScore steps={processSteps(process.lifecycle)} />
+      <AutomationScore
+        steps={
+          inside
+            ? (process.lifecycle?.containers.find((c) => c.id === inside)
+                ?.transitions ?? [])
+            : processSteps(process.lifecycle)
+        }
+      />
       {waiting > 0 && (
         <a
           className="process-question-pill"

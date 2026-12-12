@@ -71,6 +71,10 @@
   width: 18px;
   height: 18px;
 }
+.element-tile[data-tone="decision"] {
+  background: #171717;
+  color: #fff;
+}
 .element-tile[data-tone="trigger"] {
   background: #f2d9cb;
   color: #573d2e;

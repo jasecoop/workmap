@@ -1,6 +1,6 @@
 import type { Process } from "./process-data";
 
-// The example shown on Work Maps when a folder has no work maps yet. It lives
+// The example shown on Workmaps when a folder has no work maps yet. It lives
 // only in the app (no file is written), so people can open it and see a map
 // and a sub-process before they make their own.
 export const exampleMapId = "workmap-example";

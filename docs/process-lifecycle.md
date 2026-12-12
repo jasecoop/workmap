@@ -1,6 +1,6 @@
 # Ontology-backed process definitions
 
-**Work Maps** lists every work map (process). Opening one shows a large editable canvas using the map grid,
+**Workmaps** lists every work map (process). Opening one shows a large editable canvas using the map grid,
 filled cards and orthogonal connections. **Add element** offers Start / trigger, State, Action,
 Automation, Subprocess and Existing process. Click or drag from the palette, drag cards to arrange
 them, and connect handles to define the flow. Click an element to edit it.
@@ -91,7 +91,7 @@ existing canonical group IDs, definitions and references are retained.
 
 ## Company navigation and shared processes
 
-`#/processes` is the Work Maps page: a short introduction, then every work map A to Z with its department, owner and step count. A map with sub-processes can be opened in place to show them. There is no built-in main map: a definition with `process_role: company-root` is listed like any other map, so a business can make one if it wants. A folder with no maps sees an empty state and a built-in example map (`#/processes/workmap-example`), which lives only in the app and is never written to the folder.
+`#/processes` is the Workmaps page: a short introduction, then every work map A to Z with its department, owner and step count. A map with sub-processes can be opened in place to show them. There is no built-in main map: a definition with `process_role: company-root` is listed like any other map, so a business can make one if it wants. A folder with no maps sees an empty state and a built-in example map (`#/processes/workmap-example`), which lives only in the app and is never written to the folder.
 
 Inside a map, the sidebar panel shows the same tree: each map, then the sub-processes on its canvas (its nested lifecycle containers), in flow order. Steps stay on the map. Links can open a sub-process and a step directly: `#/processes/<id>?in=<container>&step=<transition or step>`. Moving into a sub-process on the canvas updates `in` so the tree follows.
 
@@ -288,6 +288,20 @@ The logic is in [automation.mjs](../src/features/processes/automation.mjs).
 
 Each step can also carry `instructions`: short lines on how to do it well. The step window shows them in its right-hand column, one bullet per line; Enter starts the next line. An older separate instructions file (a `steps/*.md` linked by `step`) still opens from the window's Advanced section.
 
+### Decisions and optional extras
+
+A fork says why it forks. A container's `decisions` place a black, state-sized card with a small diamond after a state: one question (`Is it a local service business?`), who answers it (`decided_by: agent` or `person`, and `who`) and what from (`from: the fact sheet`). The steps leaving that state are the answers: each has a short `when` (`Yes`, `No`) shown on its line from the decision, and one may be the `default`. A step marked `optional: true` is an extra that may not happen; its line comes straight from the state, dashed. Like a step, a decision can follow a `file` (where its question comes from) with a `summary`; its window shows them under Instructions with the same Summary, File and Inputs & outputs tabs. Workmap describes the condition; it never evaluates it. Add one from **Add element → Decision**: it starts with the answers Yes and No and no state. Drag from a state into its left side to say where it's asked. Each answer has a dot on the decision's right: drag it onto the step it leads to (anywhere on the card), or onto a state to create a new step there; that step's `when` becomes the answer, and an answer can lead to one step at a time. Click a decision to edit its question, who answers it, its answers (rename, remove, add, choose the default) and its file.
+
+### A step that follows a file
+
+A step can instead name the one file it follows: `file: skills/<skill>/stages/01-research/CONTEXT.md` (a path inside the folder). When a skill keeps several steps in one file, a step follows one section: `file: skills/<skill>/SKILL.md#Phase 2` (the start of its heading). Its fingerprint covers that section only, so editing another phase doesn't mark this summary out of date. This is how a skill is mapped: each instruction file becomes one step. The step window then shows the file in place of the instruction list, with three tabs:
+
+- **Summary:** a plain-English `summary` (`text`, `points`) made from the file for people, stamped with `of`, the file's fingerprint, which `npx workmap check` prints for every step without a fresh summary. It can't be edited in Workmap; the file is the one source of truth. When the file changes, the summary dims under "The file changed after this summary was made" with a request to copy into an AI. With no summary, the file's numbered `## Process` steps show directly.
+- **File:** the file itself, read from the folder each time the map is built.
+- **Inputs & outputs:** what the step works with, in three groups. *From earlier steps*: inputs another step writes, joined to that step (an input path matching another step's output, or a file inside an output folder). *Background*: files it loads to know how to do the work. *Produces*: its `## Outputs` table (Artifact, Location, Format), or else the files its text says it writes, saves or appends, with the later steps that read each one; a `./` path is in the project the agent runs in. All read from the step's `## Inputs` table, or else the existing files its text names in backticks, each with the sentence that names it. A path not found next to the file (or starting with `/`, or `${CLAUDE_SKILL_DIR}/`) is looked up in the folders above it.
+
+"Open in folder" reveals the file in the computer's file manager (`POST /api/step-file/reveal`, local only, paths inside the folder only). Cards show the file's name (with `+N` inputs and outputs), and the arrow leaving a step is labelled with the files it hands on; a step with no file, no instructions and no linked step shows "No instructions file". The map build fails when a step's file is missing or outside the folder; `npx workmap check` also lists out-of-date summaries. Built by `scripts/step-files.mjs`.
+
 ## Run history
 
 A future process log should capture object ID, previous state, new state,
@@ -351,7 +365,7 @@ context works in both directions for agents. Arbitrary pasted HTML is not render
 
 ## Object context while browsing processes
 
-The sidebar is a rail of sections (Work Maps, then Building blocks, Resources and Intelligence) with a panel for the open section: the Work Maps tree inside a map, or the section's pages (Departments, Objects, Properties, Links and Actions under Building blocks). The panel is hidden on the Work Maps page, which lists the maps itself; the breadcrumb's panel button shows or hides it. Mapping and the standalone
+The sidebar is a rail of sections (Workmaps, then Building blocks, Resources and Intelligence) with a panel for the open section: the Workmaps tree inside a map, or the section's pages (Departments, Objects, Properties, Links and Actions under Building blocks). The panel is hidden on the Workmaps page, which lists the maps itself; the breadcrumb's panel button shows or hides it. Mapping and the standalone
 Automations panel are hidden; their prior content remains available in the code.
 Process-specific automation definitions remain part of processes.
 

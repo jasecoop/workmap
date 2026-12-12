@@ -1,5 +1,5 @@
-// The Work Maps tree: every work map, with the sub-processes (and steps)
-// inside it. The sidebar panel and the Work Maps page both draw from it,
+// The Workmaps tree: every work map, with the sub-processes (and steps)
+// inside it. The sidebar panel and the Workmaps page both draw from it,
 // so a map's contents read the same in both places.
 //
 // A map's nested items come from its canvas (its lifecycle): the containers

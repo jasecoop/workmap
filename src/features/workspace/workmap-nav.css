@@ -1,5 +1,5 @@
 /* The app's navigation: a narrow rail of sections, and beside it a panel with
-   the open section's pages (for Work Maps, the tree of maps). Paper: page
+   the open section's pages (for Workmaps, the tree of maps). Paper: page
    "Workmap · files & folders sidebar", boards ⑮–⑳. */
 .workmap-nav {
   position: sticky;
@@ -91,7 +91,7 @@
   outline: 2px solid #527569;
   outline-offset: 1px;
 }
-/* Work Maps sits apart from the other sections. */
+/* Workmaps sits apart from the other sections. */
 .workmap-rail-divider {
   width: 32px;
   height: 1px;

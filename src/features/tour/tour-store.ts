@@ -18,7 +18,7 @@ export function writeTourState(state: TourState) {
   }
 }
 
-/** Show the tour the next time Work Maps opens (or now, if it's open). */
+/** Show the tour the next time Workmaps opens (or now, if it's open). */
 export function startTour() {
   writeTourState("pending");
   window.dispatchEvent(new Event(tourEvent));

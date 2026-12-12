@@ -1,4 +1,4 @@
-// The first-visit tour of Work Maps (Paper: "Workmap · first-visit tour").
+// The first-visit tour of Workmaps (Paper: "Workmap · first-visit tour").
 // Five steps: two centred cards and three that light up part of the screen.
 // It opens once, when someone leaves onboarding with "Open your Workmap", and
 // again whenever they choose "Take the tour".
@@ -55,7 +55,7 @@ export const tourSteps: TourStep[] = [
 export const stepBody = (step: TourStep, company: string) =>
   step.body.replaceAll("{company}", company || "your business");
 
-// "pending": show it on the next visit to Work Maps. "seen": skipped or
+// "pending": show it on the next visit to Workmaps. "seen": skipped or
 // finished, so don't show it again on its own.
 export type TourState = "pending" | "seen";
 export const tourKey = (company: string) => `workmap:tour:${company}`;

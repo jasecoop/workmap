@@ -73,7 +73,7 @@ const sectionLinks: Record<Exclude<Section, "maps">, Link[]> = {
   ],
 };
 const sectionTitle = {
-  maps: "Work Maps",
+  maps: "Workmaps",
   blocks: blocksLabel,
   resources: "Resources",
   intelligence: "Intelligence",
@@ -91,7 +91,7 @@ export function sectionOf(path: string): Section | null {
   return null;
 }
 
-// The Work Maps page lists every map itself, so the panel only opens once
+// The Workmaps page lists every map itself, so the panel only opens once
 // you're inside one.
 export function hasPanel(path: string) {
   const section = sectionOf(path);
@@ -179,7 +179,7 @@ export function WorkmapNav({ location }: { location: string }) {
             </select>
           )}
         </label>
-        {railItem("maps", "Work Maps", "/processes", MapIcon)}
+        {railItem("maps", "Workmaps", "/processes", MapIcon)}
         <span className="workmap-rail-divider" aria-hidden="true" />
         {railItem(
           "blocks",
@@ -269,7 +269,7 @@ function MapsPanel() {
         {query === null ? (
           <>
             <h2>
-              <a href="#/processes">Work Maps</a>
+              <a href="#/processes">Workmaps</a>
             </h2>
             <button
               type="button"

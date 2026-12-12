@@ -960,3 +960,387 @@
   width: 13px;
   height: 13px;
 }
+
+/* The file a step follows (Paper: "Workmap · every step is a file", ②). */
+.process-step-file {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: #ffffffcc;
+  color: #293747;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+.process-step-file > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.process-step-file small {
+  flex-shrink: 0;
+  color: #5b6b80;
+  font-family: inherit;
+  font-size: inherit;
+}
+.process-step-file svg {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+}
+.process-step-file[data-stale] {
+  box-shadow: 0 0 0 1px #f5d9a8;
+}
+.process-step-file[data-missing] {
+  border: 1px dashed #b45309;
+  background: #fffbeb;
+  color: #92400e;
+  font-family: inherit;
+  font-weight: 500;
+}
+
+/* Steps (actions and automations) grow to fit: the whole title, every tool,
+   the file and the status line. At least the usual 4 grid cells tall. */
+.process-map-element.element-action,
+.process-map-element.element-automation,
+.process-map-element.element-action.has-tools,
+.process-map-element.element-automation.has-tools,
+.process-map-element.element-action.has-approval,
+.process-map-element.element-automation.has-approval {
+  height: auto;
+  min-height: 128px;
+}
+.element-action .process-card-surface,
+.element-automation .process-card-surface {
+  min-height: 128px;
+}
+.element-action .process-map-title,
+.element-automation .process-map-title {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.element-action .process-step-tools,
+.element-automation .process-step-tools {
+  flex-wrap: wrap;
+  gap: 3px;
+  overflow: visible;
+}
+.element-action .process-step-tools li,
+.element-automation .process-step-tools li {
+  padding: 1px 5px 1px 1px;
+  font-size: 10px;
+  line-height: 13px;
+}
+.element-action .process-step-tools .process-step-tool-mark,
+.element-automation .process-step-tools .process-step-tool-mark {
+  width: 12px;
+  height: 12px;
+  font-size: 8px;
+}
+.element-action .process-card-footer,
+.element-automation .process-card-footer {
+  margin-top: auto;
+}
+.element-action .process-step-file,
+.element-automation .process-step-file,
+.element-action .step-approval,
+.element-automation .step-approval {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.element-action .process-step-file > span,
+.element-automation .process-step-file > span {
+  overflow: visible;
+}
+.element-action .step-approval,
+.element-automation .step-approval {
+  border-radius: 8px;
+}
+
+/* Decisions (Paper: "Workmap · decisions & done when", ⑧ and ⑨): a black
+   state with a small diamond. */
+.process-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 128px;
+  /* Hugs its text: at least a state's height, taller for a long question. */
+  min-height: 128px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #171717;
+  color: #fff;
+  cursor: pointer;
+  corner-shape: squircle;
+}
+.process-decision.is-selected {
+  outline: 1.5px solid #333;
+  outline-offset: 4px;
+}
+.process-decision {
+  position: relative;
+}
+.process-decision .process-decision-hidden-port {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Where a state connects in: visible on hover, like other cards. */
+.process-decision > .react-flow__handle-left {
+  opacity: 0;
+}
+.process-decision:hover > .react-flow__handle-left,
+.react-flow.connecting .process-decision > .react-flow__handle-left {
+  opacity: 1;
+}
+.process-decision-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px -14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.process-decision-answers li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 22px;
+  padding: 2px 16px 2px 8px;
+  border-radius: 6px 0 0 6px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+}
+.process-decision-answers .process-decision-answer-port {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #171717;
+  background: #fff;
+  opacity: 1;
+  cursor: crosshair;
+}
+.process-decision-answers .process-decision-answer-port:hover {
+  transform: translate(50%, -50%) scale(1.3);
+}
+.process-decision-kind {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #d4d4d4;
+  font-size: 10px;
+  line-height: 12px;
+}
+.process-decision-kind svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: #d4d4d4;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.process-decision-title {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: -0.3px;
+  overflow-wrap: anywhere;
+}
+.process-decision small {
+  margin-top: auto;
+  padding-top: 6px;
+  color: #a3a3a3;
+  font-size: 10px;
+  line-height: 13px;
+}
+.decision-question-input {
+  width: 100%;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  font-size: 21px !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.decision-answers ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.decision-answers li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.decision-answers li > input {
+  width: 150px;
+  flex-shrink: 0;
+}
+.decision-answers li > svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: #a3a3a3;
+}
+.decision-answers li > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #262626;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.decision-answers label {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: #404040;
+  font-size: 12px;
+}
+.decision-no-file h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.decision-no-file p {
+  color: #737373;
+  font-size: 13px;
+  line-height: 19px;
+}
+.window-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.window-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.window-checks label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.window-checks input {
+  margin-top: 3px;
+}
+.window-checks span {
+  display: flex;
+  flex-direction: column;
+}
+.window-checks small {
+  color: #737373;
+  font-size: 12px;
+  line-height: 17px;
+}
+.decision-answer-open {
+  color: #a3a3a3 !important;
+  font-style: italic;
+}
+.decision-answer-remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  color: #737373;
+}
+.decision-answer-remove:hover {
+  background: #f5f5f5;
+  color: #0a0a0a;
+}
+.decision-answer-remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Add to the map: icons down the left; hover shows what each one adds. */
+.process-element-rail {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #ffffffef;
+  box-shadow: 0 0 0 1px #e5e5e5, 0 4px 14px rgb(0 0 0 / 0.06);
+  transform: translateY(-50%);
+}
+.process-element-rail > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 10px;
+}
+.process-element-rail .element-tile {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  transition: transform 120ms;
+}
+.process-element-rail .element-tile svg {
+  width: 16px;
+  height: 16px;
+}
+.process-element-rail > button:hover .element-tile,
+.process-element-rail > button:focus-visible .element-tile {
+  transform: scale(1.06);
+}
+.process-element-rail > button:focus-visible {
+  outline: 2px solid #527569;
+  outline-offset: 2px;
+}
+.process-element-rail > button:disabled {
+  opacity: 0.5;
+}
+.process-element-rail-tip {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #171717;
+  color: #d4d4d4;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-4px, -50%);
+  transition: opacity 120ms, transform 120ms;
+}
+.process-element-rail-tip strong {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.process-element-rail > button:hover .process-element-rail-tip,
+.process-element-rail > button:focus-visible .process-element-rail-tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}

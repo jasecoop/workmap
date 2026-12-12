@@ -9,6 +9,8 @@ import { companyIdentityMiddleware } from "./scripts/company-identity.mjs";
 import { onboardingProfileMiddleware } from "./scripts/onboarding-profile.mjs";
 import { brainMiddleware, isRecentSourceSave } from "./scripts/write-brain.mjs";
 import { toolLogoMiddleware } from "./scripts/tool-logo.mjs";
+import { revealMiddleware } from "./scripts/step-files.mjs";
+import { companyRoot } from "./scripts/companies.mjs";
 import { inStateFolder, statePath } from "./scripts/workspace-layout.mjs";
 
 // Paid features plug in through one module. The free build uses
@@ -39,6 +41,7 @@ export default defineConfig({
         server.middlewares.use(companyIdentityMiddleware);
         server.middlewares.use(onboardingProfileMiddleware);
         server.middlewares.use(brainMiddleware);
+        server.middlewares.use(revealMiddleware(companyRoot));
         const roots = Object.values(companyRoots);
         server.watcher.add(roots);
         let refreshTimer: ReturnType<typeof setTimeout>;

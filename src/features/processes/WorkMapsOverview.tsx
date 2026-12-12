@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { ChevronRight, Folder, Plus, Workflow } from "lucide-react";
 import brain from "@/lib/brain";
 import { referenceText } from "@/lib/entity-references.mjs";
@@ -13,7 +13,7 @@ import {
 import "./process-details.css";
 import "./work-maps-overview.css";
 
-// Work Maps: what a work map is, then every map with the sub-processes inside
+// Workmaps: what a work map is, then every map with the sub-processes inside
 // it. The page is its own tree, so the sidebar panel stays closed here and
 // opens once you're inside a map.
 export function WorkMapsOverview() {
@@ -27,7 +27,7 @@ export function WorkMapsOverview() {
     <section className="work-maps-overview">
       <div className="wmo-heading">
         <div>
-          <h1>Work Maps</h1>
+          <h1>Workmaps</h1>
           <p>
             Each work map shows how one piece of work gets done, step by step.
           </p>
@@ -155,7 +155,9 @@ function MapRows({
         <span
           role="cell"
           className="wmo-name"
-          style={{ paddingLeft: depth * 24 }}
+          style={
+            { paddingLeft: depth * 24, "--wmo-depth": depth } as CSSProperties
+          }
         >
           {subs.length ? (
             <button

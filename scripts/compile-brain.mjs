@@ -10,6 +10,7 @@ import {
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { agentState, entrySources } from "./workspace-files.mjs";
+import { readStepFiles } from "./step-files.mjs";
 
 export const sourceRoot = fileURLToPath(
   new URL("../content/footwear-example/", import.meta.url),
@@ -72,6 +73,8 @@ export function readBrain(root = sourceRoot) {
   brain.revision = revision;
   brain.layoutVersion = modern ? 2 : 1;
   brain.agent = agentState(root, brain);
+  // Each step's instructions file, read fresh (never copied into the process).
+  brain.stepFiles = readStepFiles(root, brain.processes);
   return brain;
 }
 export function compileBrain(root = sourceRoot, output = outputPath) {

@@ -46,7 +46,7 @@ The runtime behind `npx workmap` is [scripts/server.mjs](scripts/server.mjs): a 
 
 ## What it shows
 
-- **Work Maps:** every work map, each map's canvas (states, actions, automations, subprocesses), and its steps. Departments, objects, properties, links and actions sit beneath it. See [process definitions](docs/process-lifecycle.md).
+- **Workmaps:** every work map, each map's canvas (states, actions, automations, subprocesses), and its steps. Departments, objects, properties, links and actions sit beneath it. See [process definitions](docs/process-lifecycle.md).
 - **Resources:** tools, skills, assets, agents and people, each linked to the processes that use them. A resource file is a plain reference; Workmap never connects to the tool.
 - **Intelligence:** sources, which say where each object's records live. Pointers only, never data.
 - **The file behind any card:** every card opens its Markdown, with light editing. Saves validate the whole folder first and never overwrite a newer version.

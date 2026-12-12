@@ -1,4 +1,5 @@
 import { validateStarts } from "./process-starts.mjs";
+import { checkSummary } from "./step-files.mjs";
 // Lifecycle definitions reference the ontology; they never execute actions.
 // `tools` are the company's tool records; a step may name the tools it uses.
 // `people`, `groups` and `agents` resolve who does or approves a step and who
@@ -238,6 +239,17 @@ export function compileLifecycle(
             t.instructions.every((line) => typeof line === "string" && line.trim()),
           `instructions on “${t.title}” must be a list of short lines`,
         );
+      // The one file the step follows (inside the folder; Workmap checks it
+      // exists when the map is built) and a summary made from it for people.
+      if (t.file != null)
+        check(
+          typeof t.file === "string" && t.file.trim() && !t.file.includes(".."),
+          `file on “${t.title}” must be a path inside the folder`,
+        );
+      if (t.summary !== undefined) {
+        check(t.file != null, `summary on “${t.title}” needs a file to be made from`);
+        checkSummary(t.summary, t.title);
+      }
       // Who does it (a person), which agent runs or helps with it, and who has
       // to approve it first. All optional.
       if (t.by != null)
@@ -271,6 +283,63 @@ export function compileLifecycle(
       check(
         t.trigger !== "external" || t.action === null,
         "external transitions cannot bind a platform action",
+      );
+      // When the step runs: its answer to a decision (Yes, No), or what sets
+      // off an optional extra.
+      if (t.when !== undefined)
+        check(typeof t.when === "string" && t.when.trim(), `when on “${t.title}” must be text`);
+      for (const flag of ["default", "optional"])
+        if (t[flag] !== undefined)
+          check(typeof t[flag] === "boolean", `${flag} on “${t.title}” must be true or false`);
+      check(!(t.default && t.optional), `“${t.title}” can't be both the default path and optional`);
+    }
+    // Decisions: one question at a state, answered by the steps leaving it.
+    const decisions = list(c.decisions ?? [], "decisions");
+    unique(decisions.map((d) => d.id), "decision ID");
+    unique(
+      decisions.filter((d) => d.at != null).map((d) => d.at),
+      "decision state (one decision per state)",
+    );
+    for (const d of decisions) {
+      check(
+        text(d.id) && /^[a-z][a-z0-9.-]*$/.test(d.id) && text(d.question),
+        "decision needs a stable ID and a question",
+      );
+      // Not connected yet is fine while drafting.
+      const at = d.at == null ? null : states.find((s) => s.value === d.at);
+      check(d.at == null || at, `decision “${d.question}” is at unknown state ${d.at}`);
+      check(!at?.terminal, `decision “${d.question}” can't be at a completion state`);
+      if (d.answers !== undefined) {
+        check(
+          Array.isArray(d.answers) && d.answers.every((a) => text(a)),
+          `answers on “${d.question}” must be a list of short answers`,
+        );
+        unique(d.answers, `answer on “${d.question}”`);
+      }
+      position(d);
+      if (d.decided_by != null)
+        check(["agent", "person"].includes(d.decided_by), `decided_by on “${d.question}” must be agent or person`);
+      if (d.who != null)
+        check(
+          (d.decided_by === "person" ? people : agents).some((x) => x.id === d.who),
+          `unknown ${d.decided_by === "person" ? "person" : "agent"} ${d.who} deciding “${d.question}”`,
+        );
+      if (d.from !== undefined) check(typeof d.from === "string", `from on “${d.question}” must be text`);
+      // Like a step, a decision can follow a file (where the question comes
+      // from), with a summary made from it.
+      if (d.file != null)
+        check(
+          typeof d.file === "string" && d.file.trim() && !d.file.includes(".."),
+          `file on “${d.question}” must be a path inside the folder`,
+        );
+      if (d.summary !== undefined) {
+        check(d.file != null, `summary on “${d.question}” needs a file to be made from`);
+        checkSummary(d.summary, d.question);
+      }
+      const paths = transitions.filter((t) => t.from === d.at && !t.optional);
+      check(
+        paths.filter((t) => t.default).length <= 1,
+        `decision “${d.question}” has more than one default path`,
       );
     }
     const starts = c.starts ?? [];
@@ -377,6 +446,12 @@ export function compileLifecycle(
       if (t.trigger === "external")
         issues.push(`“${t.title}” needs an external change-log source.`);
     }
+    for (const d of c.decisions ?? [])
+      if (d.at == null) issues.push(`Connect a state into “${d.question}”.`);
+    for (const d of c.decisions ?? [])
+      for (const t of transitions)
+        if (t.from === d.at && !t.optional && !t.when && !t.default)
+          issues.push(`Say which answer to “${d.question}” leads to “${t.title}”.`);
     return { ...c, issues };
   });
   return { version: 1, notes: model.notes, containers: compiled };

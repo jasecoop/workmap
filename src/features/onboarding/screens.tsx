@@ -910,7 +910,7 @@ function ReadyScreen({ answers, heading, profile, claudeCode, briefKept }: Scree
     };
   }, [isBuilt]);
   const open = () => {
-    // Work Maps opens with the first-visit tour.
+    // Workmaps opens with the first-visit tour.
     startTour();
     const url = new URL(window.location.href);
     url.hash = "/processes";

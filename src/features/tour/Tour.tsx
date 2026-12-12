@@ -1,4 +1,4 @@
-// The first-visit tour of Work Maps (Paper: "Workmap · first-visit tour").
+// The first-visit tour of Workmaps (Paper: "Workmap · first-visit tour").
 // It dims the app and walks through five steps; three of them light up part
 // of the screen with a card pointing at it. It opens once after onboarding
 // ("Open your Workmap" leaves it pending) and again from "Take the tour".
@@ -62,7 +62,7 @@ export function Tour({ path }: { path: string }) {
   const onMap = path === "/processes";
   const [index, setIndex] = useState<number | null>(null);
 
-  // Open when Work Maps shows with the tour pending.
+  // Open when Workmaps shows with the tour pending.
   useEffect(() => {
     const check = () => {
       if (onMap && readTourState() === "pending") setIndex((i) => i ?? 0);
@@ -71,7 +71,7 @@ export function Tour({ path }: { path: string }) {
     window.addEventListener(tourEvent, check);
     return () => window.removeEventListener(tourEvent, check);
   }, [onMap]);
-  // Leaving Work Maps (a link in the dim can't be clicked, but the browser's
+  // Leaving Workmaps (a link in the dim can't be clicked, but the browser's
   // back button can) closes it without marking it seen.
   const [wasOnMap, setWasOnMap] = useState(onMap);
   if (wasOnMap !== onMap) {

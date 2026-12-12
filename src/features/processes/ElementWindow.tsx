@@ -4,6 +4,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   ArrowRight,
+  Diamond,
   Play,
   Plus,
   Square,
@@ -21,11 +22,18 @@ export type ElementTone =
   | "automation"
   | "subprocess"
   | "workflow"
-  | "settings";
+  | "settings"
+  | "decision";
 
 export const ELEMENT_TYPES: {
   kind:
-    "start" | "state" | "action" | "automation" | "subprocess" | "reference";
+    | "start"
+    | "state"
+    | "action"
+    | "automation"
+    | "subprocess"
+    | "reference"
+    | "decision";
   tone: ElementTone;
   icon: LucideIcon;
   title: string;
@@ -58,6 +66,13 @@ export const ELEMENT_TYPES: {
     icon: Zap,
     title: "Automation",
     help: "A step an agent or a tool does for you",
+  },
+  {
+    kind: "decision",
+    tone: "decision",
+    icon: Diamond,
+    title: "Decision",
+    help: "A question with answers, like Yes or No, each leading somewhere",
   },
   {
     kind: "subprocess",

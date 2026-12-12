@@ -55,6 +55,18 @@ export type LifecycleTransition = {
   approval?: string | null;
   // How to do the step well: one short point per line.
   instructions?: string[];
+  /** The answer that leads to this step when a decision sits before it
+   * (Yes, No), or what sets off an optional step. Shown on its arrow. */
+  when?: string;
+  /** The path taken when no other answer applies. */
+  default?: boolean;
+  /** An extra that may or may not happen; its arrow is dashed. */
+  optional?: boolean;
+  /** The one file this step follows, as a path inside the folder. */
+  file?: string | null;
+  /** A plain-English summary made from that file for people; `of` is the
+   * fingerprint of the file it was made from. Never edited by hand. */
+  summary?: StepSummary;
 };
 export type StartAsker = { person?: string; group?: string; name?: string };
 export type StartEvent =
@@ -99,6 +111,8 @@ export type ProcessContainer = {
   starts?: ProcessStart[];
   references?: ProcessReference[];
   handoffs?: ProcessHandoff[];
+  /** Forks: a question asked at a state, answered by the steps leaving it. */
+  decisions?: ProcessDecision[];
   position?: CanvasPosition;
   id: string;
   title: string;
@@ -120,3 +134,73 @@ export const emptyLifecycle = (): Lifecycle => ({
   notes: "",
   containers: [],
 });
+
+export type StepSummary = {
+  text: string;
+  points?: string[];
+  of: string;
+  by?: string;
+  on?: string;
+};
+
+/** What Workmap read from a step's file when the map was built. */
+/** Another step, as the step files link them. */
+export type StepRef = { process: string; key: string; title: string };
+export type BackgroundFile = {
+  /** Earlier steps that make this file: an input handed over, not background. */
+  from: StepRef[];
+  written: string;
+  path: string | null;
+  exists: boolean;
+  folder: boolean;
+  why: string;
+  scope: string;
+};
+export type StepFile = {
+  /** The step's `file` as written: a path, optionally with `#Heading`. */
+  file: string;
+  path: string;
+  /** The heading the step follows, when it follows one section. */
+  section: string | null;
+  text: string;
+  lines: number;
+  hash: string;
+  summary: "fresh" | "stale" | "none";
+  background: BackgroundFile[];
+  /** What the step writes, and the later steps that read it. */
+  outputs: StepOutput[];
+  steps: string[];
+};
+export type StepOutput = {
+  written: string;
+  name: string;
+  /** Inside this folder, or (project) inside the project the agent runs in. */
+  path: string | null;
+  project: boolean;
+  format: string;
+  artifact: string;
+  usedBy: StepRef[];
+};
+
+/** A fork in a map: one question, asked when work reaches state `at`. The
+ * steps leaving that state are its answers (each with `when`). */
+export type ProcessDecision = {
+  id: string;
+  /** The state where it's asked; null until a state is connected to it. */
+  at: string | null;
+  question: string;
+  /** Its answers, in order (Yes, No). Each has a dot on the map to drag
+   * onto the step it leads to; that step's `when` is the answer. */
+  answers?: string[];
+  /** Who answers: the agent works it out, or a person chooses. */
+  decided_by?: "agent" | "person";
+  /** The agent or person who answers. */
+  who?: string | null;
+  /** What the answer is worked out from, e.g. "The fact sheet". */
+  from?: string;
+  /** Where the question comes from: a file (or `#Heading` section) in the
+   * folder, shown with its summary like a step's instructions. */
+  file?: string | null;
+  summary?: StepSummary;
+  position?: CanvasPosition;
+};

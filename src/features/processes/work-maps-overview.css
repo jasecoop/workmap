@@ -1,4 +1,4 @@
-/* Work Maps (Paper boards ⑲ and ⑳): an introduction, then every map. */
+/* Workmaps (Paper boards ⑲ and ⑳): an introduction, then every map. */
 .work-maps-overview {
   display: flex;
   flex-direction: column;
@@ -145,6 +145,20 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+/* Nested rows: a grey guide line under each open parent's toggle, running
+   the full row height so a map's sub-processes read as one group. Lines sit
+   every 24px (the indent), centred on the 16px toggle. */
+.wmo-row:not([data-depth="0"]) .wmo-name {
+  align-self: stretch;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 7.5px,
+    #e5e5e5 7.5px 8.5px,
+    transparent 8.5px 24px
+  );
+  background-size: calc(var(--wmo-depth) * 24px) calc(100% + 1px);
+  background-repeat: no-repeat;
 }
 .wmo-toggle {
   display: grid;

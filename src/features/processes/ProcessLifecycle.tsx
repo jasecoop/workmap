@@ -27,6 +27,7 @@ import {
 import {
   Play,
   Plus,
+  X,
   ArrowRight,
   ChevronRight,
   Square,
@@ -38,6 +39,8 @@ import {
   UserCheck,
   Box,
   FileText,
+  Diamond,
+  GitFork,
   ListChecks,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,6 +61,7 @@ import {
   StatusChange,
   ToolPicker,
 } from "./StepWindowParts";
+import { StepFilePanel } from "./StepFilePanel";
 import brain, { companyId, scopedKey } from "../../lib/brain";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
 import { VeroniGrid } from "../diagram/VeroniGrid";
@@ -76,6 +80,7 @@ import {
   type ProcessReference,
   type ProcessHandoff,
   type ProcessStart,
+  type ProcessDecision,
 } from "./lifecycle-types";
 import "@xyflow/react/dist/style.css";
 import "./lifecycle.css";
@@ -115,7 +120,13 @@ import {
 } from "./process-map-geometry";
 
 type ElementKind =
-  "start" | "state" | "action" | "automation" | "subprocess" | "reference";
+  | "start"
+  | "state"
+  | "action"
+  | "automation"
+  | "subprocess"
+  | "reference"
+  | "decision";
 type GraphData = {
   kind: ElementKind;
   group?: { name: string; color: string };
@@ -132,17 +143,189 @@ type GraphData = {
   tools?: { id: string; title: string }[];
   // How a step is done, by whom, and who approves it.
   status?: StepStatus;
+  // The file the step follows, or "missing" when nothing says how to do it.
+  stepFile?:
+    | {
+        name: string;
+        path: string;
+        background: number;
+        stale: boolean;
+      }
+    | "missing";
   // Faded back by the map's automation filter.
   faded?: boolean;
+  // A decision's answers, each with a dot to drag onto where it leads.
+  answers?: string[];
 };
-type GraphNode = Node<GraphData, "element">;
+/** A decision's answers (Yes, No): rename, reorder by default, remove or
+ * add them. Each is joined to a step by dragging its dot on the map. */
+function DecisionAnswers({
+  labels,
+  steps,
+  onChange,
+}: {
+  labels: string[];
+  steps: LifecycleTransition[];
+  onChange: (labels: string[], steps: LifecycleTransition[]) => void;
+}) {
+  const stepFor = (label: string) => steps.find((t) => t.when?.trim() === label.trim());
+  const rename = (i: number, next: string) => {
+    const before = labels[i];
+    onChange(
+      labels.map((l, j) => (j === i ? next : l)),
+      steps.map((t) => (before.trim() && t.when?.trim() === before.trim() ? { ...t, when: next } : t)),
+    );
+  };
+  const remove = (i: number) => {
+    const before = labels[i];
+    onChange(
+      labels.filter((_, j) => j !== i),
+      steps.map((t) =>
+        t.when?.trim() === before.trim() ? { ...t, when: undefined, default: undefined } : t,
+      ),
+    );
+  };
+  return (
+    <section className="step-section decision-answers">
+      <div className="step-section-heading">
+        <h3>Answers</h3>
+        <p>Each answer has a dot on the map: drag it onto the step it leads to. Only one runs.</p>
+      </div>
+      <ul>
+        {labels.map((label, i) => {
+          const step = stepFor(label);
+          return (
+            <li key={i}>
+              <input
+                aria-label={`Answer ${i + 1}`}
+                placeholder="Yes"
+                value={label}
+                onChange={(e) => rename(i, e.target.value)}
+              />
+              <ArrowRight aria-hidden="true" />
+              {step ? (
+                <span title={referenceText(step.title)}>{referenceText(step.title)}</span>
+              ) : (
+                <span className="decision-answer-open">Not connected: drag its dot on the map</span>
+              )}
+              <label>
+                <input
+                  type="radio"
+                  name="decision-default"
+                  disabled={!step}
+                  checked={!!step?.default}
+                  onChange={() =>
+                    onChange(
+                      labels,
+                      steps.map((t) => ({ ...t, default: step ? t.id === step.id : t.default })),
+                    )
+                  }
+                />
+                Default
+              </label>
+              <button
+                type="button"
+                className="decision-answer-remove"
+                aria-label={`Remove ${label || "this answer"}`}
+                onClick={() => remove(i)}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <button
+        type="button"
+        className="step-instruction-add"
+        onClick={() => onChange([...labels, ""], steps)}
+      >
+        <Plus aria-hidden="true" />
+        Add an answer
+      </button>
+    </section>
+  );
+}
+/** A decision's answers: its own list, or the answers its paths already use. */
+function answersOf(d: ProcessDecision, transitions: LifecycleTransition[]) {
+  if (d.answers?.length) return d.answers;
+  return [
+    ...new Set(
+      transitions
+        .filter((t) => d.at != null && t.from === d.at && !t.optional && t.when)
+        .map((t) => t.when!.trim()),
+    ),
+  ];
+}
+/** Who answers a decision, in a line: "Claude Code works it out, from the fact sheet". */
+function decider(d: ProcessDecision) {
+  const name =
+    d.decided_by === "person"
+      ? brain.people.find((p) => p.id === d.who)?.title
+      : brain.agents.find((a) => a.id === d.who)?.title;
+  const who =
+    d.decided_by === "person"
+      ? `${name ?? "A person"} chooses`
+      : d.decided_by === "agent"
+        ? `${name ?? "The agent"} works it out`
+        : "";
+  const from = d.from?.trim() ? `from ${d.from.trim()}` : "";
+  return [who, from].filter(Boolean).join(", ");
+}
+/** The files a step hands on, as a short label for the arrow leaving it. */
+function handover(processId: string, containerId: string, id: string) {
+  const outputs = brain.stepFiles?.[processId]?.[`${containerId}/${id}`]?.outputs ?? [];
+  const names = outputs.map((o) =>
+    o.name.endsWith("/") && o.artifact ? o.artifact : o.name,
+  );
+  if (!names.length) return "";
+  return names.length > 2
+    ? `${names.slice(0, 2).join(", ")} +${names.length - 2}`
+    : names.join(", ");
+}
+/** What a step card says about the file the step follows. */
+function cardFile(
+  processId: string,
+  containerId: string,
+  t: LifecycleTransition,
+): GraphData["stepFile"] {
+  if (!t.file)
+    return t.instructions?.length || t.step ? undefined : "missing";
+  const info = brain.stepFiles?.[processId]?.[`${containerId}/${t.id}`];
+  const [path, section] = t.file.split(/#(.*)/s);
+  const parts = path.split("/");
+  // The file's own name, with its folder when the name alone (CONTEXT.md,
+  // SKILL.md) says little.
+  const name =
+    !section?.trim() &&
+    parts.length > 1 &&
+    /^(context|skill|readme|index)\.md$/i.test(parts.at(-1)!)
+      ? parts.slice(-2).join("/")
+      : parts.at(-1)!;
+  return {
+    name: section?.trim() ? `${name} § ${section.trim()}` : name,
+    path: t.file,
+    background: info
+      ? (info.background?.length ?? 0) + (info.outputs?.length ?? 0)
+      : 0,
+    stale: info?.summary === "stale",
+  };
+}
+type GraphNode = Node<GraphData, "element" | "decision">;
 type Selection =
   | { kind: "start"; original?: string; value: ProcessStart }
   | { kind: "state"; original?: string; value: LifecycleState }
   | { kind: "transition"; original?: string; value: LifecycleTransition }
   | { kind: "container"; original?: string; value: ProcessContainer }
   | { kind: "reference"; original?: string; value: ProcessReference }
-  | { kind: "handoff"; original?: string; value: ProcessHandoff };
+  | { kind: "handoff"; original?: string; value: ProcessHandoff }
+  | {
+      kind: "decision";
+      original?: string;
+      value: ProcessDecision;
+      // The steps leaving its state that answer it, edited here.
+      answers: LifecycleTransition[];
+    };
 const icons = {
   start: Play,
   state: Square,
@@ -150,6 +333,7 @@ const icons = {
   automation: Zap,
   subprocess: Workflow,
   reference: Workflow,
+  decision: GitFork,
 };
 const labels = {
   start: "Trigger",
@@ -158,6 +342,7 @@ const labels = {
   automation: "Automation",
   subprocess: "Subprocess",
   reference: "Existing workflow",
+  decision: "Decision",
 };
 // Title, help line and tile for the centred window.
 function windowInfo(
@@ -212,6 +397,13 @@ function windowInfo(
         ),
         tone: "workflow",
       };
+    case "decision":
+      return {
+        tone: "decision",
+        icon: Diamond,
+        title: isNew ? "Add a decision" : "Decision",
+        help: "One question, asked here. Each step leaving this state is an answer.",
+      };
     case "container":
       return selection.original === rootId
         ? {
@@ -232,6 +424,7 @@ const resolveName = (id: string) =>
 const sid = (value: string) => `state:${value}`;
 const tid = (id: string) => `transition:${id}`;
 const cid = (id: string) => `container:${id}`;
+const did = (id: string) => `decision:${id}`;
 const rid = (id: string) => `reference:${id}`;
 const clean = (model: Lifecycle): Lifecycle => ({
   ...model,
@@ -371,24 +564,37 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
         )}
         {!!data.tools?.length && (
           <ul className="process-step-tools" aria-label="Tools used">
-            {data.tools.slice(0, 2).map((tool) => (
+            {data.tools.map((tool) => (
               <li key={tool.id} title={tool.title}>
                 <ToolMark title={tool.title} />
                 <span>{tool.title}</span>
               </li>
             ))}
-            {data.tools.length > 2 && (
-              <li
-                className="process-step-tools-more"
-                title={data.tools
-                  .slice(2)
-                  .map((t) => t.title)
-                  .join(", ")}
-              >
-                +{data.tools.length - 2}
-              </li>
-            )}
           </ul>
+        )}
+        {data.stepFile === "missing" ? (
+          <span className="process-step-file" data-missing="true">
+            <Plus aria-hidden="true" />
+            No instructions file
+          </span>
+        ) : (
+          data.stepFile && (
+            <span
+              className="process-step-file"
+              data-stale={data.stepFile.stale || undefined}
+              title={
+                data.stepFile.stale
+                  ? `${data.stepFile.path} changed after its summary was made`
+                  : data.stepFile.path
+              }
+            >
+              <FileText aria-hidden="true" />
+              <span>{data.stepFile.name}</span>
+              {data.stepFile.background > 0 && (
+                <small>+{data.stepFile.background}</small>
+              )}
+            </span>
+          )
         )}
         {data.status?.approval && (
           <span className="step-approval">
@@ -418,7 +624,58 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
     </div>
   );
 }
-const nodeTypes = { element: ElementNode };
+/** A fork: a black state with a small diamond, asking one question. Its
+ * answers leave on the right, labelled on their arrows. */
+function DecisionNode({ data, selected }: NodeProps<GraphNode>) {
+  return (
+    <div className={`process-decision ${selected ? "is-selected" : ""}`}>
+      {/* A state connects in on the left: where the question is asked. */}
+      <Handle
+        type="target"
+        position={Position.Left}
+        id="left"
+        isConnectableStart={false}
+      />
+      {[Position.Top, Position.Right, Position.Bottom].map((side) => (
+        <Handle
+          key={side}
+          type="source"
+          position={side}
+          id={side}
+          isConnectable={false}
+          className="process-decision-hidden-port"
+        />
+      ))}
+      <span className="process-decision-kind">
+        <svg viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M5 0.8 L9.2 5 L5 9.2 L0.8 5 Z" />
+        </svg>
+        Decision
+      </span>
+      <span className="process-decision-title">{data.title}</span>
+      {data.subtitle && <small>{data.subtitle}</small>}
+      {!!data.answers?.length && (
+        <ul className="process-decision-answers">
+          {data.answers.map((answer) => (
+            <li key={answer}>
+              <span>{answer}</span>
+              {/* Drag from the dot onto the step (or state) it leads to. */}
+              <Handle
+                type="source"
+                position={Position.Right}
+                id={`answer:${answer}`}
+                isConnectableEnd={false}
+                className="process-decision-answer-port"
+                title={`Drag “${answer}” to where it leads`}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+const nodeTypes = { element: ElementNode, decision: DecisionNode };
 const fitOptions = { padding: 0.2, maxZoom: 1 };
 
 export function ProcessLifecycle({
@@ -430,7 +687,9 @@ export function ProcessLifecycle({
   process: Process;
   onOpenStep: (id: string) => void;
   /** Called with the subprocess the map is showing, or null at the top. */
-  onFocusChange?: (inner: { title: string; notes: string } | null) => void;
+  onFocusChange?: (
+    inner: { id: string; title: string; notes: string } | null,
+  ) => void;
   create?: boolean;
 }) {
   const key = scopedKey(`workmap.lifecycle-draft.${process.id}`);
@@ -511,11 +770,14 @@ export function ProcessLifecycle({
   // The page header follows the map into a subprocess.
   const innerTitle = c.parent ? c.title : null;
   const innerNotes = c.parent ? c.notes : "";
+  const innerId = c.parent ? c.id : null;
   useEffect(() => {
     onFocusChange?.(
-      innerTitle === null ? null : { title: innerTitle, notes: innerNotes },
+      innerTitle === null || innerId === null
+        ? null
+        : { id: innerId, title: innerTitle, notes: innerNotes },
     );
-  }, [innerTitle, innerNotes, onFocusChange]);
+  }, [innerId, innerTitle, innerNotes, onFocusChange]);
   const dirty = create || JSON.stringify(model) !== JSON.stringify(baseline);
   const stale = draft.revision !== brain.revision;
   useEffect(() => {
@@ -673,7 +935,20 @@ export function ProcessLifecycle({
           position,
         },
       });
-    } else if (kind === "reference")
+    } else if (kind === "decision")
+      setSelection({
+        kind: "decision",
+        value: {
+          id: uid("decision"),
+          at: null,
+          question: "",
+          decided_by: "agent",
+          answers: ["Yes", "No"],
+          position,
+        },
+        answers: [],
+      });
+    else if (kind === "reference")
       setSelection({
         kind: "reference",
         value: { id: uid("reference"), process: "", position },
@@ -768,6 +1043,7 @@ export function ProcessLifecycle({
                 ? "External change"
                 : "Manual action",
           status: isCountedStep(t) ? stepStatus(t) : undefined,
+          stepFile: cardFile(process.id, c.id, t),
           faded: !matchesFilter(t, stepFilter),
           open: () =>
             setSelection({
@@ -828,12 +1104,40 @@ export function ProcessLifecycle({
         preview: miniature(child, model.containers),
       },
     })),
+    // Decisions sit just after the state where the question is asked.
+    ...(c.decisions ?? []).map((d): GraphNode => {
+      const at =
+        d.at == null ? undefined : layout.nodes.find((n) => n.id === sid(d.at!));
+      return {
+        id: did(d.id),
+        type: "decision",
+        position: d.position ?? {
+          x: (at?.x ?? 0) + 224,
+          y: at?.y ?? 0,
+        },
+        data: {
+          kind: "decision",
+          title: d.question,
+          subtitle: decider(d),
+          answers: answersOf(d, c.transitions),
+          open: () =>
+            setSelection({
+              kind: "decision",
+              original: d.id,
+              value: { ...d, answers: answersOf(d, c.transitions) },
+              answers: c.transitions
+                .filter((t) => d.at != null && t.from === d.at && !t.optional)
+                .map((t) => ({ ...t })),
+            }),
+        },
+      };
+    }),
   ].map((node) => ({
     ...node,
     ...motion.appearance(node.id),
     position: (() => {
-      const p = layout.nodes.find((item) => item.id === node.id)!;
-      return { x: p.x, y: p.y };
+      const p = layout.nodes.find((item) => item.id === node.id);
+      return p ? { x: p.x, y: p.y } : node.position;
     })(),
     measured: measurements[node.id],
     selected: selection
@@ -846,33 +1150,72 @@ export function ProcessLifecycle({
               ? tid(selection.original ?? "")
               : selection.kind === "reference"
                 ? rid(selection.original ?? "")
-                : cid(selection.original ?? ""))
+                : selection.kind === "decision"
+                  ? did(selection.original ?? "")
+                  : cid(selection.original ?? ""))
       : false,
     width: ["subprocess", "reference"].includes(node.data.kind)
       ? 320
-      : node.data.kind === "state"
+      : node.data.kind === "decision"
         ? 128
-        : 224,
-    height: ["subprocess", "reference"].includes(node.data.kind) ? 192 : 128,
+        : node.data.kind === "state"
+          ? 128
+          : 224,
+    // Steps grow to fit their whole title and every tool; others are fixed.
+    height: ["subprocess", "reference"].includes(node.data.kind)
+      ? 192
+      : node.data.kind === "decision"
+        ? undefined
+        : ["action", "automation"].includes(node.data.kind)
+        ? undefined
+        : 128,
     ariaLabel: `${referenceText(node.data.title)}, ${labels[node.data.kind]}. Drag to move; Enter to edit.`,
   }));
+  const decisionAt = new Map(
+    (c.decisions ?? []).flatMap((d) => (d.at == null ? [] : [[d.at, d] as const])),
+  );
   const edges: Edge[] = c.transitions.flatMap((t) =>
     [
       ...(t.from === null
         ? []
-        : [{ id: `${t.id}:in`, source: sid(t.from), target: tid(t.id) }]),
+        : [
+            {
+              id: `${t.id}:in`,
+              // A path answering a decision leaves the diamond, not the state.
+              source:
+                decisionAt.has(t.from) && !t.optional
+                  ? did(decisionAt.get(t.from)!.id)
+                  : sid(t.from),
+              target: tid(t.id),
+            },
+          ]),
       ...(t.to === null
         ? []
         : [{ id: `${t.id}:out`, source: tid(t.id), target: sid(t.to) }]),
     ].map((edge) => {
       const a = nodes.find((node) => node.id === edge.source)!,
         b = nodes.find((node) => node.id === edge.target)!;
-      const ports = transitionPorts(
-        t,
-        edge.id.endsWith(":in") ? "input" : "output",
-        a.position,
-        b.position,
-      );
+      const viaDecision = a.data.kind === "decision";
+      // Answers leave the diamond on its right, keeping the question below
+      // it clear.
+      const answerPort =
+        viaDecision && t.when && a.data.answers?.includes(t.when.trim())
+          ? `answer:${t.when.trim()}`
+          : null;
+      const ports: [string, string] = viaDecision
+        ? [answerPort ?? "right", automaticPorts(a.position, b.position)[1]]
+        : transitionPorts(
+            t,
+            edge.id.endsWith(":in") ? "input" : "output",
+            a.position,
+            b.position,
+          );
+      // The answer on the line (Yes, No), or what sets off an optional extra.
+      // An answer leaving its own dot is already labelled on the decision.
+      const why =
+        edge.id.endsWith(":in") && !answerPort && (viaDecision || t.optional)
+          ? (t.when ?? (t.default ? "Otherwise" : ""))
+          : "";
       return {
         ...edge,
         sourceHandle: ports[0],
@@ -885,8 +1228,60 @@ export function ProcessLifecycle({
           width: 14,
           height: 14,
         },
-        style: { stroke: "#202020", strokeWidth: 1.5 },
+        style: {
+          stroke: "#202020",
+          strokeWidth: 1.5,
+          ...(t.optional && edge.id.endsWith(":in")
+            ? { strokeDasharray: "5 5" }
+            : {}),
+        },
+        ...(why
+          ? {
+              label: why,
+              labelStyle: { fontSize: 12, fontWeight: 600, fill: "#0a0a0a" },
+              labelBgStyle: { fill: "#ffffff", stroke: "#e5e5e5" },
+              labelBgPadding: [6, 3] as [number, number],
+              labelBgBorderRadius: 6,
+            }
+          : {}),
+        // What the step hands on, on the arrow leaving it.
+        ...(edge.id.endsWith(":out") && handover(process.id, c.id, t.id)
+          ? {
+              label: handover(process.id, c.id, t.id),
+              labelStyle: { fontSize: 10, fill: "#404040", fontFamily: "JetBrains Mono, ui-monospace, monospace" },
+              labelBgStyle: { fill: "#ffffff", fillOpacity: 0.9 },
+              labelBgPadding: [4, 2] as [number, number],
+              labelBgBorderRadius: 4,
+            }
+          : {}),
       };
+    }),
+  );
+  edges.push(
+    ...(c.decisions ?? []).flatMap((d): Edge[] => {
+      if (d.at == null) return [];
+      const from = nodes.find((n) => n.id === sid(d.at!)),
+        to = nodes.find((n) => n.id === did(d.id));
+      if (!from || !to) return [];
+      const ports = automaticPorts(from.position, to.position);
+      return [
+        {
+          id: `ask:${d.id}`,
+          source: from.id,
+          target: to.id,
+          sourceHandle: ports[0],
+          targetHandle: "left",
+          type: "smoothstep",
+          
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: "#202020",
+            width: 14,
+            height: 14,
+          },
+          style: { stroke: "#202020", strokeWidth: 1.5 },
+        },
+      ];
     }),
   );
   edges.push(
@@ -982,6 +1377,11 @@ export function ProcessLifecycle({
                     ? { ...start, position: positions.get(startId(start.id)) }
                     : start,
                 ),
+                decisions: item.decisions?.map((d) =>
+                  positions.has(did(d.id))
+                    ? { ...d, position: positions.get(did(d.id)) }
+                    : d,
+                ),
                 references: (item.references ?? []).map((r) =>
                   positions.has(rid(r.id))
                     ? { ...r, position: positions.get(rid(r.id)) }
@@ -1005,6 +1405,81 @@ export function ProcessLifecycle({
     );
   }
   function connect(connection: Connection) {
+    // Decisions: a state connects into one (where it's asked), and an
+    // answer's dot connects out to the step, or state, it leads to.
+    const decision = (id: string) =>
+      (c.decisions ?? []).find((d) => did(d.id) === id);
+    const intoDecision = decision(connection.target) ?? decision(connection.source);
+    const otherEnd =
+      intoDecision && did(intoDecision.id) === connection.target
+        ? connection.source
+        : connection.target;
+    const answerHandle = [connection.sourceHandle, connection.targetHandle].find((h) =>
+      h?.startsWith("answer:"),
+    );
+    if (intoDecision && !answerHandle) {
+      const state = c.states.find((s) => sid(s.value) === otherEnd);
+      if (!state || state.terminal) {
+        setError("Connect a state into a decision: the question is asked there.");
+        return;
+      }
+      if ((c.decisions ?? []).some((d) => d.id !== intoDecision.id && d.at === state.value)) {
+        setError(`“${state.label}” already has a decision.`);
+        return;
+      }
+      patch({
+        decisions: (c.decisions ?? []).map((d) =>
+          d.id === intoDecision.id ? { ...d, at: state.value } : d,
+        ),
+      });
+      return;
+    }
+    if (intoDecision && answerHandle) {
+      const answer = answerHandle.slice("answer:".length);
+      const at = intoDecision.at;
+      if (at == null) {
+        setError("Connect a state into the decision first: that's where it's asked.");
+        return;
+      }
+      const step = c.transitions.find((t) => tid(t.id) === otherEnd);
+      const state = c.states.find((s) => sid(s.value) === otherEnd);
+      // Only one step per answer: the answer moves to the new one.
+      const others = c.transitions.map((t) =>
+        t.from === at && t.when?.trim() === answer ? { ...t, when: undefined } : t,
+      );
+      if (step) {
+        patch({
+          transitions: others.map((t) =>
+            t.id === step.id ? { ...t, from: at, when: answer, handles: undefined } : t,
+          ),
+        });
+        return;
+      }
+      if (state && state.value !== at) {
+        const d = nodes.find((n) => n.id === did(intoDecision.id))?.position ?? { x: 0, y: 0 };
+        const to = nodes.find((n) => n.id === sid(state.value))?.position ?? d;
+        patch({
+          transitions: [
+            ...others,
+            {
+              id: uid("transition"),
+              title: "New step",
+              from: at,
+              to: state.value,
+              trigger: "manual",
+              action: null,
+              step: null,
+              notes: "",
+              when: answer,
+              position: snapPoint({ x: (d.x + to.x) / 2, y: (d.y + to.y) / 2 }),
+            },
+          ],
+        });
+        return;
+      }
+      setError("Drag an answer onto the step, or the state, it leads to.");
+      return;
+    }
     const start = (c.starts ?? []).find(
       (s) => startId(s.id) === connection.source,
     );
@@ -1234,6 +1709,37 @@ export function ProcessLifecycle({
             )
           : [...(c.references ?? []), selection.value],
       });
+    } else if (selection.kind === "decision") {
+      const d = { ...selection.value, question: selection.value.question.trim() };
+      if (!d.question) {
+        setError("Write the question this decision asks.");
+        return;
+      }
+      if (!d.from?.trim()) delete d.from;
+      if (!d.file?.trim()) {
+        delete d.file;
+        delete d.summary;
+      }
+      const labels = (d.answers ?? []).map((a) => a.trim()).filter(Boolean);
+      if (new Set(labels).size !== labels.length) {
+        setError("Give each answer a different name.");
+        return;
+      }
+      if (labels.length) d.answers = labels;
+      else delete d.answers;
+      const answers = new Map(selection.answers.map((t) => [t.id, t]));
+      patch({
+        decisions: selection.original
+          ? (c.decisions ?? []).map((x) => (x.id === selection.original ? d : x))
+          : [...(c.decisions ?? []), d],
+        // Answers renamed, removed or made the default here.
+        transitions: c.transitions.map((t) => answers.get(t.id) ?? t).map((t) => {
+          const next = { ...t };
+          if (!next.when?.trim()) delete next.when;
+          if (!next.default) delete next.default;
+          return next;
+        }),
+      });
     } else if (selection.kind === "handoff") {
       patch({
         handoffs: selection.original
@@ -1310,6 +1816,10 @@ export function ProcessLifecycle({
     if (selection.kind === "handoff")
       patch({
         handoffs: (c.handoffs ?? []).filter((h) => h.id !== selection.original),
+      });
+    if (selection.kind === "decision")
+      patch({
+        decisions: (c.decisions ?? []).filter((d) => d.id !== selection.original),
       });
     if (selection.kind === "state")
       patch({
@@ -1483,6 +1993,24 @@ export function ProcessLifecycle({
             onNodeDoubleClick={(_, node) => node.data.enter?.()}
             connectionMode={ConnectionMode.Loose}
             onConnect={connect}
+            onConnectEnd={(event, state) => {
+              // An answer dropped anywhere on a card (not only on its
+              // connection points) leads to that card.
+              const handle = state.fromHandle?.id ?? "";
+              if (state.isValid || !handle.startsWith("answer:") || !state.fromNode) return;
+              const point = "changedTouches" in event ? event.changedTouches[0] : event;
+              const target = document
+                .elementFromPoint(point.clientX, point.clientY)
+                ?.closest(".react-flow__node")
+                ?.getAttribute("data-id");
+              if (target && target !== state.fromNode.id)
+                connect({
+                  source: state.fromNode.id,
+                  sourceHandle: handle,
+                  target,
+                  targetHandle: null,
+                });
+            }}
             onMoveStart={(_, viewport) => {
               zoomStart.current = viewport.zoom;
             }}
@@ -1668,33 +2196,43 @@ export function ProcessLifecycle({
                 <Undo2 size={15} />
               </Button>
               <Button
-                variant="outline"
-                size="sm"
-                disabled={saving}
-                onClick={() => {
-                  setError("");
-                  setSelection({
-                    kind: "container",
-                    original: c.id,
-                    value: { ...c },
-                  });
-                }}
-              >
-                <Settings2 size={14} />
-                Process settings
-              </Button>
-              <Button
                 size="sm"
                 variant="outline"
                 disabled={saving}
                 onClick={() => setChooser(true)}
               >
                 <Plus size={15} />
-                Add element
+                Add
               </Button>
             </div>
           </div>
-          {/* Always shown: where this map sits, from Work Maps down to the
+          {/* Everything you can add, as icons down the left. Hover for what
+              each one is. */}
+          <div
+            className="process-element-rail nodrag nopan"
+            role="toolbar"
+            aria-label="Add to this map"
+            aria-orientation="vertical"
+          >
+            {ELEMENT_TYPES.map((t) => (
+              <button
+                key={t.kind}
+                type="button"
+                disabled={saving}
+                aria-label={`Add ${t.title.toLowerCase()}: ${t.help}`}
+                onClick={() => add(t.kind)}
+              >
+                <span className="element-tile" data-tone={t.tone} aria-hidden="true">
+                  <t.icon />
+                </span>
+                <span className="process-element-rail-tip" aria-hidden="true">
+                  <strong>{t.title}</strong>
+                  {t.help}
+                </span>
+              </button>
+            ))}
+          </div>
+          {/* Always shown: where this map sits, from Workmaps down to the
               subprocess on screen. */}
           {
             <nav
@@ -1706,10 +2244,10 @@ export function ProcessLifecycle({
                   onClick={() => enter(path[0].id)}
                   aria-current={path.length === 1 ? "location" : undefined}
                 >
-                  Work Maps
+                  Workmaps
                 </button>
               ) : (
-                <a href="#/processes">Work Maps</a>
+                <a href="#/processes">Workmaps</a>
               )}
               {trail.map((id, i) => {
                 const ancestor = brain.processes.find((p) => p.id === id);
@@ -1814,6 +2352,29 @@ export function ProcessLifecycle({
             icon={info.icon}
             title={info.title}
             help={info.help}
+            {...(selection.kind === "decision"
+              ? {
+                  size: "step" as const,
+                  eyebrow: `Decision · ${referenceText(process.title)}`,
+                  heading: (
+                    <div className="step-window-name">
+                      <input
+                        className="decision-question-input"
+                        aria-label="Question"
+                        required
+                        placeholder="Is it a local service business?"
+                        value={selection.value.question}
+                        onChange={(e) =>
+                          setSelection({
+                            ...selection,
+                            value: { ...selection.value, question: e.target.value },
+                          })
+                        }
+                      />
+                    </div>
+                  ),
+                }
+              : {})}
             {...(selection.kind === "transition"
               ? {
                   size: "step" as const,
@@ -2072,6 +2633,71 @@ export function ProcessLifecycle({
                               ]}
                             />
                           </WindowField>
+                          <WindowField
+                            label="Answer"
+                            optional
+                            hint="When a decision comes before this step: the answer that leads here, like Yes or No. Shown on the line."
+                          >
+                            <input
+                              aria-label="Answer"
+                              placeholder="Yes"
+                              value={selection.value.when ?? ""}
+                              onChange={(e) => {
+                                const next = { ...selection.value };
+                                if (e.target.value) next.when = e.target.value;
+                                else delete next.when;
+                                setSelection({ ...selection, value: next });
+                              }}
+                            />
+                          </WindowField>
+                          <div className="window-checks">
+                            {(
+                              [
+                                ["default", "The default path", "Taken when no other answer applies."],
+                                ["optional", "Optional extra", "May not happen at all; the arrow is dashed."],
+                              ] as const
+                            ).map(([key, label, hint]) => (
+                              <label key={key}>
+                                <input
+                                  type="checkbox"
+                                  checked={!!selection.value[key]}
+                                  onChange={(e) => {
+                                    const next = { ...selection.value };
+                                    if (e.target.checked) {
+                                      next[key] = true;
+                                      delete next[key === "default" ? "optional" : "default"];
+                                    } else delete next[key];
+                                    setSelection({ ...selection, value: next });
+                                  }}
+                                />
+                                <span>
+                                  {label}
+                                  <small>{hint}</small>
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                          <WindowField
+                            label="File this step follows"
+                            optional
+                            hint="A path inside the folder, such as a skill's stage file. The step shows that file and its summary instead of typed instructions."
+                          >
+                            <input
+                              aria-label="File this step follows"
+                              placeholder="skills/my-skill/stages/01-research/CONTEXT.md"
+                              value={selection.value.file ?? ""}
+                              onChange={(e) => {
+                                const file = e.target.value.trim();
+                                const next = { ...selection.value };
+                                if (file) next.file = file;
+                                else {
+                                  delete next.file;
+                                  delete next.summary;
+                                }
+                                setSelection({ ...selection, value: next });
+                              }}
+                            />
+                          </WindowField>
                           {process.steps.length > 0 && (
                             <WindowField
                               label="Instructions file"
@@ -2141,15 +2767,23 @@ export function ProcessLifecycle({
                         </div>
                       </details>
                     </div>
-                    <InstructionsEditor
-                      value={selection.value.instructions}
-                      onChange={(instructions) =>
-                        setSelection({
-                          ...selection,
-                          value: { ...selection.value, instructions },
-                        })
-                      }
-                    />
+                    {selection.value.file ? (
+                      <StepFilePanel
+                        processId={process.id}
+                        containerId={c.id}
+                        transition={selection.value}
+                      />
+                    ) : (
+                      <InstructionsEditor
+                        value={selection.value.instructions}
+                        onChange={(instructions) =>
+                          setSelection({
+                            ...selection,
+                            value: { ...selection.value, instructions },
+                          })
+                        }
+                      />
+                    )}
                   </div>
                 )}
                 {selection.kind === "reference" && (
@@ -2188,6 +2822,126 @@ export function ProcessLifecycle({
                       </div>
                     )}
                   </>
+                )}
+                {selection.kind === "decision" && (
+                  <div className="step-layout">
+                    <div className="step-main">
+                      <section className="step-section">
+                        <div className="step-section-heading">
+                          <h3>Who answers it</h3>
+                          <p>The agent can work the answer out, or stop and let a person choose.</p>
+                        </div>
+                        <Segmented
+                          label="Who answers it"
+                          value={selection.value.decided_by ?? "agent"}
+                          options={[
+                            ["agent", "The agent works it out"],
+                            ["person", "A person chooses"],
+                          ]}
+                          onChange={(decided_by) =>
+                            setSelection({
+                              ...selection,
+                              value: { ...selection.value, decided_by, who: null },
+                            })
+                          }
+                        />
+                        <div className="window-field-row">
+                          <WindowField
+                            label={selection.value.decided_by === "person" ? "Person" : "Agent"}
+                            optional
+                          >
+                            <ChoiceSelect
+                              label={selection.value.decided_by === "person" ? "Person" : "Agent"}
+                              value={selection.value.who ?? ""}
+                              onChange={(who) =>
+                                setSelection({
+                                  ...selection,
+                                  value: { ...selection.value, who: who || null },
+                                })
+                              }
+                              options={[
+                                { value: "", label: "Not named" },
+                                ...(selection.value.decided_by === "person"
+                                  ? brain.people.map((p) => ({ value: p.id, label: p.title }))
+                                  : brain.agents.map((a) => ({ value: a.id, label: a.title }))),
+                              ]}
+                            />
+                          </WindowField>
+                          <WindowField label="Worked out from" optional>
+                            <input
+                              aria-label="Worked out from"
+                              placeholder="the fact sheet"
+                              list="decision-from-options"
+                              value={selection.value.from ?? ""}
+                              onChange={(e) =>
+                                setSelection({
+                                  ...selection,
+                                  value: { ...selection.value, from: e.target.value },
+                                })
+                              }
+                            />
+                            <datalist id="decision-from-options">
+                              {Object.values(brain.stepFiles?.[process.id] ?? {})
+                                .flatMap((f) => f.outputs.map((o) => o.name))
+                                .filter((name, i, all) => all.indexOf(name) === i)
+                                .map((name) => (
+                                  <option key={name} value={name} />
+                                ))}
+                            </datalist>
+                          </WindowField>
+                        </div>
+                      </section>
+                      <DecisionAnswers
+                        labels={selection.value.answers ?? []}
+                        steps={selection.answers}
+                        onChange={(answers, steps) =>
+                          setSelection({
+                            ...selection,
+                            value: { ...selection.value, answers },
+                            answers: steps,
+                          })
+                        }
+                      />
+                      <WindowField
+                        label="Instructions file"
+                        optional
+                        hint="Where the question comes from: a file in the folder, or one section with #Heading."
+                      >
+                        <input
+                          aria-label="Instructions file"
+                          placeholder="skills/my-skill/SKILL.md#Local service businesses"
+                          value={selection.value.file ?? ""}
+                          onChange={(e) =>
+                            setSelection({
+                              ...selection,
+                              value: { ...selection.value, file: e.target.value.trim() || null },
+                            })
+                          }
+                        />
+                      </WindowField>
+                    </div>
+                    {selection.value.file ? (
+                      <StepFilePanel
+                        processId={process.id}
+                        containerId={c.id}
+                        transition={{
+                          id: `decision:${selection.value.id}`,
+                          title: selection.value.question,
+                          file: selection.value.file,
+                          summary: selection.value.summary,
+                        }}
+                      />
+                    ) : (
+                      <aside className="step-instructions decision-no-file">
+                        <h3>Instructions</h3>
+                        <p>
+                          No file says where this question comes from yet. Add
+                          its file on the left to show its summary, the file and
+                          its inputs and outputs here.
+                        </p>
+                      </aside>
+                    )}
+                  </div>
                 )}
                 {selection.kind === "handoff" && (
                   <>

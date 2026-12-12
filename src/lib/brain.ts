@@ -1,6 +1,6 @@
 import type { AgentProfile } from "../features/agents/agent-types";
 import type { WorkItem } from "./work-types";
-import type { Lifecycle } from "../features/processes/lifecycle-types";
+import type { Lifecycle, StepFile } from "../features/processes/lifecycle-types";
 import demo from "../generated/brain.json" with { type: "json" };
 import type { ObjectSources } from "../features/intelligence/sources-model";
 import type { Overview } from "../features/overview/overview-types";
@@ -80,7 +80,10 @@ export type Brain = Omit<
   | "agent"
   | "agents"
   | "intelligence"
+  | "stepFiles"
 > & {
+  /** Each step file, by process ID and container/step ID. */
+  stepFiles?: Record<string, Record<string, StepFile>>;
   intelligence?: { sources: ObjectSources[] };
   agent: AgentState;
   agents: AgentProfile[];

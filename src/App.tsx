@@ -182,7 +182,7 @@ export function App() {
   const processRoute = path.match(
     /^\/processes\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/,
   );
-  // A single workflow page shows "Work Maps / <name>" in the breadcrumb.
+  // A single workflow page shows "Workmaps / <name>" in the breadcrumb.
   const workflowTitle =
     processRoute && processRoute[1] === "new"
       ? "New workflow"
@@ -248,7 +248,7 @@ export function App() {
       : path.startsWith("/business-map")
         ? blocksLabel
         : path.startsWith("/processes")
-          ? "Work Maps"
+          ? "Workmaps"
           : "Workspace";
   const breadcrumb = isSources
     ? "Sources"
@@ -293,7 +293,7 @@ export function App() {
                   >
                     <ArrowLeft aria-hidden="true" />
                   </a>
-                  <a href="#/processes">Work Maps</a>
+                  <a href="#/processes">Workmaps</a>
                   <span aria-hidden="true">/</span>
                   {workflowTrail.map((id, i) => (
                     <span key={id} className="station-crumb">
@@ -318,7 +318,7 @@ export function App() {
                   )}
                 </>
               ) : path === "/processes" ? (
-                <span>Work Maps</span>
+                <span>Workmaps</span>
               ) : (
                 <>
                   <span>{section}</span>

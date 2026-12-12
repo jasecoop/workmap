@@ -38,7 +38,27 @@ async function check(folder) {
   const { readBrain } = await load("compile-brain");
   const brain = readBrain(root);
   const count = (kind) => brain.index.filter((d) => d.kind === kind).length;
-  return `pass: ${brain.index.length} records (${count("process")} processes, ${brain.tools.length} resources, ${brain.people.length} people) in ${brain.agent.name}`;
+  const lines = [
+    `pass: ${brain.index.length} records (${count("process")} processes, ${brain.tools.length} resources, ${brain.people.length} people) in ${brain.agent.name}`,
+  ];
+  // Steps that follow a file: a summary made from an older version of the
+  // file is out of date. Not a failure; the file is still the instructions.
+  const files = Object.entries(brain.stepFiles ?? {}).flatMap(([process, steps]) =>
+    Object.entries(steps).map(([key, info]) => ({ process, key, ...info })),
+  );
+  if (files.length) {
+    const stale = files.filter((f) => f.summary === "stale");
+    const none = files.filter((f) => f.summary === "none");
+    lines.push(
+      `${files.length} steps follow a file; ${stale.length} summaries out of date, ${none.length} without a summary`,
+    );
+    // The fingerprint to copy into a refreshed summary's `of`.
+    for (const f of [...stale, ...none])
+      lines.push(
+        `  ${f.summary === "stale" ? "out of date" : "no summary"}: ${f.process} ${f.key} (${f.file}) of: ${f.hash}`,
+      );
+  }
+  return lines.join("\n");
 }
 
 function openBrowser(url) {
