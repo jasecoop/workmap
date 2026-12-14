@@ -6,10 +6,12 @@ import { ProcessLifecycle } from "./ProcessLifecycle";
 import { ViewSwitch } from "./ViewSwitch";
 import { AutomationScore } from "./StepStatus";
 import { processSteps } from "./automation.mjs";
-import { companyName, companyId, scopedKey } from "../../lib/brain.ts";
-import { useRef, useState } from "react";
+import { companyId, scopedKey } from "../../lib/brain.ts";
+import { useEffect, useRef, useState } from "react";
 import { mapParams } from "./process-navigation";
-import { ArrowRight, UserRound, Workflow, Zap } from "lucide-react";
+import { ArrowRight, UserRound, Zap } from "lucide-react";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { ShareActions } from "../workspace/ShareActions";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -19,7 +21,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { EditorButton } from "../editor/DefinitionEditor";
-import { ChooseEntity } from "./ProcessDetails";
+import { ChooseEntity, ProcessDetails } from "./ProcessDetails";
 import { DefinitionText, Source } from "../catalogue/DefinitionContent";
 import brain from "../../lib/brain.ts";
 import {
@@ -37,6 +39,7 @@ import { AutomationDetail } from "./AutomationDetail";
 import "../catalogue/catalogue.css";
 import "./processes.css";
 import "./process-details.css";
+import "./map-chrome.css";
 const outcome = (value: string) => value.replaceAll("-", " ");
 export function ProcessWorkspace({
   id,
@@ -70,6 +73,20 @@ export function ProcessWorkspace({
     title: string;
     notes: string;
   } | null>(null);
+  const details = view === "edit";
+  // The sheet stays a moment after Details closes, to slide down.
+  const [wasDetails, setWasDetails] = useState(details);
+  const [closing, setClosing] = useState(false);
+  if (details !== wasDetails) {
+    setWasDetails(details);
+    setClosing(!details);
+  }
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => setClosing(false), 320);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  const sheet = details ? "open" : closing ? "closing" : null;
   if (!process)
     return (
       <section className="process-page">
@@ -79,58 +96,69 @@ export function ProcessWorkspace({
     );
   if (view === "automation")
     return <AutomationDetail process={process} stepId={automationId} />;
-  const mainMap = create || process.process_role === "company-root";
   const step = process.steps.find((s) => s.id === selected);
   function openStep(stepId: string) {
     if (process!.steps.find((s) => s.id === stepId)?.automation)
       window.location.assign(automationRoute(id, stepId));
     else setSelected(stepId);
   }
-  // Inside a sub-process of the main map, show the sub-process like any
-  // other workflow: its own title, description and info strip.
-  const atMain = mainMap && !inner;
+  function backToMap() {
+    const query = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+    query.delete("step");
+    const next = query.toString();
+    window.location.hash = `/processes/${process!.id}${next ? `?${next}` : ""}`;
+  }
   return (
-    <section className="process-page process-workspace">
-      <div className="process-heading">
-        <div className="process-heading-text">
-          <div className="process-title">
-            {atMain && <Workflow size={24} />}
-            {/* The main map is named after the business itself. */}
-            <h1>
-              {atMain ? (
-                companyName
-              ) : inner ? (
-                inner.title
-              ) : (
-                <ReferenceText text={process.title} links={false} />
-              )}
-            </h1>
-            {!atMain && (
-              <span className="process-kind-tag">
-                <Workflow aria-hidden="true" />
-                {inner ? "Sub-process" : "Process"}
-              </span>
-            )}
-          </div>
-          {!inner && process.summary && (
-            <p className="process-map-summary">
-              <ReferenceText text={process.summary} links={false} />
-            </p>
-          )}
-          {inner?.notes && <p className="process-map-summary">{inner.notes}</p>}
-        </div>
-      </div>
-      {/* Every map gets the info strip, the main map too. A subprocess gets
-          the same header as its process: its own area and
-          owner when it names them, else the process's; the automation score
-          counts its steps. */}
-      {!create && <ProcessInfoStrip process={process} inside={inner?.id} />}
+    <section
+      className="process-page process-workspace"
+      data-details={details ? "true" : undefined}
+    >
+      {/* The map fills the page. Its path, the Map/Details switch, Display
+          and Share float on it; area, owner and automation sit in the
+          bottom-right corner. */}
       <ProcessLifecycle
         process={process}
         onOpenStep={openStep}
         onFocusChange={setInner}
         create={create}
+        peek={details ? 150 : 0}
+        chrome={{
+          leading: <SidebarTrigger className="process-map-panel-toggle" />,
+          center: create ? undefined : (
+            <ViewSwitch
+              processId={process.id}
+              view={details ? "details" : "map"}
+            />
+          ),
+          actions: <ShareActions />,
+          corner: create ? undefined : (
+            <ProcessInfoStrip process={process} inside={inner?.id} />
+          ),
+        }}
       />
+      {/* Details slide up over the map, leaving its top in view. A click on
+          that strip of map slides them back down. */}
+      {sheet && (
+        <>
+          {details && (
+            <button
+              type="button"
+              className="process-details-backdrop"
+              aria-label="Back to map"
+              onClick={backToMap}
+            />
+          )}
+          <div
+            className="process-details-sheet"
+            data-state={sheet}
+            role="dialog"
+            aria-label="Details"
+          >
+            <span className="process-details-grip" aria-hidden="true" />
+            <ProcessDetails id={process.id} embedded />
+          </div>
+        </>
+      )}
       <Sheet
         open={!!step}
         onOpenChange={(open) => {
@@ -254,49 +282,54 @@ function ProcessInfoStrip({
       setSaving(false);
     }
   }
+  // Two small panels in the map's bottom-right corner: who's responsible,
+  // then how automated it is.
   return (
-    <div className="process-info-strip" aria-busy={saving}>
-      <ViewSwitch processId={process.id} view="map" />
-      <div className="process-info-field">
-        <span>Area</span>
-        <ChooseEntity
-          kind="department"
-          value={container?.group ?? process.group ?? null}
-          placeholder="Choose area"
-          onChange={(group) => void set("group", group)}
+    <>
+      <div className="process-map-facts" aria-busy={saving}>
+        <div className="process-info-field">
+          <span>Area</span>
+          <ChooseEntity
+            kind="department"
+            value={container?.group ?? process.group ?? null}
+            placeholder="Choose area"
+            onChange={(group) => void set("group", group)}
+          />
+        </div>
+        <div className="process-info-field">
+          <span>Owner</span>
+          <ChooseEntity
+            kind="person"
+            value={container?.owner ?? process.owner ?? null}
+            placeholder="Choose owner"
+            onChange={(owner) => void set("owner", owner)}
+          />
+        </div>
+        {waiting > 0 && (
+          <a
+            className="process-question-pill"
+            href={`#/processes/${process.id}/edit`}
+          >
+            {waiting === 1 ? "1 open question" : `${waiting} open questions`}
+          </a>
+        )}
+        {process.steps.some((step) => step.approval_required) && (
+          <CloudSlot name="approvals" props={{ processId: process.id }} />
+        )}
+        {error && (
+          <span className="process-info-error" role="alert">
+            {error}
+          </span>
+        )}
+      </div>
+      <div className="process-map-automation">
+        <AutomationScore
+          steps={
+            container ? container.transitions : processSteps(process.lifecycle)
+          }
         />
       </div>
-      <div className="process-info-field">
-        <span>Owner</span>
-        <ChooseEntity
-          kind="person"
-          value={container?.owner ?? process.owner ?? null}
-          placeholder="Choose owner"
-          onChange={(owner) => void set("owner", owner)}
-        />
-      </div>
-      <AutomationScore
-        steps={
-          container ? container.transitions : processSteps(process.lifecycle)
-        }
-      />
-      {waiting > 0 && (
-        <a
-          className="process-question-pill"
-          href={`#/processes/${process.id}/edit`}
-        >
-          {waiting === 1 ? "1 open question" : `${waiting} open questions`}
-        </a>
-      )}
-      {process.steps.some((step) => step.approval_required) && (
-        <CloudSlot name="approvals" props={{ processId: process.id }} />
-      )}
-      {error && (
-        <span className="process-info-error" role="alert">
-          {error}
-        </span>
-      )}
-    </div>
+    </>
   );
 }
 function StepRequirements({ step, process }: { step: Step; process: Process }) {

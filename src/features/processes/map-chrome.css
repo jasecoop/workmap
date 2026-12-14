@@ -1,0 +1,375 @@
+/* A map page runs edge to edge (Paper: "Workmap · maximise map space", ⑤ and
+   ⑦). Everything around the map floats on it in small white panels: the
+   panel toggle and path top left, Map/Details top centre, Display and Share
+   top right, area, owner and automation bottom right. */
+.station-workspace[data-full-map="true"] {
+  padding: 0;
+}
+.station-workspace[data-full-map="true"] .process-workspace {
+  position: relative;
+  height: 100dvh;
+  min-height: 560px;
+  padding: 0;
+  background: #f2f2f2;
+}
+.station-workspace[data-full-map="true"] .process-map-workspace {
+  gap: 0;
+}
+.station-workspace[data-full-map="true"] .process-map-stage {
+  border-radius: 0;
+}
+.station-workspace[data-full-map="true"] .process-map-alert {
+  position: absolute;
+  z-index: 30;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* One look for every floating panel. */
+.process-map-topleft .process-map-caption,
+.process-map-panel-toggle,
+.process-map-center,
+.process-map-tools,
+.share-actions,
+.process-map-facts,
+.process-map-automation {
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 0 0 1px rgb(0 0 0 / 4%);
+}
+
+.process-map-topleft {
+  position: absolute;
+  z-index: 10;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Leaves room for the view switch in the middle. */
+  max-width: calc(50% - 110px);
+}
+.process-map-panel-toggle.process-map-panel-toggle {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: #404040;
+}
+.process-map-topleft .process-map-caption {
+  position: static;
+  max-width: none;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: #737373;
+}
+.process-map-topleft .process-map-caption [aria-current] {
+  color: #0a0a0a;
+  font-weight: 600;
+}
+
+.process-map-center {
+  position: absolute;
+  z-index: 10;
+  top: 16px;
+  left: 50%;
+  padding: 4px;
+  transform: translateX(-50%);
+}
+.process-map-center .process-view-switch {
+  height: 28px;
+  padding: 2px;
+  border-radius: 8px;
+}
+.process-map-center .process-view-switch a {
+  height: 24px;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.process-map-center .process-view-switch svg {
+  width: 13px;
+  height: 13px;
+}
+
+.process-map-toolbar {
+  top: 16px;
+  right: 16px;
+  gap: 8px;
+  padding: 0;
+  background: none;
+}
+.process-map-tools {
+  padding: 4px;
+}
+.process-map-tools button {
+  height: 28px;
+  font-size: 13px;
+}
+
+.share-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+}
+.share-actions-place,
+.share-actions-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.share-actions-place {
+  background: #f5f5f5;
+  color: #404040;
+}
+.share-actions-place[data-place="cloud"] {
+  background: #eff4ff;
+  color: #1d4ed8;
+}
+.share-actions-button {
+  padding: 0 12px;
+  background: #171717;
+  color: #fafafa;
+  text-decoration: none;
+}
+.share-actions-button:hover {
+  background: #2b2b2b;
+}
+.share-actions svg {
+  width: 14px;
+  height: 14px;
+}
+
+.process-map-corner {
+  position: absolute;
+  z-index: 10;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.process-map-facts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 4px 8px;
+}
+.process-map-facts[aria-busy="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.process-map-facts .process-info-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px 0 0;
+}
+.process-map-facts .process-info-field > span {
+  font-size: 12px;
+}
+.process-map-facts .entity-link {
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.process-map-facts .entity-link:hover {
+  background: #f5f5f5;
+}
+.process-map-facts .entity-link-initials {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+}
+.process-map-facts .pd-entity {
+  gap: 2px;
+}
+.process-map-facts .pd-entity-change {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  color: #a3a3a3;
+}
+.process-map-facts .pd-entity-change:hover {
+  background: #f5f5f5;
+  color: #404040;
+}
+.process-map-facts .pd-pick {
+  height: 28px;
+  border-style: dashed;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.process-map-facts .process-question-pill {
+  height: 26px;
+  font-size: 12px;
+}
+.process-map-automation {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
+}
+.process-map-automation:empty {
+  display: none;
+}
+.process-map-automation .automation-score {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.process-map-automation .automation-score-value {
+  height: auto;
+  padding: 0;
+  font-size: 12px;
+}
+.process-map-automation .automation-score-value strong {
+  font-size: 14px;
+}
+.process-map-automation .automation-score-bar {
+  display: none;
+}
+
+/* Details: a sheet that slides up over the map and leaves its top 150px in
+   view, so the details sit on the map rather than replacing it. */
+.process-details-sheet {
+  position: absolute;
+  z-index: 20;
+  inset: 150px 0 0;
+  overflow: auto;
+  border-radius: 20px 20px 0 0;
+  background: #fff;
+  box-shadow:
+    0 -10px 40px rgb(0 0 0 / 12%),
+    0 -1px 0 rgb(0 0 0 / 6%);
+  animation: process-details-up 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes process-details-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-details-sheet {
+    animation: none;
+  }
+}
+.process-details-grip {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 999px;
+  background: #d4d4d4;
+}
+.process-details-sheet .pd-page {
+  height: auto;
+  overflow: visible;
+  padding: 12px 40px 48px;
+}
+.process-details-sheet .pd-header {
+  position: relative;
+  padding-right: 150px;
+}
+.pd-back-to-map {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pd-back-to-map:hover {
+  background: #f5f5f5;
+}
+.pd-back-to-map svg {
+  width: 14px;
+  height: 14px;
+}
+/* The Details sheet covers the bottom of the map, so its corner panels and
+   the add rail step aside. */
+.process-workspace[data-details="true"] .process-map-corner,
+.process-workspace[data-details="true"] .process-element-rail,
+.process-workspace[data-details="true"] .react-flow__controls {
+  visibility: hidden;
+}
+
+@media (max-width: 767px) {
+  .process-map-topleft {
+    max-width: calc(100% - 32px);
+  }
+  .process-map-center {
+    top: 60px;
+  }
+  .process-map-toolbar {
+    top: auto;
+    bottom: 64px;
+  }
+  .process-map-corner {
+    left: 16px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .process-details-sheet .pd-page {
+    padding: 12px 16px 40px;
+  }
+  .process-details-sheet .pd-header {
+    padding-right: 0;
+    padding-top: 44px;
+  }
+}
+/* Display only changes the map, so it rests while Details is open. */
+.process-workspace[data-details="true"] .process-map-tools {
+  opacity: 0.45;
+  pointer-events: none;
+}
+/* Sliding back down when Details closes. */
+.process-details-sheet[data-state="closing"] {
+  transform: translateY(100%);
+  transition: transform 300ms cubic-bezier(0.4, 0, 1, 1);
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-details-sheet[data-state="closing"] {
+    transition: none;
+  }
+}
+/* The strip of map above the sheet: a click there slides Details down. It
+   sits under the floating controls, which stay usable. */
+.process-details-backdrop {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 150px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}

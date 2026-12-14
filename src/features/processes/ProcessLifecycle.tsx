@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import {
   ReactFlow,
@@ -16,6 +17,7 @@ import {
   Handle,
   Position,
   MarkerType,
+  getNodesBounds,
   type NodeProps,
   type Node,
   type Edge,
@@ -35,7 +37,6 @@ import {
   Workflow,
   Settings2,
   Trash2,
-  Undo2,
   UserCheck,
   Box,
   FileText,
@@ -96,7 +97,6 @@ import "./lifecycle.css";
 import { StartEditor } from "./StartEditor";
 import { ChoiceSelect } from "@/components/choice-select";
 import {
-  ReadyBar,
   StepStatusLine,
   stepStatus,
   type StepStatus,
@@ -121,7 +121,6 @@ import {
   addReview,
   isFinished,
   isReview,
-  readiness,
   removeReview,
   reviewOf,
   whoOf,
@@ -855,6 +854,8 @@ export function ProcessLifecycle({
   onOpenStep,
   onFocusChange,
   create = false,
+  chrome,
+  peek = 0,
 }: {
   process: Process;
   onOpenStep: (id: string) => void;
@@ -863,6 +864,18 @@ export function ProcessLifecycle({
     inner: { id: string; title: string; notes: string } | null,
   ) => void;
   create?: boolean;
+  /** What floats on the map besides its own controls: beside the path
+   * (leading), top centre, top right after Display (actions), and the
+   * bottom-right corner. */
+  chrome?: {
+    leading?: ReactNode;
+    center?: ReactNode;
+    actions?: ReactNode;
+    corner?: ReactNode;
+  };
+  /** Only the top this many pixels of the map are in view (Details is open
+   * over the rest): centre the map in that strip, and put it back after. */
+  peek?: number;
 }) {
   const key = scopedKey(`workmap.lifecycle-draft.${process.id}`);
   const [canonical] = useState(() => storedModel(process));
@@ -890,9 +903,6 @@ export function ProcessLifecycle({
       ? inside
       : "";
   });
-  // The map's automation filter: all steps, what's left, or what's automated.
-  // "Show N to finish": fades the finished steps so the gaps stand out.
-  const [finishOnly, setFinishOnly] = useState(false);
   // What step cards show: each person's own choice.
   const [display, setDisplay] = useCardDisplay();
   const [chooser, setChooser] = useState(false);
@@ -907,7 +917,6 @@ export function ProcessLifecycle({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
   const [baseline, setBaseline] = useState(canonical);
   const [history, setHistory] = useState<Lifecycle[]>([]);
   const [measurements, setMeasurements] = useState<
@@ -917,6 +926,44 @@ export function ProcessLifecycle({
   const motion = useCardMotion();
   const [cameras, setCameras] = useState<Record<string, Viewport>>({});
   const stage = useRef<HTMLDivElement>(null);
+  // The view before Details slid up, to return to when it slides down.
+  const beforePeek = useRef<Viewport | null>(null);
+  const peekRef = useRef(peek);
+  peekRef.current = peek;
+  function centreInPeek(duration: number) {
+    const instance = flow.current;
+    const box = stage.current;
+    const shown = instance?.getNodes() ?? [];
+    if (!instance || !box || !shown.length) return;
+    beforePeek.current ??= instance.getViewport();
+    const bounds = getNodesBounds(shown);
+    // The strip under the floating controls (52px) and above the sheet.
+    const top = 52;
+    const middle = (top + peekRef.current) / 2;
+    const zoom = Math.min(
+      beforePeek.current.zoom,
+      (box.clientWidth - 96) / Math.max(bounds.width, 1),
+    );
+    void instance.setViewport(
+      {
+        x: box.clientWidth / 2 - (bounds.x + bounds.width / 2) * zoom,
+        y: middle - (bounds.y + bounds.height / 2) * zoom,
+        zoom,
+      },
+      { duration },
+    );
+  }
+  useEffect(() => {
+    if (peek) centreInPeek(360);
+    else if (flow.current) {
+      if (beforePeek.current)
+        void flow.current.setViewport(beforePeek.current, { duration: 360 });
+      // Opened straight onto Details: there was no earlier view to return to.
+      else void flow.current.fitView({ ...fitOptions, duration: 360 });
+      beforePeek.current = null;
+    }
+    // Only when Details opens or closes.
+  }, [peek]);
   const dragStart = useRef<Lifecycle | null>(null);
   const model = draft.model;
   const trail = processTrail();
@@ -959,11 +1006,26 @@ export function ProcessLifecycle({
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
   }, [dirty]);
+  // Cmd/Ctrl+Z steps back through this session's map changes.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey) return;
+      if (event.key.toLowerCase() !== "z" || !history.length || saving) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      event.preventDefault();
+      const previous = history.at(-1)!;
+      setHistory((h) => h.slice(0, -1));
+      update(previous, false);
+      setSelection(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   function update(next: Lifecycle, remember = true) {
     if (remember) setHistory((h) => [...h.slice(-29), model]);
     setDraft((d) => ({ ...d, model: clean(next) }));
     setError("");
-    setSavedNotice(false);
   }
   function patch(value: Partial<ProcessContainer>) {
     update({
@@ -1015,7 +1077,6 @@ export function ProcessLifecycle({
       }),
     }));
     setError("");
-    setSavedNotice(false);
   }
   function enter(id: string, returning = false) {
     const nextCameras = { ...cameras };
@@ -1270,7 +1331,6 @@ export function ProcessLifecycle({
                 : "Manual action",
           status: isCountedStep(t) ? stepStatus(t) : undefined,
           stepFile: cardFile(process.id, c.id, t),
-          faded: finishOnly && isFinished(t),
           open: () =>
             setSelection({
               kind: "transition",
@@ -2284,7 +2344,6 @@ export function ProcessLifecycle({
         /* The canonical save succeeded independently of draft storage. */
       }
       setBaseline(model);
-      setSavedNotice(true);
       window.setTimeout(() => window.location.reload(), 50);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -2340,6 +2399,12 @@ export function ProcessLifecycle({
             edgeTypes={veroniEdgeTypes}
             onInit={(instance) => {
               flow.current = instance;
+              // Opened straight onto Details: centre once the map has laid out.
+              if (peekRef.current)
+                window.setTimeout(() => {
+                  centreInPeek(0);
+                  beforePeek.current = null;
+                }, 60);
             }}
             onNodesChange={changeNodes}
             onNodeDragStart={(_, node) => {
@@ -2474,45 +2539,24 @@ export function ProcessLifecycle({
               </Button>
             </div>
           )}
-          {/* How many steps are finished, and the ones still to finish. */}
-          {display.checklist && readiness(c.transitions).total > 0 && (
-            <ReadyBar
-              steps={c.transitions}
-              reviews={c.transitions.some((t) => !!t.review)}
-              finishOnly={finishOnly}
-              onChange={setFinishOnly}
-            />
-          )}
-          {/* Map actions sit in the top-right corner, opposite the path. */}
-          <div className="process-map-toolbar">
+          {/* Top right: how cards look, then where the workspace lives and
+              Share. Undo is Cmd/Ctrl+Z; adding is the rail on the left. */}
+          <div className="process-map-toolbar nodrag nopan">
             <div className="process-map-tools">
               <DisplayMenu display={display} onChange={setDisplay} />
-              <Button
-                variant="ghost"
-                size="sm"
-                title="Undo last change"
-                aria-label="Undo last change"
-                disabled={!history.length || saving}
-                onClick={() => {
-                  const previous = history.at(-1)!;
-                  setHistory((h) => h.slice(0, -1));
-                  update(previous, false);
-                  setSelection(null);
-                }}
-              >
-                <Undo2 size={15} />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={saving}
-                onClick={() => setChooser(true)}
-              >
-                <Plus size={15} />
-                Add
-              </Button>
             </div>
+            {chrome?.actions}
           </div>
+          {chrome?.center && (
+            <div className="process-map-center nodrag nopan">
+              {chrome.center}
+            </div>
+          )}
+          {chrome?.corner && (
+            <div className="process-map-corner nodrag nopan">
+              {chrome.corner}
+            </div>
+          )}
           {/* Everything you can add, as icons down the left. Hover for what
               each one is. */}
           <div
@@ -2542,10 +2586,11 @@ export function ProcessLifecycle({
           {/* Always shown: where this map sits, from its top-level process
               (the main map is named after the business) down to the
               subprocess on screen. */}
-          {
+          <div className="process-map-topleft nodrag nopan">
+            {chrome?.leading}
             <nav
               aria-label="Process path"
-              className="process-map-path process-map-caption nodrag nopan"
+              className="process-map-path process-map-caption"
             >
               {trail.map((id, i) => {
                 const ancestor = brain.processes.find((p) => p.id === id);
@@ -2601,7 +2646,7 @@ export function ProcessLifecycle({
                 </span>
               ))}
             </nav>
-          }
+          </div>
           {(dirty || stale) && (
             <SaveBar
               placement="canvas"
@@ -2628,23 +2673,6 @@ export function ProcessLifecycle({
             />
           )}
         </div>
-        <footer className="process-map-footer">
-          <span>
-            Drag to arrange · Open a Workmap to see inside it
-          </span>
-          <span>
-            {(c.starts ?? []).length > 0 && `${c.starts!.length} starts · `}
-            {c.states.length} states · {c.transitions.length} actions ·{" "}
-            {children.length + (c.references?.length ?? 0)} processes
-          </span>
-          <span>
-            {savedNotice
-              ? "Saved"
-              : dirty
-                ? "Unsaved changes"
-                : "Definition only"}
-          </span>
-        </footer>
         {chooser && (
           <ChooserWindow
             processTitle={referenceText(c.title)}

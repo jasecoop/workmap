@@ -32,9 +32,8 @@ preserves its incoming Start connections. Starts appear in miniature previews.
 
 Start events are stored in optional `lifecycle.containers[].starts`, so existing
 files retain their prior behaviour and evidence. Legacy process `trigger` text is
-preserved; when root Starts exist, Process details derives “Starts when” from them
-and the details editor always directs trigger configuration to the map. Previous
-trigger text remains available as read-only start notes under Additional guidance.
+preserved in the file but no longer shown: Details reads how a Workmap starts from
+its map.
 Action trigger modes remain separate: they describe how an action runs.
 A feedback or information handoff never becomes an automatic invocation.
 
@@ -254,7 +253,7 @@ are not yet supported; each transition currently has one optional input/output p
 Actions and automations can be added before states, with null endpoints. Drawing
 between two states opens a new action; connecting an action handle opens its editor
 with the chosen endpoint. State removal disconnects its actions without deleting
-them. Removing a subprocess removes its descendants. **Undo** restores draft changes;
+them. Removing a subprocess removes its descendants. **Cmd/Ctrl+Z** undoes draft changes;
 **Discard draft** returns to the source. **Save process** validates and saves all
 containers together. Node positions persist across reloads and company-scoped drafts
 recover unsaved work. Palette clicks and endpoint selectors provide alternatives to
@@ -281,7 +280,7 @@ Each step (a lifecycle transition) is **manual**, **With AI** (`assisted`) or **
 
 - **Cards**: every step is an Action card, coloured by who does it: blue for a human (`by`: a person or an area), green for AI (`agent`, or `ai`: a skill or an AI app). Reviews are yellow and states grey. Its rows are a small label and plain text: IN (`inputs`), OUT (the object and the state it moves to), TOOLS, BY (who, then Human or AI) and OWNER (`owner`).
 - **Reviews** (Paper: "Workmap · map nodes", ⑧–⑩): "Needs review" in the step window puts a review step on the arrow after the action (`after`), and moves what's to its right along to make room. Approved carries on to where the action went; Changes needed is a dashed line back to the action. A review says where it's asked (`review.via`, `review.where`), what to check (`review.checks`) and how the reviewer answers (`review.approved`, `review.changes`). Turning it off, or removing the review, puts the action's arrow back.
-- **To finish**: a step that isn't finished is paler with a dashed edge and lists what's left, the next thing in bold. An action needs who does it and how (an instructions file, `instructions` or `step`); a review needs who reviews, where it's asked, what to check and how they answer. The bar at the bottom of the map counts ready steps; "Show N to finish" fades the rest. The logic is in [step-model.mjs](../src/features/processes/step-model.mjs).
+- **To finish**: a step that isn't finished is paler with a dashed edge and lists what's left, the next thing in bold. An action needs who does it and how (an instructions file, `instructions` or `step`); a review needs who reviews, where it's asked, what to check and how they answer. The logic is in [step-model.mjs](../src/features/processes/step-model.mjs).
 - **Display**, top right of the map, picks which rows cards show: Simple (just BY), Everything, or any mix. Each person's choice is kept in their browser.
 - **The step window** asks "Who does it?": Human (a person or an area) or AI (an agent, a skill or an AI app). Choosing AI makes the step automatic and automated.
 - **The score** in the row under a process's title weighs manual 0, AI-assisted half and automated in full over all its steps, including subprocesses. "Possible" uses each step's `automation_potential`. External changes aren't counted.
@@ -382,3 +381,25 @@ The address bar uses the canonical object URL. Copying it, opening it in another
 tab or reloading loads the standalone object page. **Open full page** explicitly
 leaves the overlay. Background state is transient and never added to the shareable
 URL or company definitions.
+
+## The map page
+
+- The map fills the page, edge to edge. There's no page title or top bar.
+- Top left: the panel toggle, then the map's path (the title is its last step).
+- Top centre: the Map / Details switch.
+- Top right: Display, then where the workspace lives (Local or Cloud) and Share.
+- Bottom right: area and owner in one panel, automation in its own.
+- Add elements from the rail on the left; hover an icon to see what it adds.
+- Details slide up over the map as a sheet, leaving the top 150px of the map in view, with the map centred in that strip.
+- "Back to map", the switch or a click on the map strip slides the sheet down and puts the map back where it was.
+
+## Details
+
+- What it's for: one line, shown large.
+- Inputs and outputs are read from the map, never typed in. Built by [process-io.mjs](../src/features/processes/process-io.mjs).
+  - Starts with: the map's object in its first state, from whoever the triggers name ("Who asks", an object change, an outside source, a schedule).
+  - Ends with: the object in its end states.
+  - Comes from: a Workmap whose trigger is another Workmap finishing, or a hand-off drawn into it on any map.
+  - Goes to: Workmaps started by this one finishing, or hand-offs drawn out of it.
+- The file's `sipoc` and `trigger` fields are kept but not shown. Change the map to change Inputs and outputs.
+- Guidance: Before you begin, Exceptions and Controls, each a list you add lines to.

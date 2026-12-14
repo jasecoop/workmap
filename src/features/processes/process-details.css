@@ -288,91 +288,17 @@ input.pd-editable-input {
   font-size: 13px;
 }
 
-/* SIPOC: wide cards on a grey band, scrolling sideways. */
-.pd-sipoc {
+/* SIPOC: wide cards on a grey band {
   padding: 24px;
   border-radius: var(--panel-radius);
   corner-shape: squircle;
   background: #f5f5f5;
 }
-.pd-sipoc .pd-section-heading {
-  padding: 0 8px;
-}
-.pd-sipoc-viewport {
-  position: relative;
-}
-.pd-sipoc-scroll {
-  display: flex;
-  gap: 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scroll-snap-type: x proximity;
-}
-/* A small arrow between stages, level with the stage titles. */
-.pd-sipoc-arrow {
+/* A small arrow between stages {
   display: flex;
   flex: 0 0 28px;
   justify-content: center;
   padding-top: 24px;
-}
-.pd-sipoc-arrow svg {
-  box-sizing: content-box;
-  width: 12px;
-  height: 12px;
-  padding: 4px;
-  border: 1px solid #e5e5e5;
-  border-radius: 999px;
-  background: #fff;
-  color: #525252;
-  stroke-width: 2.25;
-}
-.pd-sipoc-card {
-  display: flex;
-  flex: 0 0 340px;
-  width: 340px;
-  min-width: 0;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 24px;
-  background: #fff;
-  scroll-snap-align: start;
-}
-.pd-sipoc-process {
-  flex-basis: 364px;
-  width: 364px;
-  background: #171717;
-  color: #fafafa;
-}
-.pd-sipoc-fade {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  width: 140px;
-  padding-right: 12px;
-  background: linear-gradient(to right, rgb(245 245 245 / 0), #f5f5f5 75%);
-  pointer-events: none;
-}
-.pd-sipoc-fade button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid #e5e5e5;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 4px 12px rgb(10 10 10 / 0.08);
-  cursor: pointer;
-  pointer-events: auto;
-}
-.pd-sipoc-fade svg {
-  width: 16px;
-  height: 16px;
 }
 .pd-stage-heading {
   display: flex;
@@ -392,10 +318,6 @@ input.pd-editable-input {
   font-size: 13px;
   font-weight: 600;
 }
-.pd-sipoc-process .pd-stage-letter {
-  background: #fafafa;
-  color: #171717;
-}
 .pd-stage-heading h3 {
   font-size: 14px;
   font-weight: 600;
@@ -405,35 +327,6 @@ input.pd-editable-input {
   color: #737373;
   font-size: 12px;
   line-height: 16px;
-}
-.pd-sipoc-process .pd-stage-heading p,
-.pd-sipoc-process .pd-list-hint {
-  color: #a3a3a3;
-}
-.pd-sipoc-card ul {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.pd-sipoc-card li {
-  position: relative;
-  display: flex;
-  gap: 6px;
-}
-.pd-sipoc-item {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  line-height: 20px;
-}
-.pd-sipoc-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
 }
 .pd-source {
   display: inline-flex;
@@ -584,8 +477,7 @@ input.pd-editable-input {
   height: 12px;
 }
 .pd-list li:hover .pd-list-remove,
-.pd-list-remove:focus-visible,
-.pd-sipoc-card li:hover .pd-list-remove {
+.pd-list-remove:focus-visible {
   opacity: 1;
 }
 .pd-list-remove:hover {
@@ -774,5 +666,219 @@ input.pd-editable-input {
   .pd-title.pd-editable-input {
     font-size: 30px;
     line-height: 36px;
+  }
+}
+
+/* Details (Paper: "Workmap · maximise map space", ⑩). */
+.pd-overview.pd-purpose {
+  grid-template-columns: minmax(0, 760px);
+}
+.pd-purpose .pd-field {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.pd-purpose .pd-field-label {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Inputs and outputs: read from the map. */
+.pd-io {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px 16px;
+  border-radius: 24px;
+  background: #f5f5f5;
+}
+.pd-io h2 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.pd-io-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 4%);
+}
+.pd-io-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #171717;
+  color: #fafafa;
+}
+.pd-io-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.pd-io-label {
+  width: 84px;
+  color: #737373;
+  font-size: 13px;
+}
+.pd-io-main,
+.pd-io-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pd-io-main {
+  flex: 1;
+  min-width: 0;
+}
+.pd-io-main .entity-link,
+.pd-io-state {
+  height: 30px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pd-io-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+.pd-io-word {
+  color: #737373;
+  font-size: 13px;
+}
+.pd-process-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 6px;
+  border: 1px solid #e5ddf0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0a0a0a;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.pd-process-tag:hover {
+  background: #faf7fd;
+}
+.pd-process-tag-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #e9e1f3;
+  color: #6c4675;
+}
+.pd-process-tag > svg {
+  width: 12px;
+  height: 12px;
+  color: #a3a3a3;
+}
+.pd-io-empty {
+  color: #737373;
+  font-size: 14px;
+}
+.pd-io-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 4px 0;
+  color: #737373;
+  font-size: 12px;
+  line-height: 16px;
+}
+.pd-io-footer a {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: #404040;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.pd-io-footer a:hover {
+  color: #0a0a0a;
+}
+.pd-io-footer svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Guidance: three cards, each line its own row, an Add button under. */
+.pd-lower {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pd-guidance-columns {
+  gap: 16px;
+}
+.pd-guidance .pd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #ebebeb;
+  border-radius: 16px;
+}
+.pd-guidance .pd-list-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+}
+.pd-guidance .pd-list-heading h3 {
+  font-size: 14px;
+  line-height: 20px;
+}
+.pd-guidance .pd-list-heading p {
+  color: #737373;
+  font-size: 12px;
+  line-height: 16px;
+}
+.pd-guidance .pd-list ul {
+  gap: 6px;
+}
+.pd-guidance .pd-list ul:empty {
+  display: none;
+}
+.pd-guidance .pd-list li {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #f7f7f7;
+  color: #0a0a0a;
+}
+.pd-guidance .pd-list-add {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px dashed #d4d4d4;
+  border-radius: 10px;
+  color: #525252;
+}
+.pd-guidance .pd-list-add:hover {
+  border-color: #a3a3a3;
+  background: #fafafa;
+}
+.pd-aside:empty {
+  display: none;
+}
+@media (max-width: 767px) {
+  .pd-io-label {
+    width: auto;
   }
 }

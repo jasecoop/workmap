@@ -2,13 +2,13 @@
 // open questions. The same page reads and edits (each field in place, saved as
 // you go) and creates a workflow (written when the person creates it).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Plus, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import brain, { companyId } from "@/lib/brain";
 import { referenceText } from "@/lib/entity-references.mjs";
 import { EntityChoose, EntityLink, entityName } from "../references/EntityLink";
 import { SaveBar } from "../workspace/SaveBar";
 import { EditableText } from "./EditableText";
-import { Sipoc } from "./Sipoc";
+import { ProcessIO } from "./ProcessIO";
 import { ViewSwitch } from "./ViewSwitch";
 import { AutomationScore } from "./StepStatus";
 import { processSteps } from "./automation.mjs";
@@ -22,7 +22,6 @@ import {
   draftFrom,
   emptyDraft,
   openQuestions,
-  removeCard,
   slugId,
   type DetailsDraft,
 } from "./process-details-model";
@@ -31,7 +30,15 @@ import "./process-details.css";
 type Process = (typeof brain.processes)[number];
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function ProcessDetails({ id }: { id?: string }) {
+export function ProcessDetails({
+  id,
+  embedded = false,
+}: {
+  id?: string;
+  /** Shown in the sheet over the map: the map's switch is already on
+   * screen, so the sheet offers "Back to map" instead. */
+  embedded?: boolean;
+}) {
   const process = id ? brain.processes.find((p) => p.id === id) : undefined;
   const creating = !id;
   const initial = useMemo(
@@ -136,8 +143,11 @@ export function ProcessDetails({ id }: { id?: string }) {
     );
   const set = (patch: Partial<DetailsDraft>) =>
     setDraft((d) => ({ ...d, ...patch }));
-  const mapped = process?.definition_stage === "mapped";
-  const back = process ? `#/processes/${process.id}` : "#/processes";
+  // Back to the map where it was (the sub-process it showed).
+  const where = window.location.hash.split("?")[1];
+  const back = process
+    ? `#/processes/${process.id}${where ? `?${where}` : ""}`
+    : "#/processes";
   async function leave() {
     if (creating) {
       if (
@@ -179,6 +189,16 @@ export function ProcessDetails({ id }: { id?: string }) {
       aria-label={creating ? "New workflow" : "Edit workflow"}
     >
       <header className="pd-header">
+        {embedded && (
+          <button
+            type="button"
+            className="pd-back-to-map"
+            onClick={() => void leave()}
+          >
+            <ChevronDown aria-hidden="true" />
+            Back to map
+          </button>
+        )}
         <EditableText
           className="pd-title"
           value={draft.title}
@@ -212,7 +232,9 @@ export function ProcessDetails({ id }: { id?: string }) {
 
       {/* The same row as the map: View, then who's responsible. */}
       <div className="pd-view-row">
-        {!creating && <ViewSwitch processId={process!.id} view="details" />}
+        {!creating && !embedded && (
+          <ViewSwitch processId={process!.id} view="details" />
+        )}
         <Field label="Area">
           <ChooseEntity
             kind="department"
@@ -249,7 +271,7 @@ export function ProcessDetails({ id }: { id?: string }) {
         )}
       </div>
 
-      <div className="pd-overview">
+      <div className="pd-overview pd-purpose">
         <Field label="What it's for">
           <EditableText
             multiline
@@ -259,26 +281,10 @@ export function ProcessDetails({ id }: { id?: string }) {
             onChange={(purpose) => set({ purpose })}
           />
         </Field>
-        <Field label="Starts when">
-          <EditableText
-            multiline
-            value={draft.trigger}
-            placeholder="What kicks it off? A request, a date, another workflow finishing…"
-            label="Starts when"
-            onChange={(trigger) => set({ trigger })}
-          />
-        </Field>
       </div>
 
-      <Sipoc
-        sipoc={draft.sipoc}
-        process={process}
-        mapped={mapped}
-        onChange={(sipoc) => set({ sipoc })}
-        onRemove={(kind, cardId) =>
-          setDraft((d) => removeCard(d, kind, cardId))
-        }
-      />
+      {/* Read from the map, not typed in here. */}
+      {!creating && <ProcessIO process={process!} />}
 
       <div className="pd-lower">
         <section className="pd-guidance" aria-labelledby="pd-guidance-title">
@@ -292,19 +298,27 @@ export function ProcessDetails({ id }: { id?: string }) {
                   "prerequisites",
                   "Before you begin",
                   "What to check or have ready first",
+                  "Add a check",
                 ],
                 [
                   "exceptions",
                   "Exceptions",
                   "What can go wrong, and who to tell",
+                  "Add an exception",
                 ],
-                ["controls", "Controls", "What to keep as evidence"],
+                [
+                  "controls",
+                  "Controls",
+                  "What to keep as evidence, e.g. a photo of the finished work",
+                  "Add a control",
+                ],
               ] as const
-            ).map(([key, title, hint]) => (
+            ).map(([key, title, hint, addLabel]) => (
               <EditableList
                 key={key}
                 title={title}
                 hint={hint}
+                addLabel={addLabel}
                 items={draft[key]}
                 onChange={(items) => set({ [key]: items })}
               />
@@ -405,11 +419,13 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function EditableList({
   title,
   hint,
+  addLabel,
   items,
   onChange,
 }: {
   title: string;
   hint: string;
+  addLabel: string;
   items: string[];
   onChange: (items: string[]) => void;
 }) {
@@ -418,7 +434,7 @@ function EditableList({
     <div className="pd-list">
       <div className="pd-list-heading">
         <h3>{title}</h3>
-        {items.length > 0 && <span>{items.length}</span>}
+        <p>{hint}</p>
       </div>
       <ul>
         {items.map((item, i) => (
@@ -460,15 +476,12 @@ function EditableList({
           </li>
         )}
       </ul>
-      {!items.length && !adding && (
-        <p className="pd-list-hint">{hint}. Optional.</p>
-      )}
       <button
         type="button"
         className="pd-list-add"
         onClick={() => setAdding(true)}
       >
-        <Plus aria-hidden="true" /> Add a line
+        <Plus aria-hidden="true" /> {addLabel}
       </button>
     </div>
   );

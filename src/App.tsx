@@ -103,6 +103,15 @@ const validPaths = new Set([
   ...overviewItems.map((item) => item.path),
 ]);
 
+// One map page stays mounted while its Details open and close (the sheet
+// slides over it) and while it moves between sub-processes (it follows `in`
+// itself). Any other change to the link opens it afresh.
+function mapKey(location: string) {
+  const [path, query = ""] = location.split("?");
+  const params = new URLSearchParams(query);
+  params.delete("in");
+  return `${path.replace(/\/edit$/, "")}?${params}`;
+}
 function subscribeToNavigation(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   window.addEventListener("popstate", onChange);
@@ -198,6 +207,12 @@ export function App() {
           )
         : null;
   const editingWorkflow = processRoute?.[2] === "edit";
+  // A map page (and its Details, which slide up over the map) runs edge to
+  // edge: no top bar, the map carries its own path, view switch and Share.
+  const fullMap =
+    !!workflowTitle &&
+    processRoute![1] !== "new" &&
+    processRoute![2] !== "automation";
   // The processes opened on the way to this one (the map's ?via= trail),
   // for the breadcrumb and the back arrow.
   const workflowTrail = workflowTitle
@@ -277,9 +292,11 @@ export function App() {
           aria-label="Workspace"
           className="station-workspace"
           data-map={isMap}
+          data-full-map={fullMap ? "true" : undefined}
         >
           {/* On a process page the map's own breadcrumb shows the path, so
               the top bar keeps only its actions. */}
+          {!fullMap && (
           <header
             className="station-breadcrumb"
             data-process={viewKind ? "true" : undefined}
@@ -347,6 +364,7 @@ export function App() {
               <CloudSlot name="share" />
             </div>
           </header>
+          )}
           {isSources ? (
             <Suspense fallback={<Loader label="Loading sources" />}>
               <Sources />
@@ -381,11 +399,9 @@ export function App() {
             />
           ) : processRoute?.[1] === "new" ? (
             <ProcessDetails key="new" />
-          ) : editingWorkflow ? (
-            <ProcessDetails key={processRoute![1]} id={processRoute![1]} />
           ) : processRoute ? (
             <ProcessWorkspace
-              key={pageLocation}
+              key={mapKey(pageLocation)}
               id={processRoute[1]}
               view={processRoute[2]}
               automationId={processRoute[3]}

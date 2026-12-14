@@ -124,6 +124,8 @@ open_questions:                   # decisions waiting for a person
     answered_at: null
 ```
 
+Workmap reads a process's inputs and outputs from its map: the object it moves, its first and end states, its Starts ("Who asks") and the processes it hands to. Put them there. `sipoc` is kept for older files but isn't shown.
+
 In `sipoc`, each supplier and customer can link to one record: `person`, `group` (a department) or `tool`, by ID. Inputs and outputs link to an `object`; where that object's records live comes from its file in `intelligence/sources/`.
 
 When you're unsure about a step, add an open question rather than guessing. Read answered questions before you change the workflow, and follow them.
