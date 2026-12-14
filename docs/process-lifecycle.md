@@ -91,7 +91,7 @@ existing canonical group IDs, definitions and references are retained.
 
 ## Company navigation and shared processes
 
-`#/processes` is the Workmaps page: a short introduction, then every work map A to Z with its department, owner and step count. A map with sub-processes can be opened in place to show them. There is no built-in main map: a definition with `process_role: company-root` is listed like any other map, so a business can make one if it wants. A folder with no maps sees an empty state and a built-in example map (`#/processes/workmap-example`), which lives only in the app and is never written to the folder.
+`#/processes` is the workspace home (Paper board ②g): the workspace's name, a Local tag, what it's for and where the folder is, then every Workmap A to Z as a card with a small picture of its map (how it starts, its first steps and states), its total step count and when its file last changed (`GET /api/workspace`). A dashed card creates a new Workmap. The right column says how to use the folder with AI (start it in the folder, or link another project with `WORKMAP.md`; `POST /api/workspace/link`) and shows Members & access: a local workspace has one member, you, and moving it to the cloud is the `moveToCloud` cloud slot (ADR 0002). There is no built-in main map: a definition with `process_role: company-root` is listed like any other map, so a business can make one if it wants. A folder with no maps sees an empty state and a built-in example map (`#/processes/workmap-example`), which lives only in the app and is never written to the folder.
 
 Inside a map, the sidebar panel shows the same tree: each map, then the sub-processes on its canvas (its nested lifecycle containers), in flow order. Steps stay on the map. Links can open a sub-process and a step directly: `#/processes/<id>?in=<container>&step=<transition or step>`. Moving into a sub-process on the canvas updates `in` so the tree follows.
 
@@ -367,7 +367,7 @@ context works in both directions for agents. Arbitrary pasted HTML is not render
 
 ## Object context while browsing processes
 
-The sidebar is a rail of sections (Workmaps, then Building blocks, Resources and Intelligence) with a panel for the open section: the Workmaps tree inside a map, or the section's pages (Departments, Objects, Properties, Links and Actions under Building blocks). The panel is hidden on the Workmaps page, which lists the maps itself; the breadcrumb's panel button shows or hides it. Mapping and the standalone
+The sidebar is a rail of sections (Workmaps, then Building blocks, Resources and Intelligence) with a panel for the open section: the Workmaps tree inside a map, or the section's pages (Departments, Objects, Properties, Links and Actions under Building blocks). The panel is hidden on the workspace home, which lists the maps itself; the breadcrumb's panel button shows or hides it. Mapping and the standalone
 Automations panel are hidden; their prior content remains available in the code.
 Process-specific automation definitions remain part of processes.
 

@@ -15,6 +15,7 @@ export default defineConfig({
       input: {
         server: resolve(import.meta.dirname, "scripts/server.mjs"),
         "compile-brain": resolve(import.meta.dirname, "scripts/compile-brain.mjs"),
+        "workspace-home": resolve(import.meta.dirname, "scripts/workspace-home.mjs"),
       },
       output: { entryFileNames: "[name].js", format: "es" },
     },

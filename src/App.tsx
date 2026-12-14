@@ -30,7 +30,7 @@ import { objects } from "@/features/objects/map-model";
 import { DefinitionEditor } from "@/features/editor/DefinitionEditor";
 
 import { ProcessWorkspace } from "@/features/processes/Processes";
-import { WorkMapsOverview } from "@/features/processes/WorkMapsOverview";
+import { WorkspaceHome } from "@/features/processes/WorkspaceHome";
 import { exampleMap, exampleMapId } from "@/features/processes/example-map";
 import { ProcessDetails } from "@/features/processes/ProcessDetails";
 import { Agents } from "@/features/processes/ProcessDirectories";
@@ -374,7 +374,7 @@ export function App() {
           ) : path === "/business-map/properties" ? (
             <PropertiesList />
           ) : path === "/processes" ? (
-            <WorkMapsOverview />
+            <WorkspaceHome />
           ) : path === "/processes/agents" ? (
             <Agents
               agentId={new URLSearchParams(pageLocation.split("?")[1]).get(

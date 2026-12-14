@@ -2,6 +2,7 @@
 // Workmap's command line.
 //   workmap [folder]          Open the map of a Business.md folder.
 //   workmap check [folder]    Check that a folder's files are valid.
+//   workmap link <project>    Point a project's AI at this folder's Workmaps.
 import { spawn } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
@@ -13,7 +14,12 @@ const usage = `Usage:
       The map refreshes when a file in the folder changes. If the port is
       busy, the next free one is used, unless --strict-port.
   workmap check [folder]
-      Check that a Business.md folder's files are valid.`;
+      Check that a Business.md folder's files are valid.
+  workmap link <project> [--folder <folder>]
+      Let the AI in another project find your Workmaps. Writes WORKMAP.md
+      into the project, points CLAUDE.md and AGENTS.md at it, and lets
+      Claude Code read the Workmap folder (default: this folder). Safe to
+      run again.`;
 
 function folderAt(folder = ".") {
   const root = resolve(folder);
@@ -106,9 +112,30 @@ async function open(args) {
   process.once("SIGTERM", stop);
 }
 
+async function link(args) {
+  let project;
+  let folder;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--folder") folder = args[++i];
+    else if (args[i].startsWith("-")) throw new Error(`Unknown option ${args[i]}.\n\n${usage}`);
+    else if (project === undefined) project = args[i];
+    else throw new Error(`Give one project folder.\n\n${usage}`);
+  }
+  if (!project) throw new Error(`Give the project folder to link.\n\n${usage}`);
+  const root = folderAt(folder);
+  const { linkProject, workspaceInfo } = await load("workspace-home");
+  const result = linkProject(project, root, workspaceInfo(root).name);
+  if (!result.changes.length) return `Already linked: ${result.project}`;
+  return [
+    `Linked ${result.project} to ${root}`,
+    ...result.changes.map((c) => `  ${c.change}: ${c.path}`),
+  ].join("\n");
+}
+
 const [command, ...args] = process.argv.slice(2);
 try {
   if (command === "check") console.log(await check(args[0]));
+  else if (command === "link") console.log(await link(args));
   else if (command === "help" || command === "--help" || command === "-h")
     console.log(usage);
   else await open(command === undefined ? [] : [command, ...args]);

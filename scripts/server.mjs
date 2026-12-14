@@ -9,6 +9,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { companyRoot, companyRoots, listCompanies } from "./companies.mjs";
 import { revealMiddleware } from "./step-files.mjs";
+import { workspaceHomeMiddleware } from "./workspace-home.mjs";
 import { readBrain } from "./compile-brain.mjs";
 import { brainMiddleware, isRecentSourceSave } from "./write-brain.mjs";
 import { mapperMiddleware } from "./mapper-local.mjs";
@@ -73,6 +74,7 @@ export function startServer({ port = 4747, host = "127.0.0.1", app } = {}) {
     onboardingProfileMiddleware,
     brainMiddleware,
     revealMiddleware(companyRoot),
+    workspaceHomeMiddleware(companyRoot),
   ];
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://localhost").pathname;

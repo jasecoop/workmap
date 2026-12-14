@@ -25,3 +25,15 @@ test("check fails with a reason and a non-zero exit", (t) => {
   assert.equal(run("nonsense").status, 1);
   assert.match(run("help").stdout, /workmap check/);
 });
+
+test("link points a project at the folder's Workmaps, once", (t) => {
+  const project = mkdtempSync(join(tmpdir(), "workmap-cli-"));
+  t.after(() => rmSync(project, { recursive: true, force: true }));
+  const folder = fileURLToPath(new URL("../content/ferry-yard-footwear/", import.meta.url));
+  const first = run("link", project, "--folder", folder);
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /created: WORKMAP\.md/);
+  const again = run("link", project, "--folder", folder);
+  assert.match(again.stdout, /^Already linked/);
+  assert.equal(run("link").status, 1);
+});

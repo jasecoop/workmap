@@ -20,6 +20,12 @@ npx workmap check <folder>
 
 This validates every record, every link between records and the map layout, and prints the first problem it finds.
 
+```sh
+npx workmap link <project> [--folder <folder>]
+```
+
+This lets the AI in another project find your Workmaps. It writes a `WORKMAP.md` into the project saying where the Workmap folder is (default: this folder) and to read its `AGENTS.md` first, adds a line pointing to it in the project's `CLAUDE.md` (`@WORKMAP.md`) and `AGENTS.md` (creating them if missing), and adds the folder to `permissions.additionalDirectories` in `.claude/settings.json` so Claude Code can read it. It is safe to run again: it only changes what's missing or out of date. The workspace home's "Work in another project" does the same.
+
 The package is not published yet (the npm name is still to be decided). From this repository, run `npm run build`, then `node bin/workmap.mjs <folder>`; or `npm pack` and `npx --package=./workmap-0.1.0.tgz workmap <folder>`.
 
 ## Develop

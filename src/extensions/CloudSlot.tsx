@@ -1,4 +1,4 @@
-import type { ComponentProps, ComponentType } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Cloud } from "lucide-react";
 import { extensions } from "@workmap/extensions";
 import type { SlotName, WorkmapExtensions } from "./types";
@@ -12,6 +12,7 @@ const labels: Record<SlotName, string> = {
   share: "Share",
   activity: "Activity",
   approvals: "Team approvals",
+  moveToCloud: "Move to cloud",
 };
 
 // What a full-page slot would show, in one line.
@@ -20,6 +21,8 @@ const descriptions: Record<SlotName, string> = {
   activity:
     "See what ran: each step's last run, who or which agent ran it, and what failed.",
   approvals: "Approve or reject the steps that are waiting for someone.",
+  moveToCloud:
+    "Move this workspace to the cloud to work on its Workmaps with other people.",
 };
 
 type SlotProps<N extends SlotName> = ComponentProps<
@@ -27,20 +30,23 @@ type SlotProps<N extends SlotName> = ComponentProps<
 >;
 
 // Renders the paid feature when the build has it, or a small link to Workmap
-// Cloud in its place.
+// Cloud in its place (or `fallback`, when the place needs its own look).
 export function CloudSlot<N extends SlotName>({
   name,
   variant = "inline",
   props,
+  fallback,
 }: {
   name: N;
   variant?: "inline" | "page";
   props?: SlotProps<N>;
+  fallback?: ReactNode;
 }) {
   // Each slot's props are checked at the call site through `props`.
   const Feature = extensions[name] as
     ComponentType<Record<string, unknown>> | undefined;
   if (Feature) return <Feature {...props} />;
+  if (fallback !== undefined) return <>{fallback}</>;
   const link = (
     <a
       className="cloud-slot"
