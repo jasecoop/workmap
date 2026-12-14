@@ -200,7 +200,14 @@ export function compileDocuments(files, savedView) {
         description: definition.description ?? definition.summary ?? "",
         options: definition.options ?? [],
         unit: definition.unit ?? "",
+        // The field this property maps to in the tool its records live in.
+        ...(p.tool_field !== undefined ? { toolField: p.tool_field } : {}),
       };
+      assert(
+        p.tool_field === undefined || typeof p.tool_field === "string",
+        `${o.source}.${p.id}`,
+        "tool_field must be text",
+      );
       assert(text(resolved.name), o.source, "property needs a title");
       propertyType(resolved, `${o.source}.${p.id}`);
       assert(

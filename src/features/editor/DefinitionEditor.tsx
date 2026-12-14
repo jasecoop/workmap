@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import snapshot from "../../lib/brain.ts";
 import "./editor.css";
+import { openObjectDialog, openPropertyDialog } from "./BlockDialogs";
 
 type Kind =
   | "tool"
@@ -242,6 +243,12 @@ function getStored(): Draft | null {
   }
 }
 export function openDefinitionEditor(config: Config) {
+  // Objects, and an object's own properties, edit in the centred modals.
+  // Adding a property from an object page keeps the sheet, which can also
+  // attach a shared property.
+  if (config.kind === "object") return openObjectDialog({ id: config.id });
+  if (config.kind === "local-property" && config.id)
+    return openPropertyDialog({ object: config.object, id: config.id });
   window.dispatchEvent(new CustomEvent("edit-definition", { detail: config }));
 }
 export function EditorButton({

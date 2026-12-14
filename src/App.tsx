@@ -16,6 +16,9 @@ import { ObjectsCanvas } from "@/features/objects/ObjectsCanvas";
 import { Departments } from "@/features/departments/Departments";
 import { ObjectsList } from "@/features/objects/ObjectsList";
 import { Catalogue } from "@/features/catalogue/Catalogue";
+import { BlocksOverview } from "@/features/catalogue/BlocksOverview";
+import { PropertiesList } from "@/features/catalogue/PropertiesList";
+import { BlockDialogs } from "@/features/editor/BlockDialogs";
 import {
   ActionView,
   DepartmentView,
@@ -71,6 +74,7 @@ const Onboarding = lazy(() =>
 );
 
 const businessMapItems = [
+  { label: "Overview", path: "/business-map/overview" },
   { label: "Areas", path: "/business-map/departments" },
   { label: "Objects", path: "/business-map/objects" },
   { label: "Properties", path: "/business-map/properties" },
@@ -117,7 +121,6 @@ function currentPath() {
     path === "/processes/workflows" ||
     path === "/business-map/map" ||
     path === "/processes/automations" ||
-    path === "/business-map" ||
     !path
   )
     return "/processes";
@@ -149,7 +152,7 @@ function currentPath() {
   if (path === "/business-map/action-groups") return "/business-map/actions";
   if (path === "/business-map/groups") return "/business-map/departments";
   if (path === "/business-map/object-types") return "/business-map/objects";
-  if (path === "/business-map") return "/business-map/map";
+  if (path === "/business-map") return "/business-map/overview";
   return validPaths.has(path) ? path : "/processes";
 }
 
@@ -221,9 +224,7 @@ export function App() {
     (object) => object.id === objectRoute?.[1],
   )?.name;
   const catalogue =
-    path === "/business-map/properties"
-      ? "properties"
-      : path === "/business-map/link-types"
+    path === "/business-map/link-types"
         ? "link-types"
         : path === "/business-map/actions"
           ? "actions"
@@ -271,6 +272,7 @@ export function App() {
         <WorkmapNav location={path} />
         <Tour path={path} />
         {!background && <DefinitionEditor />}
+        {!background && <BlockDialogs />}
         <SidebarInset
           aria-label="Workspace"
           className="station-workspace"
@@ -365,8 +367,12 @@ export function App() {
               }
               id={directoryRoute[2]}
             />
+          ) : path === "/business-map/overview" ? (
+            <BlocksOverview />
           ) : path === "/business-map/departments" ? (
             <Departments />
+          ) : path === "/business-map/properties" ? (
+            <PropertiesList />
           ) : path === "/processes" ? (
             <WorkMapsOverview />
           ) : path === "/processes/agents" ? (

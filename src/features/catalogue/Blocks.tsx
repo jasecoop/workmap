@@ -2,7 +2,8 @@
 // one toolbar with a department filter, small items with a coloured tile,
 // and the object chip used on every list.
 import { createElement, type CSSProperties, type ReactNode } from "react";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { logoSlug, ToolLogo } from "@/lib/tool-logo";
 import { groups, objects } from "../objects/map-model";
 import { objectIcon } from "../objects/ObjectCard";
 import "./blocks.css";
@@ -203,5 +204,53 @@ export function WorkflowChip({
       {title}
       {steps > 0 && <span>· {plural(steps, "step")}</span>}
     </a>
+  );
+}
+
+/** A tool as its logo and name, e.g. where an object's records live. */
+export function ToolMark({
+  tool,
+  name,
+  detail,
+}: {
+  tool: string;
+  name: string;
+  detail?: string;
+}) {
+  return (
+    <span className="blocks-tool">
+      <ToolLogo
+        slug={logoSlug(name)}
+        size={16}
+        fallback={<span className="blocks-tool-fallback">{name.charAt(0)}</span>}
+      />
+      <span className="blocks-tool-name" data-tool={tool}>
+        {name}
+        {detail && <span> · {detail}</span>}
+      </span>
+    </span>
+  );
+}
+
+/** The chevron that opens and closes a group on a Building blocks list. */
+export function GroupToggle({
+  open,
+  onToggle,
+  label,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="blocks-toggle"
+      aria-expanded={open}
+      aria-label={`${open ? "Close" : "Open"} ${label}`}
+      onClick={onToggle}
+    >
+      <ChevronDown data-open={open || undefined} aria-hidden="true" />
+    </button>
   );
 }

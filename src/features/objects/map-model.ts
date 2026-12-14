@@ -15,6 +15,8 @@ export type MapProperty = {
   description: string;
   options: string[];
   unit: string;
+  /** The field this property maps to in the tool its records live in. */
+  toolField?: string;
 };
 export type MapGroup = {
   id: string;

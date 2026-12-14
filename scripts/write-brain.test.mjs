@@ -329,3 +329,42 @@ test("does not write through a symlink outside the workspace", (t) => {
   );
   assert.equal(readFileSync(target, "utf8"), original);
 });
+
+test("a property keeps the field it maps to in the tool", (t) => {
+  const root = workspace(t);
+  request(root, {
+    kind: "object",
+    mode: "create",
+    id: "warehouse",
+    fields: {
+      ...fields,
+      properties: [
+        { ...fields.properties[0], tool_field: "location_id" },
+        fields.properties[1],
+      ],
+    },
+  });
+  const props = () =>
+    readBrain(root).objects.find((o) => o.id === "warehouse").properties;
+  assert.equal(props()[0].toolField, "location_id");
+  assert.equal("toolField" in props()[1], false);
+  request(root, {
+    kind: "local-property",
+    mode: "edit",
+    object: "warehouse",
+    id: "status",
+    fields: { title: "Status", type: "text", required: true, tool_field: "state" },
+  });
+  assert.equal(props()[1].toolField, "state");
+  assert.throws(
+    () =>
+      request(root, {
+        kind: "local-property",
+        mode: "edit",
+        object: "warehouse",
+        id: "status",
+        fields: { title: "Status", type: "text", required: true, tool_field: 4 },
+      }),
+    /tool_field must be text/,
+  );
+});

@@ -211,6 +211,9 @@ export function saveDefinition(request, root = sourceRoot) {
           primary_key: fields.primary_key ?? false,
           ...(fields.options !== undefined ? { options: fields.options } : {}),
           ...(fields.unit !== undefined ? { unit: fields.unit } : {}),
+          ...(fields.tool_field !== undefined
+            ? { tool_field: fields.tool_field }
+            : {}),
         },
         request.mode,
       );

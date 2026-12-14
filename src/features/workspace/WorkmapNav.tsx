@@ -10,6 +10,7 @@ import {
   Database,
   History,
   Image,
+  LayoutGrid,
   Library,
   Link2,
   ListChecks,
@@ -47,19 +48,48 @@ import "./workmap-nav.css";
 export const blocksLabel = "Building blocks";
 
 type Section = "maps" | "blocks" | "resources" | "intelligence";
-type Link = { label: string; href: string; icon: LucideIcon };
+type Link = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** How many there are, shown at the end of the link. */
+  count?: () => number;
+};
 
 const sectionLinks: Record<Exclude<Section, "maps">, Link[]> = {
   blocks: [
+    { label: "Overview", href: "/business-map/overview", icon: LayoutGrid },
     {
       label: "Areas",
       href: "/business-map/departments",
       icon: Building2,
+      count: () => brain.groups.length,
     },
-    { label: "Objects", href: "/business-map/objects", icon: Box },
-    { label: "Properties", href: "/business-map/properties", icon: Tag },
-    { label: "Links", href: "/business-map/link-types", icon: Link2 },
-    { label: "Actions", href: "/business-map/actions", icon: CirclePlay },
+    {
+      label: "Objects",
+      href: "/business-map/objects",
+      icon: Box,
+      count: () => brain.objects.length,
+    },
+    {
+      label: "Properties",
+      href: "/business-map/properties",
+      icon: Tag,
+      count: () =>
+        brain.objects.reduce((n, o) => n + o.properties.length, 0),
+    },
+    {
+      label: "Links",
+      href: "/business-map/link-types",
+      icon: Link2,
+      count: () => brain.relationships.length,
+    },
+    {
+      label: "Actions",
+      href: "/business-map/actions",
+      icon: CirclePlay,
+      count: () => brain.actions.length,
+    },
   ],
   resources: [
     { label: "Tools", href: "/tools", icon: Wrench },
@@ -184,7 +214,7 @@ export function WorkmapNav({ location }: { location: string }) {
         {railItem(
           "blocks",
           "Blocks",
-          "/business-map/departments",
+          "/business-map/overview",
           Blocks,
           "blocks",
         )}
@@ -228,6 +258,11 @@ export function WorkmapNav({ location }: { location: string }) {
                     >
                       <link.icon aria-hidden="true" />
                       <span>{link.label}</span>
+                      {link.count && (
+                        <small className="workmap-panel-count">
+                          {link.count()}
+                        </small>
+                      )}
                     </a>
                   </li>
                 ))}
