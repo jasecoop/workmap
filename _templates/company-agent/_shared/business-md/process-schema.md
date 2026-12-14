@@ -56,9 +56,18 @@ lifecycle:
 - Optional transition `tools`: a list of tool record IDs the step uses, for example `[hubspot, gmail]`. Each must be an existing tool; the map shows them on the step's card. The process-level `tools` list stays the summary for the whole process; a step's tools say exactly where each one is used. Naming a tool doesn't connect it or run anything.
 - Optional transition `automation`: how the step is done today, `manual`, `assisted` (a person does it with an AI agent's help) or `automated` (an agent runs it). An automated step has `trigger: automatic`, and only an automated step does. Left out, an automatic step counts as automated and anything else as manual.
 - Optional transition `automation_potential`: what the step could become (`assisted` or `automated`). Workmap scores a process by its steps (manual 0, AI-assisted half, automated in full) and shows the score now and the possible score.
-- Optional transition `by`: the person ID who does a manual or AI-assisted step.
-- Optional transition `agent`: the agent ID that runs an automated step, or helps with an AI-assisted one.
-- Optional transition `approval`: the person ID who must approve the step before work moves on. Any step can need it.
+- Who does a step is a human or AI:
+  - Optional transition `by`: the person ID or area (group) ID of the human who does it.
+  - Optional transition `agent`: the agent ID when AI does it.
+  - Optional transition `ai`: a skill ID or an AI app (`Claude Code`, `Codex`, `Claude`) when AI does it without an agent.
+- A review is a step of its own, straight after the action it checks:
+  - `after`: the ID of the action it reviews. The action's `to` is null; the review's `to` is where work goes once approved. Its `from` is null.
+  - `review`: `via` (`slack`, `email`, `tool` or `in-person`), `where` (the channel, address or tool), `checks` (one short line each) and what each answer looks like there: `approved` and `changes`.
+  - `by` or `agent` names who reviews.
+  - Changes needed always goes back to the action.
+- Optional transition `approval`: the older way to ask for a sign-off (a person ID). Workmap turns it into a review step the next time the step is saved.
+- Optional transition `owner`: the department (group) ID or person ID who answers for the step.
+- Optional transition `inputs`: a list of object IDs the step reads. What it changes is the process's object moving to the `to` state.
 - Optional transition `instructions`: how to do the step well, as a list of short lines (`- Match the payment to the invoice number`). People and agents both follow them; Workmap shows and edits them beside the step.
 - Optional transition `file`: the one file the step follows, as a path inside the folder (for example a skill's `skills/<skill>/stages/01-research/CONTEXT.md`, or a person's SOP). When a skill keeps several steps in one file, point at one section with `#` and the start of its heading: `skills/<skill>/SKILL.md#Phase 2`. One step, one file: if a step needs two instruction files, it is two steps. Files the step only loads as background are read from the file itself, never listed here: an ICM-style `## Inputs` table, or else the files its text names in backticks. Workmap shows the file beside the step and never copies it; a step with a `file` needs no `instructions`.
 - Optional transition `summary`, only with a `file`: a plain-English version of the file for people, made from it and never edited by hand. `text` is one sentence, `points` a few short lines, `of` the fingerprint of the file (or section) when the summary was made, as `npx workmap check <folder>` prints it (for a whole file, also `shasum -a 256 <file> | cut -c1-12`), and optional `by` (who made it, for example `Claude Code`) and `on` (date). Whenever you change a step's file, rewrite its summary and `of` in the same change. Workmap marks a summary whose `of` no longer matches the file as out of date, and `npx workmap check` lists them.

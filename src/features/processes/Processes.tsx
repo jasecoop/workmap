@@ -235,11 +235,11 @@ function ProcessInfoStrip({
     <div className="process-info-strip" aria-busy={saving}>
       <ViewSwitch processId={process.id} view="map" />
       <div className="process-info-field">
-        <span>Department</span>
+        <span>Area</span>
         <ChooseEntity
           kind="department"
           value={process.group ?? null}
-          placeholder="Choose department"
+          placeholder="Choose area"
           onChange={(group) => void update({ group })}
         />
       </div>

@@ -1344,3 +1344,339 @@
   opacity: 1;
   transform: translate(0, -50%);
 }
+
+/* Step cards (Paper: "Workmap · map nodes", ⑥ Action · everything on): one
+   kind of step, eight grid cells wide. Rows are a small-caps label and plain
+   text on the card's tint, never white boxes. */
+.process-map-element.element-action {
+  width: 256px;
+}
+.step-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.step-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.step-row-label {
+  flex: 0 0 44px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7486a0;
+}
+.step-row-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  color: #1b2735;
+}
+.step-row-muted {
+  color: #52647a;
+}
+.step-object,
+.step-tool,
+.step-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  min-width: 0;
+}
+.step-object i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: 1.5px solid #4a6a5f;
+  border-radius: 2px;
+}
+.step-tool img,
+.step-tool > span {
+  flex: none;
+}
+.step-who svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: #52647a;
+}
+.step-row[data-level="assisted"] svg,
+.step-row[data-level="assisted"] .step-by-level {
+  color: #5b3fa8;
+}
+.step-row[data-level="automated"] svg,
+.step-row[data-level="automated"] .step-by-level {
+  color: #8a5a0b;
+}
+.step-who strong {
+  font-weight: 600;
+}
+.step-by-level {
+  margin-left: -4px;
+  color: #52647a;
+  font-weight: 500;
+}
+.step-row-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 999px;
+  background: #c3cfdf;
+  color: #293747;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.step-flag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #c3cfdf;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.step-flag svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.step-flag[data-kind="approval"] {
+  color: #9a3412;
+}
+
+/* The Display menu: what step cards show. */
+.display-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 272px;
+  padding: 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 12px 40px #00000012;
+  font-size: 13px;
+}
+.display-menu-title {
+  font-weight: 600;
+  padding-bottom: 8px;
+}
+.display-menu-presets {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f2f2f2;
+}
+.display-menu-presets button {
+  flex: 1;
+  padding: 4px 0;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #666;
+}
+.display-menu-presets button[aria-pressed="true"] {
+  background: white;
+  color: #111;
+  font-weight: 500;
+  box-shadow: 0 1px 2px #0000001a;
+}
+.display-menu-presets button:disabled {
+  cursor: default;
+}
+.display-menu-group {
+  padding: 14px 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8a8a8a;
+}
+.display-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.display-menu-row small {
+  display: block;
+  font-size: 11px;
+  color: #8a8a8a;
+}
+.display-menu-row input {
+  appearance: none;
+  position: relative;
+  width: 28px;
+  height: 16px;
+  flex: none;
+  border-radius: 999px;
+  background: #d4d4d4;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+.display-menu-row input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: white;
+  transition: transform 120ms ease;
+}
+.display-menu-row input:checked {
+  background: #171717;
+}
+.display-menu-row input:checked::after {
+  transform: translateX(12px);
+}
+.display-menu-row input:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+.step-tool-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  background: #c3cfdf;
+  color: #293747;
+  font-size: 8px;
+  font-weight: 700;
+}
+.step-who + .step-row-muted {
+  margin-left: -4px;
+}
+
+/* Colours by kind (Paper: "Workmap · map nodes", ⑧–⑩): a human's action is
+   blue, AI's is green, a review is yellow and a state is grey. A step still
+   to finish is paler with a dashed edge, and neutral until someone is chosen
+   to do it. */
+.process-map-element.element-state,
+.element-state .process-card-surface {
+  background: #e6e8eb;
+  color: #2f3640;
+}
+.subprocess-preview .mini-state {
+  fill: #9aa1ab;
+}
+.process-map-element.element-action.who-ai,
+.element-action.who-ai .process-card-surface {
+  background: #dcebdd;
+  color: #22412d;
+}
+.process-map-element.element-action.is-review,
+.element-action.is-review .process-card-surface {
+  background: #f6ecc4;
+  color: #4d3b0b;
+}
+.process-map-element.element-action.to-finish,
+.element-action.to-finish .process-card-surface {
+  background: #fafafa;
+}
+.element-action.to-finish .process-card-surface {
+  border: 1.5px dashed #c4c9d0;
+}
+.process-map-element.element-action.who-human.to-finish,
+.element-action.who-human.to-finish .process-card-surface {
+  background: #eef2f8;
+  border-color: #9fb2cc;
+}
+.process-map-element.element-action.who-ai.to-finish,
+.element-action.who-ai.to-finish .process-card-surface {
+  background: #edf5ee;
+  border-color: #9cc3a4;
+}
+.process-map-element.element-action.is-review.to-finish,
+.element-action.is-review.to-finish .process-card-surface {
+  background: #fbf5dd;
+  border-color: #d6be6a;
+}
+.step-to-finish-tag {
+  margin-left: auto;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.step-finish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0.8;
+}
+.step-finish-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.step-finish-list li > i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  opacity: 0.45;
+}
+.step-finish-list li > svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: #2f6b43;
+}
+.step-finish-list li[data-next] {
+  font-weight: 600;
+}
+.step-finish-list li[data-next] > i {
+  opacity: 1;
+}
+.step-row[data-who="human"] svg,
+.step-row[data-who="human"] .step-by-level {
+  color: #3e5a86;
+}
+.step-row[data-who="ai"] svg,
+.step-row[data-who="ai"] .step-by-level {
+  color: #2f6b43;
+}
+.step-outcomes {
+  padding-top: 8px;
+  border-top: 1px solid rgb(0 0 0 / 0.08);
+}
+.step-changes {
+  color: #9a3412;
+}
+.ready-bar-cells {
+  display: flex;
+  gap: 3px;
+}
+.ready-bar-cells i {
+  width: 14px;
+  height: 6px;
+  border-radius: 2px;
+  border: 1px dashed #9fb2cc;
+}
+.ready-bar-cells i[data-done] {
+  border: 0;
+  background: #1b2735;
+}

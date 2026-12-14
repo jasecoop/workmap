@@ -365,7 +365,7 @@ export function ObjectDetail({
             <Panel title="Definition">
               <dl className="object-detail-metadata">
                 <div>
-                  <dt>Department</dt>
+                  <dt>Area</dt>
                   <dd>{group.name}</dd>
                 </div>
                 {primary && (

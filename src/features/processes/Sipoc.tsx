@@ -390,7 +390,7 @@ function StageCard({
 
 const emptyHint = (kind: Kind) =>
   kind === "suppliers"
-    ? "A person, department or tool that provides what goes in."
+    ? "A person, area or tool that provides what goes in."
     : kind === "customers"
       ? "Who receives what comes out."
       : kind === "inputs"
@@ -426,7 +426,7 @@ function PartyItem({
   const label = person
     ? ["Person", person.role].filter(Boolean).join(" · ")
     : group
-      ? "Department"
+      ? "Area"
       : tool
         ? "Tool"
         : null;
@@ -686,7 +686,7 @@ function AddWindow({
                 [
                   ["all", "All"],
                   ["person", "People"],
-                  ["group", "Departments"],
+                  ["group", "Areas"],
                   ["tool", "Tools"],
                 ] as const
               ).map(([value, label]) => (
@@ -731,7 +731,7 @@ function AddWindow({
                 ? "Nothing matches."
                 : isRecord(kind)
                   ? "No records yet. Add them under Building blocks → Objects."
-                  : "No people, departments or tools yet."}
+                  : "No people, areas or tools yet."}
             </li>
           )}
         </ul>
@@ -751,7 +751,7 @@ function AddWindow({
               <small>
                 {isRecord(kind)
                   ? "For something that isn't a record yet"
-                  : `For a ${stage.noun} that isn't a person, department or tool yet`}
+                  : `For a ${stage.noun} that isn't a person, area or tool yet`}
               </small>
             </span>
           </button>
@@ -767,7 +767,7 @@ function choiceLabel(choice: Extract<Choice, { id: string }>) {
     return ["Person", role].filter(Boolean).join(" · ");
   }
   return choice.type === "group"
-    ? "Department"
+    ? "Area"
     : choice.type === "tool"
       ? "Tool"
       : "Record";

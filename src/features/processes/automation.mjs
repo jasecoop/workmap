@@ -10,7 +10,7 @@ export const LEVELS = ["manual", "assisted", "automated"];
 
 export const LEVEL_LABELS = {
   manual: "Manual",
-  assisted: "AI-assisted",
+  assisted: "With AI",
   automated: "Automated",
 };
 

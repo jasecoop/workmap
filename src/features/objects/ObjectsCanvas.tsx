@@ -224,7 +224,7 @@ function ObjectsCanvasContent() {
               onClick={tidy}
               title={
                 overview
-                  ? "Arrange department summaries neatly"
+                  ? "Arrange area summaries neatly"
                   : "Arrange object cards neatly"
               }
             >
@@ -269,7 +269,7 @@ function ObjectsCanvasContent() {
         <div className="map-caption">
           <span className="map-layer-label">
             {overview
-              ? "Departments"
+              ? "Areas"
               : showProperties
                 ? "Properties"
                 : "Objects"}
@@ -366,7 +366,7 @@ function ObjectsCanvasContent() {
       <footer className="objects-footer">
         <span>
           {overview
-            ? "Zoom in to reveal objects · Drag departments to arrange"
+            ? "Zoom in to reveal objects · Drag areas to arrange"
             : showProperties
               ? "Property names and types · Key icon marks the primary key · Drag objects anywhere"
               : "Drag objects or connections · 32px grid · Click a title to open · Zoom in for properties"}

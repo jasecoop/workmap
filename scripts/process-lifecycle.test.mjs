@@ -744,3 +744,52 @@ test("a step can name the tools it uses, and only known tools", () => {
     /step tools must be a list/,
   );
 });
+test("a step can name its owner (a person or a department) and the objects it reads", () => {
+  const people = [{ id: "helen" }];
+  const groups = [{ id: "sales" }];
+  const withStep = (fields) => {
+    const c = container();
+    Object.assign(c.transitions[0], fields);
+    return process([c]);
+  };
+  const compile = (fields) =>
+    compileLifecycle(withStep(fields), objects, actions, [], [], { people, groups });
+  for (const owner of ["helen", "sales"])
+    assert.equal(compile({ owner }).containers[0].transitions[0].owner, owner);
+  assert.deepEqual(
+    compile({ inputs: ["proposal"] }).containers[0].transitions[0].inputs,
+    ["proposal"],
+  );
+  assert.throws(() => compile({ owner: "nobody" }), /unknown owner nobody on “Submit”/);
+  assert.throws(() => compile({ inputs: ["invoice"] }), /unknown input object invoice/);
+  assert.throws(() => compile({ inputs: ["proposal", "proposal"] }), /duplicate step input/);
+});
+
+test("a review follows its action and says where it's asked; who can be an area or an AI app", () => {
+  const c = container();
+  c.transitions[0] = { ...c.transitions[0], to: null, by: "sales" };
+  c.transitions.push({
+    id: "check",
+    title: "Review: Submit",
+    from: null,
+    to: "review",
+    after: "submit",
+    action: null,
+    step: null,
+    trigger: "manual",
+    notes: "",
+    ai: "Claude Code",
+    review: { via: "slack", where: "#approvals", checks: ["Price"], approved: "✅", changes: "Reply" },
+  });
+  const context = { groups: [{ id: "sales" }] };
+  assert.doesNotThrow(() => compileLifecycle(process([c]), objects, actions, [], [], context));
+  const bad = (edit, message) => {
+    const copy = structuredClone(c);
+    edit(copy.transitions[1]);
+    assert.throws(() => compileLifecycle(process([copy]), objects, actions, [], [], context), message);
+  };
+  bad((t) => (t.after = "nowhere"), /isn't on this map/);
+  bad((t) => (t.from = "draft"), /starts from no state/);
+  bad((t) => (t.review.via = "fax"), /review channel/);
+  bad((t) => (t.ai = "Fax machine"), /unknown skill or AI app/);
+});

@@ -23,7 +23,11 @@ export function graphLayout(c: ProcessContainer, all: ProcessContainer[]) {
     kind: "state",
   }));
   c.transitions.forEach((t, i) => {
-    const a = nodes.find((n) => n.id === `state:${t.from}`),
+    // A review without a place of its own sits to the right of its action.
+    const after = t.after
+      ? nodes.find((n) => n.id === `transition:${t.after}`)
+      : undefined;
+    const a = after ?? nodes.find((n) => n.id === `state:${t.from}`),
       b = nodes.find((n) => n.id === `state:${t.to}`);
     nodes.push({
       id: `transition:${t.id}`,
@@ -31,7 +35,7 @@ export function graphLayout(c: ProcessContainer, all: ProcessContainer[]) {
         x: a && b ? (a.x + b.x) / 2 : 288,
         y: a && b ? (a.y + b.y) / 2 : 224 + i * 160,
       }),
-      width: 224,
+      width: 256,
       height: 128,
       kind: t.trigger === "automatic" ? "automation" : "action",
     });
@@ -64,6 +68,10 @@ export function graphLayout(c: ProcessContainer, all: ProcessContainer[]) {
     }),
   );
   const edges = c.transitions.flatMap((t) => [
+    // A review comes straight after the action it checks.
+    ...(t.after
+      ? [{ source: `transition:${t.after}`, target: `transition:${t.id}` }]
+      : []),
     ...(t.from === null
       ? []
       : [{ source: `state:${t.from}`, target: `transition:${t.id}` }]),

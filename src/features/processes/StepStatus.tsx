@@ -9,6 +9,7 @@ import {
   type AutomationLevel,
 } from "./automation.mjs";
 import type { LifecycleTransition } from "./lifecycle-types";
+import { readiness } from "./step-model.mjs";
 
 export type StepStatus = {
   level: AutomationLevel;
@@ -176,6 +177,45 @@ export function AutomationScore({
         <i style={{ width: `${summary.potential}%` }} data-kind="possible" />
         <i style={{ width: `${summary.score}%` }} data-kind="now" />
       </span>
+    </div>
+  );
+}
+
+// Along the bottom of a map: how many steps are finished, with a button that
+// fades the rest so the ones still to finish stand out.
+export function ReadyBar({
+  steps,
+  finishOnly,
+  onChange,
+}: {
+  steps: Parameters<typeof readiness>[0];
+  finishOnly: boolean;
+  onChange: (finishOnly: boolean) => void;
+}) {
+  const { total, ready, toFinish } = readiness(steps);
+  return (
+    <div className="automation-filter ready-bar nodrag nopan">
+      <div className="automation-progress">
+        <span>
+          {ready} of {total} {total === 1 ? "step" : "steps"} ready
+        </span>
+        <span className="ready-bar-cells" aria-hidden="true">
+          {Array.from({ length: total }, (_, i) => (
+            <i key={i} data-done={i < ready || undefined} />
+          ))}
+        </span>
+      </div>
+      {toFinish > 0 && (
+        <div className="automation-filter-options" role="group" aria-label="Show">
+          <button
+            type="button"
+            aria-pressed={finishOnly}
+            onClick={() => onChange(!finishOnly)}
+          >
+            {finishOnly ? "Show all" : `Show ${toFinish} to finish`}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

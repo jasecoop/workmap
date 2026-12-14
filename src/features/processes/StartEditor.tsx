@@ -198,7 +198,7 @@ function Settings({
               }}
             >
               <option value="">+ Add</option>
-              <optgroup label="Departments">
+              <optgroup label="Areas">
                 {brain.groups
                   .filter((g) => !taken.has(g.id))
                   .map((g) => (

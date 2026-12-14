@@ -71,7 +71,7 @@ const Onboarding = lazy(() =>
 );
 
 const businessMapItems = [
-  { label: "Departments", path: "/business-map/departments" },
+  { label: "Areas", path: "/business-map/departments" },
   { label: "Objects", path: "/business-map/objects" },
   { label: "Properties", path: "/business-map/properties" },
   { label: "Links", path: "/business-map/link-types" },
@@ -155,7 +155,7 @@ function currentPath() {
 
 // The kind shown in the top bar on a building block's own page.
 const viewKinds = {
-  departments: { label: "Department", icon: Users },
+  departments: { label: "Area", icon: Users },
   objects: { label: "Object", icon: List },
   properties: { label: "Property", icon: List },
   "link-types": { label: "Link", icon: Link2 },

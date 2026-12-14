@@ -46,7 +46,7 @@ export function ObjectsList() {
       <BlocksHeader
         title="Objects"
         count={objects.length}
-        description="The things your business keeps track of, grouped by the department that owns them."
+        description="The things your business keeps track of, grouped by the area that owns them."
       >
         <WorkspaceNote text={brain.presentation?.notice} />
         <EditorButton kind="object" />

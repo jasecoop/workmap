@@ -276,7 +276,7 @@ function PersonOrText({ value }: { value: unknown }) {
 
 export function DepartmentView({ id }: { id: string }) {
   const group = brain.groups.find((g) => g.id === id);
-  if (!group) return <NotFound kind="Department" />;
+  if (!group) return <NotFound kind="Area" />;
   const source = `processes/departments/${id}.md`;
   const doc = docAt(source);
   const processes = brain.processes.filter(
@@ -311,7 +311,7 @@ export function DepartmentView({ id }: { id: string }) {
           : []),
         ...agents.map((a) => ({
           title: a.title,
-          detail: "Agent in this department",
+          detail: "Agent in this area",
           href: `#/processes/agents?agent=${encodeURIComponent(a.id)}`,
           color: "#6d4cc2",
         })),
@@ -378,7 +378,7 @@ export function DepartmentView({ id }: { id: string }) {
             ))}
           </div>
         ) : (
-          <p className="vp-quiet">No processes in this department yet.</p>
+          <p className="vp-quiet">No processes in this area yet.</p>
         )}
       </Section>
       <Section title="Objects" count={objects.length}>
@@ -484,7 +484,7 @@ export function ObjectView({ id }: { id: string }) {
       usedIn={usedIn}
       facts={
         <>
-          <Fact label="Department">
+          <Fact label="Area">
             {object.group ? (
               <EntityLink kind="department" id={object.group} />
             ) : (

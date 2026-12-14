@@ -1,5 +1,8 @@
 import { validateStarts } from "./process-starts.mjs";
 import { checkSummary } from "./step-files.mjs";
+// Kept in step with src/features/processes/step-model.mjs.
+const AI_APPS = ["Claude Code", "Codex", "Claude"];
+const REVIEW_VIA = ["slack", "email", "tool", "in-person"];
 // Lifecycle definitions reference the ontology; they never execute actions.
 // `tools` are the company's tool records; a step may name the tools it uses.
 // `people`, `groups` and `agents` resolve who does or approves a step and who
@@ -252,12 +255,61 @@ export function compileLifecycle(
       }
       // Who does it (a person), which agent runs or helps with it, and who has
       // to approve it first. All optional.
+      // A human is a person or an area; AI is an agent, or a skill or an AI
+      // app it runs in directly.
       if (t.by != null)
-        check(people.some((x) => x.id === t.by), `unknown person ${t.by} on “${t.title}”`);
+        check(
+          people.some((x) => x.id === t.by) || groups.some((x) => x.id === t.by),
+          `unknown person or area ${t.by} on “${t.title}”`,
+        );
       if (t.agent != null)
         check(agents.some((x) => x.id === t.agent), `unknown agent ${t.agent} on “${t.title}”`);
+      if (t.ai != null)
+        check(
+          AI_APPS.includes(t.ai) || tools.some((x) => x.id === t.ai),
+          `unknown skill or AI app ${t.ai} on “${t.title}”`,
+        );
+      // A review follows the action it checks, in the same map, and says
+      // where it's asked, what to check and what each answer looks like.
+      if (t.after !== undefined) {
+        check(
+          t.after !== t.id && c.transitions.some((x) => x.id === t.after && !x.review),
+          `“${t.title}” follows a step that isn't on this map`,
+        );
+        check(t.from === null, `“${t.title}” follows an action, so it starts from no state`);
+        check(
+          c.transitions.filter((x) => x.after === t.after).length === 1,
+          `more than one review after the same step`,
+        );
+      }
+      if (t.review !== undefined) {
+        const r = t.review;
+        check(r && typeof r === "object" && !Array.isArray(r), `review on “${t.title}” must be a set of fields`);
+        if (r.via !== undefined)
+          check(REVIEW_VIA.includes(r.via), `review channel on “${t.title}” must be one of ${REVIEW_VIA.join(", ")}`);
+        for (const key of ["where", "approved", "changes"])
+          if (r[key] !== undefined) check(typeof r[key] === "string", `review ${key} on “${t.title}” must be text`);
+        if (r.checks !== undefined)
+          check(
+            Array.isArray(r.checks) && r.checks.every((line) => typeof line === "string"),
+            `review checks on “${t.title}” must be a list of short lines`,
+          );
+      }
       if (t.approval != null)
         check(people.some((x) => x.id === t.approval), `unknown approver ${t.approval} on “${t.title}”`);
+      // Who answers for it: a person or a department. Optional.
+      if (t.owner != null)
+        check(
+          people.some((x) => x.id === t.owner) || groups.some((x) => x.id === t.owner),
+          `unknown owner ${t.owner} on “${t.title}”`,
+        );
+      // The objects the step reads. Optional.
+      if (t.inputs !== undefined) {
+        const used = list(t.inputs, "step inputs");
+        unique(used, "step input");
+        for (const id of used)
+          check(objects.some((o) => o.id === id), `unknown input object ${id} on “${t.title}”`);
+      }
       const action = actions.find((a) => a.id === t.action);
       check(t.action === null || action, `unknown action ${t.action}`);
       if (action) {

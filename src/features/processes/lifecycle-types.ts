@@ -48,11 +48,24 @@ export type LifecycleTransition = {
   // `automation`, an automatic step is automated and anything else manual.
   automation?: "manual" | "assisted" | "automated" | null;
   automation_potential?: "manual" | "assisted" | "automated" | null;
-  // Who does it (a person's ID), which agent runs it or helps, and who must
-  // approve it before the work moves on.
+  // Who does it: a human (a person's or area's ID in `by`) or AI (an agent
+  // in `agent`, or a skill's ID or an AI app's name in `ai`). `approval` is
+  // the older way of asking for a sign-off; a review step replaces it.
   by?: string | null;
   agent?: string | null;
+  ai?: string | null;
   approval?: string | null;
+  /** A review: the action it checks. The review comes straight after it on
+   * the map, and Changes needed loops back to it. */
+  after?: string;
+  /** Makes the step a review: where it's asked, what to check, and what
+   * each answer looks like there. */
+  review?: StepReview;
+  // Who answers for the step: a person's ID or a department's (group) ID.
+  owner?: string | null;
+  // Objects the step reads (object IDs). What it changes is the process's
+  // object moving to the `to` state.
+  inputs?: string[];
   // How to do the step well: one short point per line.
   instructions?: string[];
   /** The answer that leads to this step when a decision sits before it
@@ -68,7 +81,18 @@ export type LifecycleTransition = {
    * fingerprint of the file it was made from. Never edited by hand. */
   summary?: StepSummary;
 };
-export type StartAsker = { person?: string; group?: string; name?: string };
+export type StepReview = {
+  via?: "slack" | "email" | "tool" | "in-person";
+  /** The channel, address or tool, e.g. #sales-approvals. */
+  where?: string;
+  /** What the reviewer checks: one short line each. */
+  checks?: string[];
+  /** What Approved looks like there, e.g. "React with ✅". */
+  approved?: string;
+  /** What Changes needed looks like, e.g. "Reply in the thread". */
+  changes?: string;
+};
+export type StartAsker ={ person?: string; group?: string; name?: string };
 export type StartEvent =
   | { kind: "parent" }
   | { kind: "manual"; who?: StartAsker[]; channels?: string[] }

@@ -213,11 +213,11 @@ export function ProcessDetails({ id }: { id?: string }) {
       {/* The same row as the map: View, then who's responsible. */}
       <div className="pd-view-row">
         {!creating && <ViewSwitch processId={process!.id} view="details" />}
-        <Field label="Department">
+        <Field label="Area">
           <ChooseEntity
             kind="department"
             value={draft.group}
-            placeholder="Choose department"
+            placeholder="Choose area"
             onChange={(group) => set({ group })}
           />
         </Field>
@@ -494,7 +494,7 @@ export function ChooseEntity({
       kind={kind}
       value={value}
       onPick={onChange}
-      newLabel={kind === "department" ? "New department" : "Add a person"}
+      newLabel={kind === "department" ? "New area" : "Add a person"}
       onNew={() =>
         kind === "department"
           ? (window.location.hash = "/business-map/departments")
@@ -513,7 +513,7 @@ export function ChooseEntity({
               type="button"
               className="pd-entity-change"
               aria-label={
-                kind === "department" ? "Change department" : "Change owner"
+                kind === "department" ? "Change area" : "Change owner"
               }
               onClick={open}
             >

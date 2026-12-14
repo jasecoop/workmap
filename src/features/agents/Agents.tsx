@@ -198,7 +198,7 @@ function AgentForm({
             <label>
               Department
               <ChoiceSelect
-                label="Department"
+                label="Area"
                 value={fields.group}
                 onChange={(group) => update({ group })}
                 options={[
@@ -459,7 +459,7 @@ export function Agents({ agentId }: { agentId: string | null }) {
       {visible.length ? (
         <ResourceList
           label="Agents"
-          columns={["Agent", "Does steps in", "Department"]}
+          columns={["Agent", "Does steps in", "Area"]}
           rows={rows}
           addLabel={query || department ? undefined : "Add an agent"}
           onAdd={() => setEditing("new")}
@@ -470,7 +470,7 @@ export function Agents({ agentId }: { agentId: string | null }) {
             {profiles.length ? "No agents match" : "No agents yet"}
           </strong>
           {profiles.length
-            ? "Try a different search or department."
+            ? "Try a different search or area."
             : "Give a role a purpose and instructions, then pick the steps it does."}
           <br />
           <button

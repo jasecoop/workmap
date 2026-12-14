@@ -52,7 +52,7 @@ type Link = { label: string; href: string; icon: LucideIcon };
 const sectionLinks: Record<Exclude<Section, "maps">, Link[]> = {
   blocks: [
     {
-      label: "Departments",
+      label: "Areas",
       href: "/business-map/departments",
       icon: Building2,
     },

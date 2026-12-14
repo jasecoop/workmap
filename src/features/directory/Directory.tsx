@@ -61,13 +61,13 @@ const emptyText = {
     "Add the apps your business runs on, then pick the steps that use them.",
   skills: "Write down how a task is done, so anyone can follow it.",
   assets: "Add the documents and templates your workflows rely on.",
-  people: "Add the people who do the work and choose their department.",
+  people: "Add the people who do the work and choose their area.",
 };
 const extraColumn = {
   tools: "Holds records for",
   skills: "Followed by",
   assets: "Kind",
-  people: "Department",
+  people: "Area",
 };
 // A soft tile colour per tool, so the list is easy to scan.
 const tones = [
@@ -287,7 +287,7 @@ export function Directory({
               {person && (
                 <dl className="person-details">
                   <div>
-                    <dt>Department</dt>
+                    <dt>Area</dt>
                     <dd>
                       <Box size={13} />
                       {personGroup?.name}

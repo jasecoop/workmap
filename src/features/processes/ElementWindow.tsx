@@ -44,7 +44,7 @@ export const ELEMENT_TYPES: {
     tone: "trigger",
     icon: Play,
     title: "Trigger",
-    help: "What kicks the workflow off",
+    help: "What kicks the work off",
   },
   {
     kind: "state",
@@ -58,7 +58,7 @@ export const ELEMENT_TYPES: {
     tone: "action",
     icon: ArrowRight,
     title: "Action",
-    help: "Something a person does to move it on",
+    help: "Something that happens moves the work on",
   },
   {
     kind: "automation",
@@ -78,17 +78,24 @@ export const ELEMENT_TYPES: {
     kind: "subprocess",
     tone: "subprocess",
     icon: Workflow,
-    title: "Subprocess",
-    help: "A smaller process inside this one",
+    title: "Workmap",
+    help: "A smaller Workmap inside this one",
   },
   {
     kind: "reference",
     tone: "workflow",
     icon: Workflow,
-    title: "Existing workflow",
-    help: "Reuse a workflow you've already mapped",
+    title: "Existing Workmap",
+    help: "Reuse a Workmap you've already mapped",
   },
 ];
+
+// What you can add to a map. Automation is no longer its own element: an
+// action says who does it (Done by), so automated steps are actions too.
+// Existing automation steps still open with their own window.
+export const ADDABLE_TYPES = ELEMENT_TYPES.filter(
+  (t) => t.kind !== "automation",
+);
 
 export function ElementWindow({
   tone,
@@ -207,7 +214,7 @@ export function ChooserWindow({
       onClose={onClose}
     >
       <div className="element-chooser">
-        {ELEMENT_TYPES.map(({ kind, tone, icon: Icon, title, help }) => (
+        {ADDABLE_TYPES.map(({ kind, tone, icon: Icon, title, help }) => (
           <button
             key={kind}
             type="button"

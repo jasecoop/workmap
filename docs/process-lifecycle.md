@@ -277,11 +277,13 @@ Workmap saves to the files in the open folder; there is no hosted editing.
 
 ## Automation status
 
-Each step (a lifecycle transition) is **manual**, **AI-assisted** or **automated**: the transition's `automation` field, or, without it, `automated` for an automatic trigger and `manual` otherwise. `by` names the person who does it, `agent` the agent that runs it or helps, and `approval` the person who must approve it. `automation_potential` says what it could become.
+Each step (a lifecycle transition) is **manual**, **With AI** (`assisted`) or **automated**: the transition's `automation` field, or, without it, `automated` for an automatic trigger and `manual` otherwise. `by` names the person who does it, `agent` the agent that runs it or helps, and `approval` the person who must approve it. `automation_potential` says what it could become.
 
-- **Cards** show the level and who does it, and "Needs approval" where it applies.
-- **The step window** sets them under "How it's done". Choosing Automated makes the step automatic (an Automation card); choosing Manual or AI-assisted makes it manual.
-- **The filter** at the bottom of a map counts that map's steps and fades back the ones outside "Left to automate" or "Automated".
+- **Cards**: every step is an Action card, coloured by who does it: blue for a human (`by`: a person or an area), green for AI (`agent`, or `ai`: a skill or an AI app). Reviews are yellow and states grey. Its rows are a small label and plain text: IN (`inputs`), OUT (the object and the state it moves to), TOOLS, BY (who, then Human or AI) and OWNER (`owner`).
+- **Reviews** (Paper: "Workmap · map nodes", ⑧–⑩): "Needs review" in the step window puts a review step on the arrow after the action (`after`), and moves what's to its right along to make room. Approved carries on to where the action went; Changes needed is a dashed line back to the action. A review says where it's asked (`review.via`, `review.where`), what to check (`review.checks`) and how the reviewer answers (`review.approved`, `review.changes`). Turning it off, or removing the review, puts the action's arrow back.
+- **To finish**: a step that isn't finished is paler with a dashed edge and lists what's left, the next thing in bold. An action needs who does it and how (an instructions file, `instructions` or `step`); a review needs who reviews, where it's asked, what to check and how they answer. The bar at the bottom of the map counts ready steps; "Show N to finish" fades the rest. The logic is in [step-model.mjs](../src/features/processes/step-model.mjs).
+- **Display**, top right of the map, picks which rows cards show: Simple (just BY), Everything, or any mix. Each person's choice is kept in their browser.
+- **The step window** asks "Who does it?": Human (a person or an area) or AI (an agent, a skill or an AI app). Choosing AI makes the step automatic and automated.
 - **The score** in the row under a process's title weighs manual 0, AI-assisted half and automated in full over all its steps, including subprocesses. "Possible" uses each step's `automation_potential`. External changes aren't counted.
 
 The logic is in [automation.mjs](../src/features/processes/automation.mjs).

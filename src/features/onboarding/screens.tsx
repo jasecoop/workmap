@@ -933,7 +933,7 @@ function ReadyScreen({ answers, heading, profile, claudeCode, briefKept }: Scree
           <Title
             heading={heading}
             title="Building your Workmap"
-            help="Claude Code is setting up your departments, records and processes. Keep Claude Code open; this page updates by itself."
+            help="Claude Code is setting up your areas, records and processes. Keep Claude Code open; this page updates by itself."
           />
         </div>
         {(!claudeCode || notPickedUp(status, waited)) && (

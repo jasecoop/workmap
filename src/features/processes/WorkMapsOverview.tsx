@@ -52,7 +52,7 @@ export function WorkMapsOverview() {
           <span className="wmo-intro-icon">
             <SubprocessIcon />
           </span>
-          <strong>Zoom into the detail</strong>
+          <strong>Open up the detail</strong>
           <span>Any step can open into a map of its own.</span>
         </li>
         <li>
@@ -106,7 +106,7 @@ function MapTable({
     <div className="wmo-table" role="table" aria-label={label}>
       <div className="wmo-row wmo-head" role="row">
         <span role="columnheader">{label}</span>
-        <span role="columnheader">Department</span>
+        <span role="columnheader">Area</span>
         <span role="columnheader">Owner</span>
         <span role="columnheader">Steps</span>
       </div>

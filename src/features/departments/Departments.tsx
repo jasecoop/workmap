@@ -20,14 +20,14 @@ export function Departments() {
   );
   const unassigned = processes.filter((p) => !p.group);
   return (
-    <section className="blocks-page" aria-label="Departments">
+    <section className="blocks-page" aria-label="Areas">
       <BlocksHeader
-        title="Departments"
+        title="Areas"
         count={brain.groups.length}
-        description="The teams responsible for your company’s work. Each one owns its objects and workflows."
+        description="The areas responsible for work, e.g. teams, departments. Each one owns its objects and workflows."
       />
       <BlocksToolbar
-        label="Find a department"
+        label="Find an area"
         query={query}
         onQuery={setQuery}
       />
@@ -68,8 +68,8 @@ export function Departments() {
         <div className="blocks-empty">
           <strong>
             {brain.groups.length
-              ? "No departments match"
-              : "No departments yet"}
+              ? "No areas match"
+              : "No areas yet"}
           </strong>
           {brain.groups.length
             ? "Try a different search."
@@ -83,10 +83,10 @@ export function Departments() {
               <Workflow />
             </span>
             <span>
-              <b>{referenceText(p.title)}</b> doesn’t belong to a department
+              <b>{referenceText(p.title)}</b> doesn’t belong to an area
               yet.
             </span>
-            <a href={`#/processes/${p.id}/edit`}>Choose a department</a>
+            <a href={`#/processes/${p.id}/edit`}>Choose an area</a>
           </div>
         ))}
     </section>

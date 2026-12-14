@@ -39,7 +39,7 @@ export function BlocksToolbar({
   department,
   onDepartment,
   options,
-  optionsLabel = "Department",
+  optionsLabel = "Area",
 }: {
   label: string;
   query: string;

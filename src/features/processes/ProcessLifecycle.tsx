@@ -42,10 +42,14 @@ import {
   Diamond,
   GitFork,
   ListChecks,
+  Bot,
+  Check,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ChooserWindow,
+  ADDABLE_TYPES,
   ELEMENT_TYPES,
   ElementWindow,
   Segmented,
@@ -53,7 +57,10 @@ import {
   type ElementTone,
 } from "./ElementWindow";
 import {
-  StepAutomationFields,
+  NeedsReviewField,
+  ReviewFields,
+  StepWhoFields,
+  StepOwnerFields,
   WorkflowChooser,
 } from "./ElementForms";
 import {
@@ -87,17 +94,12 @@ import "./lifecycle.css";
 import { StartEditor } from "./StartEditor";
 import { ChoiceSelect } from "@/components/choice-select";
 import {
-  AutomationFilterBar,
+  ReadyBar,
   StepStatusLine,
   stepStatus,
   type StepStatus,
 } from "./StepStatus";
-import {
-  automationSummary,
-  isCountedStep,
-  matchesFilter,
-  type AutomationFilter,
-} from "./automation.mjs";
+import { isCountedStep } from "./automation.mjs";
 import { startLabel, newStartEvent } from "./process-starts";
 import { EntityName, EntityNameInput } from "./EntityName";
 import { toolTint } from "../onboarding/onboarding-tools";
@@ -109,12 +111,26 @@ import {
   showInside,
 } from "./process-navigation";
 import { useCardMotion } from "../diagram/use-card-motion";
+import { StepCardRows, stepCardInfo, type StepCardInfo } from "./StepCard";
+import { useCardDisplay, type CardDisplay } from "./card-display";
+import { DisplayMenu } from "./DisplayMenu";
+import {
+  addReview,
+  finishParts,
+  isFinished,
+  isReview,
+  readiness,
+  removeReview,
+  reviewOf,
+  whoOf,
+  type FinishPart,
+  type Who,
+} from "./step-model.mjs";
 import {
   graphLayout,
   miniature,
   transitionPorts,
   automaticPorts,
-  zoomTarget,
   parentCamera,
   type PortSide,
 } from "./process-map-geometry";
@@ -152,10 +168,18 @@ type GraphData = {
         stale: boolean;
       }
     | "missing";
+  // A step's rows (IN, OUT, TOOLS, BY, OWNER, approval) and which to show.
+  step?: StepCardInfo;
+  display?: CardDisplay;
   // Faded back by the map's automation filter.
   faded?: boolean;
   // A decision's answers, each with a dot to drag onto where it leads.
   answers?: string[];
+  // Who does a step (its colour), whether it's a review, and what's left
+  // before it's finished.
+  who?: Who | null;
+  review?: boolean;
+  finish?: FinishPart[];
 };
 /** A decision's answers (Yes, No): rename, reorder by default, remove or
  * add them. Each is joined to a step by dragging its dot on the map. */
@@ -289,8 +313,9 @@ function cardFile(
   containerId: string,
   t: LifecycleTransition,
 ): GraphData["stepFile"] {
+  // A review's instructions are its own fields (where, checks, answers).
   if (!t.file)
-    return t.instructions?.length || t.step ? undefined : "missing";
+    return t.instructions?.length || t.step || t.review ? undefined : "missing";
   const info = brain.stepFiles?.[processId]?.[`${containerId}/${t.id}`];
   const [path, section] = t.file.split(/#(.*)/s);
   const parts = path.split("/");
@@ -315,7 +340,14 @@ type GraphNode = Node<GraphData, "element" | "decision">;
 type Selection =
   | { kind: "start"; original?: string; value: ProcessStart }
   | { kind: "state"; original?: string; value: LifecycleState }
-  | { kind: "transition"; original?: string; value: LifecycleTransition }
+  | {
+      kind: "transition";
+      original?: string;
+      value: LifecycleTransition;
+      /** Set when "Needs review" is changed in the window: who reviews (a
+       * person's or area's ID, "" for not chosen yet), or null for off. */
+      reviewer?: string | null;
+    }
   | { kind: "container"; original?: string; value: ProcessContainer }
   | { kind: "reference"; original?: string; value: ProcessReference }
   | { kind: "handoff"; original?: string; value: ProcessHandoff }
@@ -340,8 +372,8 @@ const labels = {
   state: "State",
   action: "Action",
   automation: "Automation",
-  subprocess: "Subprocess",
-  reference: "Existing workflow",
+  subprocess: "Workmap",
+  reference: "Existing Workmap",
   decision: "Decision",
 };
 // Title, help line and tile for the centred window.
@@ -378,9 +410,7 @@ function windowInfo(
     case "state":
       return pick("state", "state");
     case "transition":
-      return selection.value.trigger === "automatic"
-        ? pick("automation", "automation")
-        : pick("action", "action");
+      return pick("action", selection.value.review ? "review" : "action");
     case "reference":
       return isNew
         ? {
@@ -477,7 +507,7 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
   const Icon = icons[data.kind];
   return (
     <div
-      className={`process-map-element element-${data.kind} ${selected ? "is-selected" : ""} ${data.tools?.length ? "has-tools" : ""} ${data.faded ? "is-faded" : ""} ${data.status?.approval ? "has-approval" : ""}`}
+      className={`process-map-element element-${data.kind} ${data.review ? "is-review" : data.who ? `who-${data.who}` : ""} ${data.finish ? "to-finish" : ""} ${selected ? "is-selected" : ""} ${data.tools?.length ? "has-tools" : ""} ${data.faded ? "is-faded" : ""} ${data.status?.approval ? "has-approval" : ""}`}
       style={
         data.group
           ? ({ "--process-group-color": data.group.color } as CSSProperties)
@@ -505,9 +535,22 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             </span>
             <span className="process-map-kind">
               <Icon size={13} />
-              Process
+              Workmap
             </span>
           </div>
+        ) : data.kind === "action" ? (
+          <span className="process-map-kind">
+            <ArrowRight size={14} />
+            {data.review ? (
+              <UserCheck size={14} />
+            ) : data.who === "ai" ? (
+              <Bot size={14} />
+            ) : data.who === "human" ? (
+              <User size={14} />
+            ) : null}
+            {data.review ? "Review" : "Action"}
+            {data.finish && <span className="step-to-finish-tag">To finish</span>}
+          </span>
         ) : (
           <span className="process-map-kind">
             <Icon size={14} />
@@ -519,7 +562,9 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             title={data.title}
             mentions={data.mentions}
             onEdit={
-              data.kind === "reference" ? (data.enter ?? data.open) : data.open
+              data.kind === "reference" || data.kind === "subprocess"
+                ? (data.enter ?? data.open)
+                : data.open
             }
           />
         </div>
@@ -557,11 +602,30 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             ))}
             {!data.preview.nodes.length && (
               <text x="144" y="54" textAnchor="middle">
-                Empty process · zoom in to build
+                Empty Workmap · open it to build
               </text>
             )}
           </svg>
         )}
+        {data.finish ? (
+          <ul className="step-finish-list" aria-label="To finish">
+            {data.finish.map((part) => (
+              <li
+                key={part.key}
+                data-done={part.done || undefined}
+                data-next={
+                  part === data.finish!.find((p) => !p.done) || undefined
+                }
+              >
+                {part.done ? <Check aria-hidden="true" /> : <i aria-hidden="true" />}
+                {part.label}
+              </li>
+            ))}
+          </ul>
+        ) : data.step && data.display ? (
+          <StepCardRows info={data.step} display={data.display} />
+        ) : (
+          <>
         {!!data.tools?.length && (
           <ul className="process-step-tools" aria-label="Tools used">
             {data.tools.map((tool) => (
@@ -572,6 +636,16 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             ))}
           </ul>
         )}
+        {data.status?.approval && (
+          <span className="step-approval">
+            <UserCheck aria-hidden="true" />
+            Needs approval · {data.status.approval}
+          </span>
+        )}
+          </>
+        )}
+        {!data.finish && (!data.display || data.display.file) && (
+          <>
         {data.stepFile === "missing" ? (
           <span className="process-step-file" data-missing="true">
             <Plus aria-hidden="true" />
@@ -596,14 +670,12 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             </span>
           )
         )}
-        {data.status?.approval && (
-          <span className="step-approval">
-            <UserCheck aria-hidden="true" />
-            Needs approval · {data.status.approval}
-          </span>
+          </>
         )}
         <div className="process-card-footer">
-          {data.status ? (
+          {data.step ? (
+            !data.step.level && <small>{data.subtitle}</small>
+          ) : data.status ? (
             <StepStatusLine status={data.status} />
           ) : (
             <small>{data.subtitle}</small>
@@ -719,7 +791,10 @@ export function ProcessLifecycle({
       : "";
   });
   // The map's automation filter: all steps, what's left, or what's automated.
-  const [stepFilter, setStepFilter] = useState<AutomationFilter>("all");
+  // "Show N to finish": fades the finished steps so the gaps stand out.
+  const [finishOnly, setFinishOnly] = useState(false);
+  // What step cards show: each person's own choice.
+  const [display, setDisplay] = useCardDisplay();
   const [chooser, setChooser] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(() => {
     const { inside, step } = mapParams();
@@ -741,20 +816,6 @@ export function ProcessLifecycle({
   const flow = useRef<ReactFlowInstance<GraphNode, Edge> | null>(null);
   const motion = useCardMotion();
   const [cameras, setCameras] = useState<Record<string, Viewport>>({});
-  const zoomStart = useRef(1);
-  const zoomLock = useRef(false);
-  const zoomTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  useEffect(() => () => clearTimeout(zoomTimer.current), []);
-  function pauseZoom() {
-    zoomLock.current = true;
-    clearTimeout(zoomTimer.current);
-    zoomTimer.current = setTimeout(() => {
-      zoomLock.current = false;
-    }, 650);
-  }
-  const explicitZoom = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const dragStart = useRef<Lifecycle | null>(null);
   const model = draft.model;
@@ -832,7 +893,6 @@ export function ProcessLifecycle({
         );
     }
     setCameras(nextCameras);
-    pauseZoom();
     motion.end();
     setFocus(id);
     setSelection(null);
@@ -1027,7 +1087,16 @@ export function ProcessLifecycle({
           y: a >= 0 && b >= 0 ? (from.y + to.y) / 2 : 224 + i * 160,
         },
         data: {
-          kind: t.trigger === "automatic" ? "automation" : "action",
+          // One kind of step: who does it shows in its colour and icon.
+          kind: "action",
+          who: whoOf(t),
+          review: isReview(t),
+          finish:
+            t.trigger === "external" || isFinished(t)
+              ? undefined
+              : finishParts(t),
+          step: stepCardInfo(t, c),
+          display,
           mentions: t.mentions,
           tools: (t.tools ?? []).map((id) => ({
             id,
@@ -1044,7 +1113,7 @@ export function ProcessLifecycle({
                 : "Manual action",
           status: isCountedStep(t) ? stepStatus(t) : undefined,
           stepFile: cardFile(process.id, c.id, t),
-          faded: !matchesFilter(t, stepFilter),
+          faded: finishOnly && isFinished(t),
           open: () =>
             setSelection({
               kind: "transition",
@@ -1176,6 +1245,10 @@ export function ProcessLifecycle({
   );
   const edges: Edge[] = c.transitions.flatMap((t) =>
     [
+      // A review comes straight after the action it checks.
+      ...(t.after && c.transitions.some((x) => x.id === t.after)
+        ? [{ id: `${t.id}:in`, source: tid(t.after), target: tid(t.id) }]
+        : []),
       ...(t.from === null
         ? []
         : [
@@ -1215,7 +1288,9 @@ export function ProcessLifecycle({
       const why =
         edge.id.endsWith(":in") && !answerPort && (viaDecision || t.optional)
           ? (t.when ?? (t.default ? "Otherwise" : ""))
-          : "";
+          : t.review && edge.id.endsWith(":out")
+            ? "Approved"
+            : "";
       return {
         ...edge,
         sourceHandle: ports[0],
@@ -1235,7 +1310,15 @@ export function ProcessLifecycle({
             ? { strokeDasharray: "5 5" }
             : {}),
         },
-        ...(why
+        ...(why === "Approved"
+          ? {
+              label: why,
+              labelStyle: { fontSize: 11, fontWeight: 600, fill: "#ffffff" },
+              labelBgStyle: { fill: "#1b2735" },
+              labelBgPadding: [8, 3] as [number, number],
+              labelBgBorderRadius: 999,
+            }
+          : why
           ? {
               label: why,
               labelStyle: { fontSize: 12, fontWeight: 600, fill: "#0a0a0a" },
@@ -1255,6 +1338,39 @@ export function ProcessLifecycle({
             }
           : {}),
       };
+    }),
+  );
+  // Changes needed: a dashed line from a review back to its action, below
+  // the path so it never crosses it.
+  edges.push(
+    ...c.transitions.flatMap((t) => {
+      if (!t.review || !t.after) return [];
+      const from = nodes.find((n) => n.id === tid(t.id)),
+        to = nodes.find((n) => n.id === tid(t.after!));
+      if (!from || !to) return [];
+      return [
+        {
+          id: `${t.id}:back`,
+          source: from.id,
+          target: to.id,
+          sourceHandle: "bottom",
+          targetHandle: "bottom",
+          type: "smoothstep",
+          pathOptions: { borderRadius: 12, offset: 40 },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: "#c2410c",
+            width: 14,
+            height: 14,
+          },
+          style: { stroke: "#c2410c", strokeWidth: 1.5, strokeDasharray: "5 4" },
+          label: "Changes needed",
+          labelStyle: { fontSize: 11, fontWeight: 600, fill: "#9a3412" },
+          labelBgStyle: { fill: "#fff1ea" },
+          labelBgPadding: [6, 3] as [number, number],
+          labelBgBorderRadius: 999,
+        },
+      ];
     }),
   );
   edges.push(
@@ -1687,13 +1803,61 @@ export function ProcessLifecycle({
         );
         return;
       }
-      patch({
-        transitions: selection.original
-          ? c.transitions.map((item) =>
-              item.id === selection.original ? t : item,
-            )
-          : [...c.transitions, t],
-      });
+      // An older sign-off (`approval`) becomes a review step once the step
+      // is saved here.
+      const reviewer =
+        selection.reviewer !== undefined
+          ? selection.reviewer
+          : t.approval && !t.review
+            ? t.approval
+            : undefined;
+      if (reviewer !== undefined) delete t.approval;
+      let transitions = selection.original
+        ? c.transitions.map((item) =>
+            item.id === selection.original ? t : item,
+          )
+        : [...c.transitions, t];
+      // "Needs review" puts a review on the arrow after this step, changes
+      // who does it, or takes it off again.
+      if (reviewer !== undefined && !t.review) {
+        const existing = reviewOf(transitions, t.id);
+        if (reviewer === null) {
+          if (existing) transitions = removeReview(transitions, existing.id);
+        } else if (existing)
+          transitions = transitions.map((x) =>
+            x.id === existing.id ? { ...x, by: reviewer || null } : x,
+          );
+        else {
+          const id = uid("review");
+          transitions = addReview(transitions, t.id, id, reviewer);
+          // Make room: the review takes the place straight after the action
+          // and everything to its right moves along, so the path still
+          // reads left to right.
+          const at = t.position;
+          if (at) {
+            const room = 288;
+            const along = <T extends { position?: CanvasPosition }>(item: T) =>
+              item.position && item.position.x > at.x
+                ? { ...item, position: { ...item.position, x: item.position.x + room } }
+                : item;
+            transitions = transitions.map((x) =>
+              x.id === id
+                ? { ...x, position: { x: at.x + room, y: at.y } }
+                : along(x),
+            );
+            patch({
+              transitions,
+              states: c.states.map(along),
+              starts: (c.starts ?? []).map(along),
+              decisions: (c.decisions ?? []).map(along),
+              references: (c.references ?? []).map(along),
+            });
+            setSelection(null);
+            return;
+          }
+        }
+      }
+      patch({ transitions });
     } else if (selection.kind === "reference") {
       if (
         !selection.value.process ||
@@ -1831,11 +1995,20 @@ export function ProcessLifecycle({
           to: t.to === selection.original ? null : t.to,
         })),
       });
-    if (selection.kind === "transition")
+    if (selection.kind === "transition") {
+      const gone = c.transitions.find((t) => t.id === selection.original);
+      // A review comes off the path and its action leads on again; an
+      // action takes its review with it.
+      const review = reviewOf(c.transitions, selection.original);
       patch({
         starts: disconnectStarts(tid(selection.original)),
-        transitions: c.transitions.filter((t) => t.id !== selection.original),
+        transitions: gone?.review
+          ? removeReview(c.transitions, gone.id)
+          : c.transitions.filter(
+              (t) => t.id !== selection.original && t.id !== review?.id,
+            ),
       });
+    }
     if (selection.kind === "container" && selection.original !== c.id) {
       const ids = new Set([selection.original]);
       let changed = true;
@@ -1987,7 +2160,14 @@ export function ProcessLifecycle({
             }}
             onNodeClick={(_, node) => {
               setError("");
-              if (node.data.kind === "reference") node.data.enter?.();
+              // A process card opens that process; its settings stay one
+              // button away on the card.
+              if (
+                (node.data.kind === "reference" ||
+                  node.data.kind === "subprocess") &&
+                node.data.enter
+              )
+                node.data.enter();
               else node.data.open();
             }}
             onNodeDoubleClick={(_, node) => node.data.enter?.()}
@@ -2010,65 +2190,6 @@ export function ProcessLifecycle({
                   target,
                   targetHandle: null,
                 });
-            }}
-            onMoveStart={(_, viewport) => {
-              zoomStart.current = viewport.zoom;
-            }}
-            onMoveEnd={(event, viewport) => {
-              const intentional = !!event || explicitZoom.current;
-              explicitZoom.current = false;
-              if (
-                !intentional ||
-                zoomLock.current ||
-                selection ||
-                chooser ||
-                dragStart.current
-              )
-                return;
-              if (
-                viewport.zoom < zoomStart.current - 0.001 &&
-                viewport.zoom < 0.55 &&
-                c.parent
-              ) {
-                enter(c.parent, true);
-                return;
-              }
-              if (
-                viewport.zoom < zoomStart.current - 0.001 &&
-                viewport.zoom < 0.55 &&
-                !c.parent &&
-                trail.length
-              ) {
-                window.location.assign(
-                  processHref(trail.at(-1)!, trail.slice(0, -1)),
-                );
-                return;
-              }
-              if (viewport.zoom <= zoomStart.current + 0.001 || !stage.current)
-                return;
-              const rect = stage.current.getBoundingClientRect();
-              const pointer =
-                event && "clientX" in event
-                  ? {
-                      x: event.clientX - rect.left,
-                      y: event.clientY - rect.top,
-                    }
-                  : event &&
-                      "changedTouches" in event &&
-                      event.changedTouches.length
-                    ? {
-                        x: event.changedTouches[0].clientX - rect.left,
-                        y: event.changedTouches[0].clientY - rect.top,
-                      }
-                    : { x: rect.width / 2, y: rect.height / 2 };
-              const target = zoomTarget(layout.nodes, viewport, pointer);
-              if (target) {
-                const reference = (c.references ?? []).find(
-                  (ref) => `reference:${ref.id}` === target,
-                );
-                if (reference) openReferenced(reference.process);
-                else enter(target);
-              }
             }}
             onEdgeClick={(_, edge) => {
               const start = (c.starts ?? []).find(
@@ -2095,7 +2216,9 @@ export function ProcessLifecycle({
               }
               const t = c.transitions.find(
                 (item) =>
-                  edge.id === `${item.id}:in` || edge.id === `${item.id}:out`,
+                  edge.id === `${item.id}:in` ||
+                  edge.id === `${item.id}:out` ||
+                  edge.id === `${item.id}:back`,
               );
               if (t)
                 setSelection({
@@ -2135,19 +2258,7 @@ export function ProcessLifecycle({
             aria-label={`${c.title} process map`}
           >
             <VeroniGrid />
-            <Controls
-              showInteractive={false}
-              fitViewOptions={fitOptions}
-              onZoomIn={() => {
-                explicitZoom.current = true;
-              }}
-              onZoomOut={() => {
-                explicitZoom.current = true;
-              }}
-              onFitView={() => {
-                pauseZoom();
-              }}
-            />
+            <Controls showInteractive={false} fitViewOptions={fitOptions} />
           </ReactFlow>
           {!nodes.length && (
             <div className="process-map-empty">
@@ -2169,17 +2280,18 @@ export function ProcessLifecycle({
               </Button>
             </div>
           )}
-          {/* How automated this map is, and what's left. */}
-          {automationSummary(c.transitions).total > 0 && (
-            <AutomationFilterBar
-              summary={automationSummary(c.transitions)}
-              filter={stepFilter}
-              onChange={setStepFilter}
+          {/* How many steps are finished, and the ones still to finish. */}
+          {readiness(c.transitions).total > 0 && (
+            <ReadyBar
+              steps={c.transitions}
+              finishOnly={finishOnly}
+              onChange={setFinishOnly}
             />
           )}
           {/* Map actions sit in the top-right corner, opposite the path. */}
           <div className="process-map-toolbar">
             <div className="process-map-tools">
+              <DisplayMenu display={display} onChange={setDisplay} />
               <Button
                 variant="ghost"
                 size="sm"
@@ -2214,7 +2326,7 @@ export function ProcessLifecycle({
             aria-label="Add to this map"
             aria-orientation="vertical"
           >
-            {ELEMENT_TYPES.map((t) => (
+            {ADDABLE_TYPES.map((t) => (
               <button
                 key={t.kind}
                 type="button"
@@ -2324,7 +2436,7 @@ export function ProcessLifecycle({
         </div>
         <footer className="process-map-footer">
           <span>
-            Drag to arrange · Zoom into subprocesses · Zoom out to return
+            Drag to arrange · Open a Workmap to see inside it
           </span>
           <span>
             {(c.starts ?? []).length > 0 && `${c.starts!.length} starts · `}
@@ -2378,7 +2490,9 @@ export function ProcessLifecycle({
             {...(selection.kind === "transition"
               ? {
                   size: "step" as const,
-                  eyebrow: `${selection.value.trigger === "automatic" ? "Automation" : "Action"} · ${referenceText(process.title)}`,
+                  eyebrow: selection.value.review
+                    ? `Review · after ${referenceText(c.transitions.find((x) => x.id === selection.value.after)?.title ?? "an action")}`
+                    : `Action · ${referenceText(process.title)}`,
                   heading: (
                     <div className="step-window-name">
                       <EntityNameInput
@@ -2514,6 +2628,7 @@ export function ProcessLifecycle({
                 {selection.kind === "transition" && (
                   <div className="step-layout">
                     <div className="step-main">
+                      {selection.value.review ? null : (
                       <StatusChange
                         from={selection.value.from}
                         to={selection.value.to}
@@ -2528,6 +2643,7 @@ export function ProcessLifecycle({
                           })
                         }
                       />
+                      )}
                       {selection.value.trigger === "external" ? (
                         <section className="step-section">
                           <div className="step-section-heading">
@@ -2552,13 +2668,45 @@ export function ProcessLifecycle({
                           </WindowField>
                         </section>
                       ) : (
-                        <StepAutomationFields
-                          value={selection.value}
-                          onChange={(value) =>
-                            setSelection({ ...selection, value })
-                          }
-                        />
+                        <>
+                          <StepWhoFields
+                            value={selection.value}
+                            onChange={(value) =>
+                              setSelection({ ...selection, value })
+                            }
+                          />
+                          {selection.value.review ? (
+                            <ReviewFields
+                              value={selection.value}
+                              onChange={(value) =>
+                                setSelection({ ...selection, value })
+                              }
+                            />
+                          ) : (
+                            <NeedsReviewField
+                              title={selection.value.title}
+                              reviewer={(() => {
+                                if (selection.reviewer !== undefined)
+                                  return selection.reviewer;
+                                const existing = selection.original
+                                  ? reviewOf(c.transitions, selection.original)
+                                  : undefined;
+                                if (existing) return existing.by ?? "";
+                                return selection.value.approval ?? null;
+                              })()}
+                              onChange={(reviewer) =>
+                                setSelection({ ...selection, reviewer })
+                              }
+                            />
+                          )}
+                        </>
                       )}
+                      <StepOwnerFields
+                        value={selection.value}
+                        onChange={(value) =>
+                          setSelection({ ...selection, value })
+                        }
+                      />
                       <details
                         className="window-more step-advanced"
                         open={
@@ -2817,7 +2965,7 @@ export function ProcessLifecycle({
                         <EditorButton
                           kind="process"
                           id={selection.value.process}
-                          label="Edit workflow and department"
+                          label="Edit workflow and area"
                         />
                       </div>
                     )}

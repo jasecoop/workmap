@@ -86,7 +86,7 @@ export function EntityPicker({
               <Search aria-hidden="true" />
               <input
                 autoFocus
-                placeholder={`Search ${kind === "department" ? "departments" : "people"}`}
+                placeholder={`Search ${kind === "department" ? "areas" : "people"}`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -138,7 +138,7 @@ export function EntityPicker({
               <li className="entity-chooser-empty">
                 {all
                   ? "Nothing matches."
-                  : `No ${kind === "department" ? "departments" : "people"} yet.`}
+                  : `No ${kind === "department" ? "areas" : "people"} yet.`}
               </li>
             )}
           </ul>

@@ -407,7 +407,7 @@ export function Catalogue({ kind }: { kind: CatalogueKind }) {
               ? `No matching ${heading.title.toLowerCase()}`
               : `No ${heading.title.toLowerCase()} yet`}
           </strong>
-          {total ? "Try a different search or department." : heading.empty}
+          {total ? "Try a different search or area." : heading.empty}
           {total > 0 && (
             <>
               <br />

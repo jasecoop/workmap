@@ -613,7 +613,7 @@ export function DefinitionEditor() {
             <div className="editor-heading">
               <SheetTitle>
                 {draft.kind === "process" && draft.mode === "edit"
-                  ? "Edit process and department"
+                  ? "Edit process and area"
                   : `${draft.mode === "edit" ? "Edit" : "New"} ${draft.kind === "tool" ? str(draft.fields.resource_type) || "tool" : names[draft.kind]}`}
               </SheetTitle>
               <Button
@@ -716,7 +716,7 @@ export function DefinitionEditor() {
               {draft.kind === "person" && (
                 <>
                   <Field
-                    label="Department"
+                    label="Area"
                     required
                     value={f.group}
                     options={data.groups.map((g) => ({
@@ -844,7 +844,7 @@ export function DefinitionEditor() {
               {draft.kind === "process" && (
                 <>
                   <Field
-                    label="Responsible department"
+                    label="Responsible area"
                     value={f.group}
                     options={[
                       { value: "", label: "Not assigned" },
@@ -939,7 +939,7 @@ export function DefinitionEditor() {
               {draft.kind === "object" && (
                 <>
                   <Field
-                    label="Department"
+                    label="Area"
                     required
                     value={f.group}
                     options={data.groups.map((g) => ({
