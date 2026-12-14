@@ -1,6 +1,6 @@
 // The line at the bottom of a step's card: how it's done (manual, AI-assisted
 // or automated) and who does it. See automation.mjs for the levels.
-import { Bot, Hand, Sparkles, Zap, type LucideIcon } from "lucide-react";
+import { Bot, Hand, Info, Sparkles, Zap, type LucideIcon } from "lucide-react";
 import brain from "@/lib/brain";
 import {
   LEVEL_LABELS,
@@ -185,10 +185,13 @@ export function AutomationScore({
 // fades the rest so the ones still to finish stand out.
 export function ReadyBar({
   steps,
+  reviews = false,
   finishOnly,
   onChange,
 }: {
   steps: Parameters<typeof readiness>[0];
+  /** The map has review steps, so say what they need too. */
+  reviews?: boolean;
   finishOnly: boolean;
   onChange: (finishOnly: boolean) => void;
 }) {
@@ -198,6 +201,29 @@ export function ReadyBar({
       <div className="automation-progress">
         <span>
           {ready} of {total} {total === 1 ? "step" : "steps"} ready
+        </span>
+        {/* What "ready" means, on hover or focus (Paper board ⑪). */}
+        <span className="ready-bar-info">
+          <button
+            type="button"
+            aria-label="What ready means"
+            aria-describedby="ready-bar-tip"
+          >
+            <Info aria-hidden="true" />
+          </button>
+          <span id="ready-bar-tip" role="tooltip" className="ready-bar-tip">
+            <strong>A step is ready when it says</strong>
+            <span className="ready-bar-tip-list">
+              <span>Who does it</span>
+              <span>How it's done</span>
+            </span>
+            <small>
+              {reviews &&
+                "Reviews also say where they're asked, what to check and how they answer. "}
+              Ready means someone could pick it up, not that the work is
+              done.
+            </small>
+          </span>
         </span>
         <span className="ready-bar-cells" aria-hidden="true">
           {Array.from({ length: total }, (_, i) => (

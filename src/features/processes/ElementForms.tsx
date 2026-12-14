@@ -603,7 +603,7 @@ export function StepWhoFields({
     onChange(next);
   };
   return (
-    <section className="step-section">
+    <section className="step-section" data-finish="who">
       <WindowField label={question}>
         <Segmented
           label={question}
@@ -722,6 +722,7 @@ export function ReviewFields({
   const channel = REVIEW_CHANNELS.find(([v]) => v === review.via)?.[1];
   return (
     <section className="step-section review-fields">
+      <div data-finish="where">
       <WindowField label="Where is it asked?" hint="How the reviewer hears about it.">
         <div className="window-chips">
           {REVIEW_CHANNELS.map(([via, text]) => (
@@ -751,6 +752,8 @@ export function ReviewFields({
           />
         )}
       </WindowField>
+      </div>
+      <div data-finish="checks">
       <WindowField label="What do they check?" hint="One line each.">
         <textarea
           aria-label="What do they check?"
@@ -763,6 +766,8 @@ export function ReviewFields({
           }}
         />
       </WindowField>
+      </div>
+      <div data-finish="answers">
       <WindowField
         label="How do they answer?"
         hint={channel ? `What each answer looks like in ${channel}.` : "What each answer looks like."}
@@ -788,6 +793,7 @@ export function ReviewFields({
           </label>
         </div>
       </WindowField>
+      </div>
     </section>
   );
 }

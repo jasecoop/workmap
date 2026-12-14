@@ -1339,3 +1339,75 @@
   background: transparent;
   min-width: 0;
 }
+
+/* "Who asks": chips, then a type-to-search field (AskerInput). */
+.asker-chip > svg:first-child {
+  color: #737373;
+}
+.asker-combobox {
+  position: relative;
+  flex: 1 1 180px;
+  min-width: 180px;
+}
+.element-window .asker-combobox-input {
+  width: 100%;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px dashed #c4c4c4;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+.element-window .asker-combobox-input:focus {
+  border-style: solid;
+  border-color: #a3a3a3;
+  outline: none;
+}
+.asker-listbox {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+.asker-listbox-heading {
+  padding: 6px 8px 2px;
+  color: #737373;
+  font-size: 11px;
+  font-weight: 500;
+}
+.asker-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.asker-option[aria-selected="true"] {
+  background: #f0f0f0;
+}
+.asker-option svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: #737373;
+}
+.asker-option-new {
+  border-top: 1px solid #f0f0f0;
+  margin-top: 2px;
+}
+.element-tile[data-tone="sticky"] {
+  background: #fdf0b4;
+  color: #5c4a0a;
+}

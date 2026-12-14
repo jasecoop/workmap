@@ -56,6 +56,11 @@ export function compileLifecycle(
     );
     position(c);
     check(typeof c.notes === "string", "container notes must be text");
+    // A sub-process can name its own area and owner. Both optional.
+    if (c.group != null)
+      check(groups.some((g) => g.id === c.group), `unknown area ${c.group} on “${c.title}”`);
+    if (c.owner != null)
+      check(people.some((p) => p.id === c.owner), `unknown owner ${c.owner} on “${c.title}”`);
     check(
       c.parent === null || containers.some((p) => p.id === c.parent),
       `unknown parent ${c.parent}`,
@@ -346,6 +351,15 @@ export function compileLifecycle(
       check(!(t.default && t.optional), `“${t.title}” can't be both the default path and optional`);
     }
     // Decisions: one question at a state, answered by the steps leaving it.
+    // Sticky notes: free text anywhere on the map, connected to nothing.
+    const stickies = list(c.stickies ?? [], "sticky notes");
+    unique(stickies.map((s) => s.id), "sticky note ID");
+    for (const s of stickies) {
+      check(text(s.id) && /^[a-z][a-z0-9.-]*$/.test(s.id), "sticky note needs a stable ID");
+      check(typeof s.text === "string" && s.text.length <= 2000, "sticky note text must be up to 2,000 characters");
+      check(s.color === undefined || ["yellow", "pink", "blue", "green"].includes(s.color), "invalid sticky note colour");
+      position(s);
+    }
     const decisions = list(c.decisions ?? [], "decisions");
     unique(decisions.map((d) => d.id), "decision ID");
     unique(

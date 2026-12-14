@@ -12,6 +12,11 @@ export const CARD_FIELDS = [
   { key: "owner", label: "Owner", help: "An area or a person" },
   { key: "approvals", label: "Approvals" },
   { key: "file", label: "Instructions file" },
+  {
+    key: "checklist",
+    label: "Checklist",
+    help: "What a step still needs, and Ready when it's done",
+  },
 ] as const;
 
 export type CardField = (typeof CARD_FIELDS)[number]["key"];
@@ -21,7 +26,7 @@ const all = (on: boolean) =>
   Object.fromEntries(CARD_FIELDS.map((f) => [f.key, on])) as CardDisplay;
 
 export const PRESETS = {
-  simple: { ...all(false), doneBy: true },
+  simple: { ...all(false), doneBy: true, checklist: true },
   everything: all(true),
 } satisfies Record<string, CardDisplay>;
 
@@ -33,6 +38,7 @@ export const DEFAULT_DISPLAY: CardDisplay = {
   owner: true,
   approvals: true,
   file: true,
+  checklist: true,
 };
 
 export function presetOf(display: CardDisplay) {

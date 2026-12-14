@@ -2,7 +2,7 @@
 // opens its settings, then an optional name for the map.
 import { ChoiceSelect } from "@/components/choice-select";
 import { useState } from "react";
-import { Box, ListChecks, Workflow, X } from "lucide-react";
+import { Box, ListChecks, Workflow } from "lucide-react";
 import { ReferenceInput } from "../references/ReferenceInput";
 import { referenceText } from "../../lib/entity-references.mjs";
 import brain from "../../lib/brain";
@@ -15,6 +15,7 @@ import {
   WEEKDAYS,
 } from "./process-starts";
 import { ReadBack, Segmented, WindowField } from "./ElementWindow";
+import { AskerInput } from "./AskerInput";
 
 const MAIN: { kind: StartEvent["kind"]; help: string }[] = [
   { kind: "manual", help: "A person or team requests the work" },
@@ -34,13 +35,6 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const tools = brain.tools.filter(
   (t) => !t.resourceType || t.resourceType === "tool",
 );
-const askerName = (a: StartAsker) =>
-  a.person
-    ? (brain.people.find((p) => p.id === a.person)?.title ?? a.person)
-    : a.group
-      ? (brain.groups.find((g) => g.id === a.group)?.name ?? a.group)
-      : (a.name ?? "");
-
 export function StartEditor({
   value,
   onChange,
@@ -165,59 +159,10 @@ function Settings({
       if (!event.channels?.length) delete event.channels;
       setEvent(event);
     };
-    const taken = new Set(who.map((a) => a.person ?? a.group ?? ""));
     return (
       <div className="window-option-settings">
         <WindowField label="Who asks" optional>
-          <div className="window-chips">
-            {who.map((a, i) => (
-              <span key={i} className="window-chip">
-                {askerName(a)}
-                <button
-                  type="button"
-                  aria-label={`Remove ${askerName(a)}`}
-                  onClick={() => set({ who: who.filter((_, j) => j !== i) })}
-                >
-                  <X />
-                </button>
-              </span>
-            ))}
-            <select
-              aria-label="Add who asks"
-              className="window-chip-add"
-              value=""
-              onChange={(event) => {
-                const [type, id] = event.target.value.split(":");
-                if (id)
-                  set({
-                    who: [
-                      ...who,
-                      type === "person" ? { person: id } : { group: id },
-                    ],
-                  });
-              }}
-            >
-              <option value="">+ Add</option>
-              <optgroup label="Areas">
-                {brain.groups
-                  .filter((g) => !taken.has(g.id))
-                  .map((g) => (
-                    <option key={g.id} value={`group:${g.id}`}>
-                      {g.name}
-                    </option>
-                  ))}
-              </optgroup>
-              <optgroup label="People">
-                {brain.people
-                  .filter((p) => !taken.has(p.id))
-                  .map((p) => (
-                    <option key={p.id} value={`person:${p.id}`}>
-                      {p.title}
-                    </option>
-                  ))}
-              </optgroup>
-            </select>
-          </div>
+          <AskerInput value={who} onChange={(next) => set({ who: next })} />
         </WindowField>
         <WindowField label="Where requests come in" optional>
           {tools.length ? (

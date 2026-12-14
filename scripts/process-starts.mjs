@@ -119,17 +119,19 @@ export function validateStarts(
         );
     }
     if (event.kind === "manual") {
-      // Who asks (people, departments or plain names), and where requests
-      // come in (tool IDs). Both optional.
+      // Who asks (people, departments, objects such as a customer, or plain
+      // names), and where requests come in (tool IDs). Both optional.
       if (event.who !== undefined) {
         check(Array.isArray(event.who), "start askers must be a list");
         for (const who of event.who) {
-          const keys = ["person", "group", "name"].filter((k) => who?.[k] != null);
-          check(keys.length === 1, "each asker is one person, department or name");
+          const keys = ["person", "group", "object", "name"].filter((k) => who?.[k] != null);
+          check(keys.length === 1, "each asker is one person, department, object or name");
           if (who.person != null)
             check(people.some((p) => p.id === who.person), `unknown person ${who.person}`);
           if (who.group != null)
             check(groups.some((g) => g.id === who.group), `unknown department ${who.group}`);
+          if (who.object != null)
+            check(objects.some((o) => o.id === who.object), `unknown asking object ${who.object}`);
           if (who.name != null) check(text(who.name), "an asker's name must be text");
         }
       }

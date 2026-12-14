@@ -326,6 +326,7 @@ export function InstructionsEditor({
     <aside
       className="step-instructions"
       aria-labelledby="step-instructions-title"
+      data-finish="how"
     >
       <div className="step-instructions-heading">
         <h3 id="step-instructions-title">

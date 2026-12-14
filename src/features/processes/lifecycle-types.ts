@@ -92,7 +92,13 @@ export type StepReview = {
   /** What Changes needed looks like, e.g. "Reply in the thread". */
   changes?: string;
 };
-export type StartAsker ={ person?: string; group?: string; name?: string };
+/** Who asks: one person, area, object (e.g. a customer) or a typed name. */
+export type StartAsker = {
+  person?: string;
+  group?: string;
+  object?: string;
+  name?: string;
+};
 export type StartEvent =
   | { kind: "parent" }
   | { kind: "manual"; who?: StartAsker[]; channels?: string[] }
@@ -137,6 +143,8 @@ export type ProcessContainer = {
   handoffs?: ProcessHandoff[];
   /** Forks: a question asked at a state, answered by the steps leaving it. */
   decisions?: ProcessDecision[];
+  /** Sticky notes on this map. */
+  stickies?: ProcessSticky[];
   position?: CanvasPosition;
   id: string;
   title: string;
@@ -144,6 +152,10 @@ export type ProcessContainer = {
   state_property: string | null;
   parent: string | null;
   notes: string;
+  /** A sub-process's own area (department ID); else its process's. */
+  group?: string | null;
+  /** A sub-process's own owner (person ID); else its process's. */
+  owner?: string | null;
   states: LifecycleState[];
   transitions: LifecycleTransition[];
   issues?: string[];
@@ -208,6 +220,14 @@ export type StepOutput = {
 
 /** A fork in a map: one question, asked when work reaches state `at`. The
  * steps leaving that state are its answers (each with `when`). */
+/** A sticky note: free text placed anywhere on a map. Not part of the
+ * process; nothing connects to it. */
+export type ProcessSticky = {
+  id: string;
+  text: string;
+  color?: "yellow" | "pink" | "blue" | "green";
+  position?: CanvasPosition;
+};
 export type ProcessDecision = {
   id: string;
   /** The state where it's asked; null until a state is connected to it. */

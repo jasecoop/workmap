@@ -8,6 +8,7 @@ import {
   Play,
   Plus,
   Square,
+  StickyNote,
   Workflow,
   X,
   Zap,
@@ -23,7 +24,8 @@ export type ElementTone =
   | "subprocess"
   | "workflow"
   | "settings"
-  | "decision";
+  | "decision"
+  | "sticky";
 
 export const ELEMENT_TYPES: {
   kind:
@@ -33,7 +35,8 @@ export const ELEMENT_TYPES: {
     | "automation"
     | "subprocess"
     | "reference"
-    | "decision";
+    | "decision"
+    | "sticky";
   tone: ElementTone;
   icon: LucideIcon;
   title: string;
@@ -87,6 +90,13 @@ export const ELEMENT_TYPES: {
     icon: Workflow,
     title: "Existing Workmap",
     help: "Reuse a Workmap you've already mapped",
+  },
+  {
+    kind: "sticky",
+    tone: "sticky",
+    icon: StickyNote,
+    title: "Sticky note",
+    help: "A note you can put anywhere on the map",
   },
 ];
 
@@ -214,22 +224,28 @@ export function ChooserWindow({
       onClose={onClose}
     >
       <div className="element-chooser">
-        {ADDABLE_TYPES.map(({ kind, tone, icon: Icon, title, help }) => (
-          <button
-            key={kind}
-            type="button"
-            className="element-choice"
-            onClick={() => onChoose(kind)}
-          >
-            <span className="element-tile" data-tone={tone} aria-hidden="true">
-              <Icon />
-            </span>
-            <span>
-              <strong>{title}</strong>
-              <small>{help}</small>
-            </span>
-          </button>
-        ))}
+        {ADDABLE_TYPES.filter((t) => t.kind !== "sticky").map(
+          ({ kind, tone, icon: Icon, title, help }) => (
+            <button
+              key={kind}
+              type="button"
+              className="element-choice"
+              onClick={() => onChoose(kind)}
+            >
+              <span
+                className="element-tile"
+                data-tone={tone}
+                aria-hidden="true"
+              >
+                <Icon />
+              </span>
+              <span>
+                <strong>{title}</strong>
+                <small>{help}</small>
+              </span>
+            </button>
+          ),
+        )}
       </div>
     </ElementWindow>
   );

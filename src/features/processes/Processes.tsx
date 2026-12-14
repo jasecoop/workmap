@@ -86,15 +86,18 @@ export function ProcessWorkspace({
       window.location.assign(automationRoute(id, stepId));
     else setSelected(stepId);
   }
+  // Inside a sub-process of the main map, show the sub-process like any
+  // other workflow: its own title, description and info strip.
+  const atMain = mainMap && !inner;
   return (
     <section className="process-page process-workspace">
       <div className="process-heading">
         <div className="process-heading-text">
           <div className="process-title">
-            {mainMap && <Workflow size={24} />}
+            {atMain && <Workflow size={24} />}
             {/* The main map is named after the business itself. */}
             <h1>
-              {mainMap ? (
+              {atMain ? (
                 companyName
               ) : inner ? (
                 inner.title
@@ -102,14 +105,14 @@ export function ProcessWorkspace({
                 <ReferenceText text={process.title} links={false} />
               )}
             </h1>
-            {!mainMap && (
+            {!atMain && (
               <span className="process-kind-tag">
                 <Workflow aria-hidden="true" />
-                Process
+                {inner ? "Sub-process" : "Process"}
               </span>
             )}
           </div>
-          {!mainMap && !inner && (
+          {!inner && process.summary && (
             <p className="process-map-summary">
               <ReferenceText text={process.summary} links={false} />
             </p>
@@ -117,9 +120,11 @@ export function ProcessWorkspace({
           {inner?.notes && <p className="process-map-summary">{inner.notes}</p>}
         </div>
       </div>
-      {/* A subprocess gets the same header as its process: department and
-          owner are the process's own; the automation score counts its steps. */}
-      {!mainMap && <ProcessInfoStrip process={process} inside={inner?.id} />}
+      {/* Every map gets the info strip, the main map too. A subprocess gets
+          the same header as its process: its own area and
+          owner when it names them, else the process's; the automation score
+          counts its steps. */}
+      {!create && <ProcessInfoStrip process={process} inside={inner?.id} />}
       <ProcessLifecycle
         process={process}
         onOpenStep={openStep}
@@ -204,9 +209,27 @@ function ProcessInfoStrip({
 }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const container = inside
+    ? process.lifecycle?.containers.find((c) => c.id === inside)
+    : undefined;
   const waiting =
     (process.clarification?.trim() ? 1 : 0) +
     (process.open_questions ?? []).filter((q) => !q.answer.trim()).length;
+  // Inside a sub-process, area and owner are saved on its container.
+  function set(key: "group" | "owner", value: string | null) {
+    if (!container || !process.lifecycle) return update({ [key]: value });
+    return update({
+      lifecycle: {
+        ...process.lifecycle,
+        containers: process.lifecycle.containers.map((c) => {
+          const next = { ...c };
+          delete next.issues;
+          if (c.id === container.id) next[key] = value;
+          return next;
+        }),
+      },
+    });
+  }
   async function update(fields: Record<string, unknown>) {
     setSaving(true);
     setError("");
@@ -238,26 +261,23 @@ function ProcessInfoStrip({
         <span>Area</span>
         <ChooseEntity
           kind="department"
-          value={process.group ?? null}
+          value={container?.group ?? process.group ?? null}
           placeholder="Choose area"
-          onChange={(group) => void update({ group })}
+          onChange={(group) => void set("group", group)}
         />
       </div>
       <div className="process-info-field">
         <span>Owner</span>
         <ChooseEntity
           kind="person"
-          value={process.owner}
+          value={container?.owner ?? process.owner ?? null}
           placeholder="Choose owner"
-          onChange={(owner) => void update({ owner })}
+          onChange={(owner) => void set("owner", owner)}
         />
       </div>
       <AutomationScore
         steps={
-          inside
-            ? (process.lifecycle?.containers.find((c) => c.id === inside)
-                ?.transitions ?? [])
-            : processSteps(process.lifecycle)
+          container ? container.transitions : processSteps(process.lifecycle)
         }
       />
       {waiting > 0 && (

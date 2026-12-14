@@ -603,6 +603,7 @@ test("start events support ontology, schedule, process and parent entries withou
   c.references = [{ id: "other", process: "process.other" }];
   const events = [
     { kind: "manual" }, { kind: "parent" },
+    { kind: "manual", who: [{ object: "proposal" }, { name: "A walk-in" }] },
     { kind: "schedule", frequency: "weekly", time: "09:30", timezone: "Europe/London", weekday: 1, day: 1 },
     { kind: "object-change", object: "proposal", property: "status", value: "approved" },
     { kind: "process", process: "process.other", signal: "handoff" },
@@ -629,12 +630,35 @@ test("start validation rejects foreign references, invalid schedules and incomin
     [{ event: { kind: "schedule", frequency: "daily", time: "25:30", timezone: "UTC", weekday: 1, day: 1 } }, /valid time/],
     [{ event: { kind: "schedule", frequency: "daily", time: "09:30", timezone: "Invalid/Zone", weekday: 1, day: 1 } }, /timezone/],
     [{ handles: ["middle", "left"] }, /connection handles/],
+    [{ event: { kind: "manual", who: [{ object: "foreign" }] } }, /unknown asking object/],
+    [{ event: { kind: "manual", who: [{ object: "proposal", name: "Client" }] } }, /one person, department, object or name/],
   ]) {
     const c = container(); c.starts = [{ ...valid, ...change }];
     assert.throws(() => compileLifecycle(process([c]), objects, actions), pattern);
   }
   const c = container(); c.starts = [valid, valid];
   assert.throws(() => compileLifecycle(process([c]), objects, actions), /duplicate start/);
+});
+
+test("sticky notes sit anywhere on a map and need an ID, text and a known colour", () => {
+  const c = container();
+  c.stickies = [
+    { id: "note-1", text: "Ask the client about lead times", color: "pink", position: { x: 640, y: -320 } },
+    { id: "note-2", text: "" },
+  ];
+  assert.deepEqual(compileLifecycle(process([c]), objects, actions).containers[0].stickies, c.stickies);
+  for (const [note, pattern] of [
+    [{ id: "Note 1", text: "x" }, /stable ID/],
+    [{ id: "note-1", text: 7 }, /2,000 characters/],
+    [{ id: "note-1", text: "x".repeat(2001) }, /2,000 characters/],
+    [{ id: "note-1", text: "x", color: "orange" }, /colour/],
+    [{ id: "note-1", text: "x", position: { x: "a", y: 0 } }, /canvas position/],
+  ]) {
+    const bad = container(); bad.stickies = [note];
+    assert.throws(() => compileLifecycle(process([bad]), objects, actions), pattern);
+  }
+  const twice = container(); twice.stickies = [{ id: "n", text: "a" }, { id: "n", text: "b" }];
+  assert.throws(() => compileLifecycle(process([twice]), objects, actions), /sticky note ID/);
 });
 
 test("an entry action can create its first state without an input state", () => {

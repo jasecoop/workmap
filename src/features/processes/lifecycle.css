@@ -1680,3 +1680,308 @@
   border: 0;
   background: #1b2735;
 }
+
+/* Sticky notes: free text anywhere on the map, connected to nothing. */
+.process-sticky {
+  --sticky-paper: #fdf0b4;
+  --sticky-ink: #3d3206;
+  display: flex;
+  flex-direction: column;
+  width: 224px;
+  min-height: 160px;
+  padding: 14px 14px 8px;
+  border-radius: 4px;
+  background: var(--sticky-paper);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 6px 16px rgb(0 0 0 / 0.08);
+  color: var(--sticky-ink);
+  cursor: grab;
+}
+.process-sticky[data-color="pink"] {
+  --sticky-paper: #fbd9e3;
+  --sticky-ink: #4f1b2b;
+}
+.process-sticky[data-color="blue"] {
+  --sticky-paper: #d6e8fa;
+  --sticky-ink: #16324f;
+}
+.process-sticky[data-color="green"] {
+  --sticky-paper: #d9f0d3;
+  --sticky-ink: #1f3d17;
+}
+.process-sticky.is-editing {
+  box-shadow:
+    0 0 0 2px rgb(23 23 23 / 0.6),
+    0 6px 16px rgb(0 0 0 / 0.1);
+}
+.process-sticky-text {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea.process-sticky-text {
+  min-height: 112px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: none;
+  cursor: text;
+  field-sizing: content;
+}
+textarea.process-sticky-text:focus {
+  outline: none;
+}
+.process-sticky-empty {
+  opacity: 0.55;
+}
+.process-sticky-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.process-sticky:hover .process-sticky-tools,
+.process-sticky.is-editing .process-sticky-tools,
+.process-sticky-tools:focus-within {
+  opacity: 1;
+}
+.process-sticky-swatch {
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: 50%;
+  background: #fdf0b4;
+  cursor: pointer;
+}
+.process-sticky-swatch[data-color="pink"] {
+  background: #fbd9e3;
+}
+.process-sticky-swatch[data-color="blue"] {
+  background: #d6e8fa;
+}
+.process-sticky-swatch[data-color="green"] {
+  background: #d9f0d3;
+}
+.process-sticky-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.55);
+}
+.process-sticky-remove {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 5px;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.process-sticky-remove:hover {
+  background: rgb(0 0 0 / 0.08);
+  opacity: 1;
+}
+.process-sticky-remove svg {
+  width: 14px;
+  height: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-sticky-tools {
+    transition: none;
+  }
+}
+
+/* Ready (Paper board ⑪): a finished step says so where "To finish" was. */
+.step-ready-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #2f6b43;
+}
+.step-ready-tag svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+.step-finish-list li > span {
+  min-width: 0;
+}
+
+/* The map footer's ⓘ: what "ready" means. */
+.ready-bar-info {
+  position: relative;
+  display: inline-flex;
+}
+.ready-bar-info > button {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  color: #52647a;
+  cursor: help;
+}
+.ready-bar-info > button svg {
+  width: 14px;
+  height: 14px;
+}
+.ready-bar-tip {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 300px;
+  padding: 14px 16px;
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(27 39 53 / 0.08);
+  color: #1b2735;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: left;
+  transform: translateX(-50%);
+}
+.ready-bar-info:hover .ready-bar-tip,
+.ready-bar-info:focus-within .ready-bar-tip {
+  display: flex;
+}
+.ready-bar-tip strong {
+  font-weight: 600;
+}
+.ready-bar-tip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ready-bar-tip-list > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ready-bar-tip-list > span::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+}
+.ready-bar-tip small {
+  color: #52647a;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* The step window's checklist: what's set, what's missing, and a button
+   to each field. */
+.step-checklist {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px;
+  border-radius: 14px;
+  background: #f7f8fa;
+}
+.step-checklist-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 6px;
+}
+.step-checklist-head h3 {
+  margin: 0;
+  color: #1b2735;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.step-checklist-head span {
+  margin-left: auto;
+  color: #52647a;
+  font-size: 12px;
+  font-weight: 500;
+}
+.step-checklist ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #e8ebef;
+}
+.step-checklist-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #9fb2cc;
+  border-radius: 999px;
+}
+.step-checklist li[data-next] .step-checklist-mark {
+  border-color: #1b2735;
+}
+.step-checklist li[data-done] .step-checklist-mark {
+  border: 0;
+  background: #dcebdd;
+  color: #2f6b43;
+}
+.step-checklist-mark svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.step-checklist-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.step-checklist-text strong {
+  color: #1b2735;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.step-checklist li[data-next] .step-checklist-text strong {
+  font-weight: 600;
+}
+.step-checklist-text small {
+  color: #52647a;
+  font-size: 12px;
+  line-height: 16px;
+}
+.step-checklist li > button {
+  flex: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: #52647a;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+}
+.step-checklist li > button:hover {
+  background: #eceff3;
+  color: #1b2735;
+}
+.step-checklist li > button.is-primary {
+  background: #171717;
+  color: #fafafa;
+  font-weight: 600;
+}
+.step-checklist li > button.is-primary:hover {
+  background: #2a2a2a;
+}

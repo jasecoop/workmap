@@ -57,6 +57,10 @@ function ownerOf(id?: string | null): StepCardInfo["owner"] {
   return { name: g?.name ?? id, kind: "department", detail: "Area" };
 }
 
+/** Who does it, by name, or undefined while nobody is chosen. */
+export const doerName = (step: LifecycleTransition) =>
+  doerOf(step, whoOf(step))?.name;
+
 /** Who does it, by name: a person or area, or an agent, skill or AI app. */
 function doerOf(step: LifecycleTransition, who: Who | null): Runner | undefined {
   if (who === "ai") {

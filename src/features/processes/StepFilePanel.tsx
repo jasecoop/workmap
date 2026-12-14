@@ -111,7 +111,7 @@ export function StepFilePanel({
   }
 
   return (
-    <aside className="step-instructions step-file" aria-labelledby="step-file-title">
+    <aside className="step-instructions step-file" aria-labelledby="step-file-title" data-finish="how">
       <div className="step-file-head">
         <h3 id="step-file-title">
           <FileText aria-hidden="true" />

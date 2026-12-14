@@ -41,6 +41,7 @@ import {
   FileText,
   Diamond,
   GitFork,
+  StickyNote,
   ListChecks,
   Bot,
   Check,
@@ -69,7 +70,7 @@ import {
   ToolPicker,
 } from "./StepWindowParts";
 import { StepFilePanel } from "./StepFilePanel";
-import brain, { companyId, scopedKey } from "../../lib/brain";
+import brain, { companyId, companyName, scopedKey } from "../../lib/brain";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
 import { VeroniGrid } from "../diagram/VeroniGrid";
 import { SaveBar } from "../workspace/SaveBar";
@@ -88,6 +89,7 @@ import {
   type ProcessHandoff,
   type ProcessStart,
   type ProcessDecision,
+  type ProcessSticky,
 } from "./lifecycle-types";
 import "@xyflow/react/dist/style.css";
 import "./lifecycle.css";
@@ -112,18 +114,17 @@ import {
 } from "./process-navigation";
 import { useCardMotion } from "../diagram/use-card-motion";
 import { StepCardRows, stepCardInfo, type StepCardInfo } from "./StepCard";
+import { checklistOf, StepChecklist, type ChecklistItem } from "./StepChecklist";
 import { useCardDisplay, type CardDisplay } from "./card-display";
 import { DisplayMenu } from "./DisplayMenu";
 import {
   addReview,
-  finishParts,
   isFinished,
   isReview,
   readiness,
   removeReview,
   reviewOf,
   whoOf,
-  type FinishPart,
   type Who,
 } from "./step-model.mjs";
 import {
@@ -142,7 +143,8 @@ type ElementKind =
   | "automation"
   | "subprocess"
   | "reference"
-  | "decision";
+  | "decision"
+  | "sticky";
 type GraphData = {
   kind: ElementKind;
   group?: { name: string; color: string };
@@ -175,11 +177,22 @@ type GraphData = {
   faded?: boolean;
   // A decision's answers, each with a dot to drag onto where it leads.
   answers?: string[];
+  // A sticky note: its text and colour, and whether it's being written.
+  sticky?: {
+    text: string;
+    color: StickyColor;
+    editing: boolean;
+    onText: (text: string) => void;
+    onColor: (color: StickyColor) => void;
+    onRemove: () => void;
+  };
   // Who does a step (its colour), whether it's a review, and what's left
   // before it's finished.
   who?: Who | null;
   review?: boolean;
-  finish?: FinishPart[];
+  finish?: ChecklistItem[];
+  // Finished, and the map shows checklists: the card says Ready.
+  ready?: boolean;
 };
 /** A decision's answers (Yes, No): rename, reorder by default, remove or
  * add them. Each is joined to a step by dragging its dot on the map. */
@@ -336,7 +349,7 @@ function cardFile(
     stale: info?.summary === "stale",
   };
 }
-type GraphNode = Node<GraphData, "element" | "decision">;
+type GraphNode = Node<GraphData, "element" | "decision" | "sticky">;
 type Selection =
   | { kind: "start"; original?: string; value: ProcessStart }
   | { kind: "state"; original?: string; value: LifecycleState }
@@ -366,6 +379,7 @@ const icons = {
   subprocess: Workflow,
   reference: Workflow,
   decision: GitFork,
+  sticky: StickyNote,
 };
 const labels = {
   start: "Trigger",
@@ -375,6 +389,7 @@ const labels = {
   subprocess: "Workmap",
   reference: "Existing Workmap",
   decision: "Decision",
+  sticky: "Sticky note",
 };
 // Title, help line and tile for the centred window.
 function windowInfo(
@@ -455,6 +470,7 @@ const sid = (value: string) => `state:${value}`;
 const tid = (id: string) => `transition:${id}`;
 const cid = (id: string) => `container:${id}`;
 const did = (id: string) => `decision:${id}`;
+const kid = (id: string) => `sticky:${id}`;
 const rid = (id: string) => `reference:${id}`;
 const clean = (model: Lifecycle): Lifecycle => ({
   ...model,
@@ -549,7 +565,18 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
               <User size={14} />
             ) : null}
             {data.review ? "Review" : "Action"}
-            {data.finish && <span className="step-to-finish-tag">To finish</span>}
+            {data.finish && (
+              <span className="step-to-finish-tag">
+                To finish · {data.finish.filter((p) => p.done).length} of{" "}
+                {data.finish.length}
+              </span>
+            )}
+            {data.ready && (
+              <span className="step-to-finish-tag step-ready-tag">
+                <Check aria-hidden="true" />
+                Ready
+              </span>
+            )}
           </span>
         ) : (
           <span className="process-map-kind">
@@ -618,7 +645,10 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
                 }
               >
                 {part.done ? <Check aria-hidden="true" /> : <i aria-hidden="true" />}
-                {part.label}
+                <span>
+                  {part.label}
+                  {part.done && part.detail && ` · ${part.detail}`}
+                </span>
               </li>
             ))}
           </ul>
@@ -747,7 +777,77 @@ function DecisionNode({ data, selected }: NodeProps<GraphNode>) {
     </div>
   );
 }
-const nodeTypes = { element: ElementNode, decision: DecisionNode };
+type StickyColor = NonNullable<ProcessSticky["color"]>;
+const STICKY_COLORS: StickyColor[] = ["yellow", "pink", "blue", "green"];
+/** A sticky note: free text anywhere on the map. Click to write; drag it
+ * by its edge; pick a colour or remove it from the strip along its foot. */
+function StickyNode({ data }: NodeProps<GraphNode>) {
+  const note = data.sticky!;
+  return (
+    <div
+      className={`process-sticky ${note.editing ? "is-editing" : ""}`}
+      data-color={note.color}
+    >
+      {note.editing ? (
+        <textarea
+          className="process-sticky-text nodrag nowheel"
+          aria-label="Sticky note"
+          placeholder="Write a note…"
+          defaultValue={note.text}
+          autoFocus
+          maxLength={2000}
+          onBlur={(e) => note.onText(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            // Keys type into the note, not the map.
+            e.stopPropagation();
+            if (e.key === "Escape") e.currentTarget.blur();
+          }}
+        />
+      ) : (
+        <p className="process-sticky-text">
+          {note.text || (
+            <span className="process-sticky-empty">Click to write</span>
+          )}
+        </p>
+      )}
+      <div className="process-sticky-tools nodrag">
+        {STICKY_COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            className="process-sticky-swatch"
+            data-color={color}
+            aria-label={`Make it ${color}`}
+            aria-pressed={note.color === color}
+            // Keep the text box focused while choosing a colour.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation();
+              note.onColor(color);
+            }}
+          />
+        ))}
+        <button
+          type="button"
+          className="process-sticky-remove"
+          aria-label="Remove note"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation();
+            note.onRemove();
+          }}
+        >
+          <X />
+        </button>
+      </div>
+    </div>
+  );
+}
+const nodeTypes = {
+  element: ElementNode,
+  decision: DecisionNode,
+  sticky: StickyNode,
+};
 const fitOptions = { padding: 0.2, maxZoom: 1 };
 
 export function ProcessLifecycle({
@@ -873,6 +973,50 @@ export function ProcessLifecycle({
       ),
     });
   }
+  // Sticky notes change from inside their card, sometimes twice in one
+  // click (the text saves as a colour is chosen), so build on the latest
+  // draft rather than this render's.
+  const [editingSticky, setEditingSticky] = useState<string | null>(null);
+  // A checklist button in the step window: scroll to that field and put
+  // the cursor in it.
+  function jumpToField(key: string) {
+    const target = document.querySelector<HTMLElement>(
+      `.element-window [data-finish="${key}"]`,
+    );
+    if (!target) return;
+    target.scrollIntoView({ block: "center", behavior: "smooth" });
+    target
+      .querySelector<HTMLElement>(
+        "textarea, input:not([type=checkbox]), select, button, [contenteditable=true]",
+      )
+      ?.focus({ preventScroll: true });
+  }
+  function changeSticky(
+    id: string,
+    change: (note: ProcessSticky) => ProcessSticky | null,
+  ) {
+    setHistory((h) => [...h.slice(-29), model]);
+    setDraft((d) => ({
+      ...d,
+      model: clean({
+        ...d.model,
+        containers: d.model.containers.map((item) =>
+          item.id !== c.id
+            ? item
+            : {
+                ...item,
+                stickies: (item.stickies ?? []).flatMap((note) => {
+                  if (note.id !== id) return [note];
+                  const next = change(note);
+                  return next ? [next] : [];
+                }),
+              },
+        ),
+      }),
+    }));
+    setError("");
+    setSavedNotice(false);
+  }
   function enter(id: string, returning = false) {
     const nextCameras = { ...cameras };
     if (flow.current) nextCameras[c.id] = flow.current.getViewport();
@@ -962,6 +1106,17 @@ export function ProcessLifecycle({
   ) {
     setChooser(false);
     setError("");
+    if (kind === "sticky") {
+      const id = uid("note");
+      patch({
+        stickies: [
+          ...(c.stickies ?? []),
+          { id, text: "", color: "yellow", position },
+        ],
+      });
+      setEditingSticky(id);
+      return;
+    }
     if (kind === "start") {
       setSelection({
         kind: "start",
@@ -1092,9 +1247,11 @@ export function ProcessLifecycle({
           who: whoOf(t),
           review: isReview(t),
           finish:
-            t.trigger === "external" || isFinished(t)
+            !display.checklist || t.trigger === "external" || isFinished(t)
               ? undefined
-              : finishParts(t),
+              : checklistOf(t),
+          ready:
+            display.checklist && t.trigger !== "external" && isFinished(t),
           step: stepCardInfo(t, c),
           display,
           mentions: t.mentions,
@@ -1201,6 +1358,38 @@ export function ProcessLifecycle({
         },
       };
     }),
+    // Sticky notes, wherever they were put.
+    ...(c.stickies ?? []).map(
+      (note): GraphNode => ({
+        id: kid(note.id),
+        type: "sticky",
+        position: note.position ?? { x: 0, y: 0 },
+        data: {
+          kind: "sticky",
+          title: note.text,
+          subtitle: "",
+          open: () => setEditingSticky(note.id),
+          sticky: {
+            text: note.text,
+            color: note.color ?? "yellow",
+            editing: editingSticky === note.id,
+            onText: (text) => {
+              setEditingSticky(null);
+              // A note left empty is removed; an unchanged one is left alone.
+              if (!text.trim()) changeSticky(note.id, () => null);
+              else if (text !== note.text)
+                changeSticky(note.id, (n) => ({ ...n, text }));
+            },
+            onColor: (color) =>
+              changeSticky(note.id, (n) => ({ ...n, color })),
+            onRemove: () => {
+              setEditingSticky(null);
+              changeSticky(note.id, () => null);
+            },
+          },
+        },
+      }),
+    ),
   ].map((node) => ({
     ...node,
     ...motion.appearance(node.id),
@@ -1497,6 +1686,11 @@ export function ProcessLifecycle({
                   positions.has(did(d.id))
                     ? { ...d, position: positions.get(did(d.id)) }
                     : d,
+                ),
+                stickies: item.stickies?.map((note) =>
+                  positions.has(kid(note.id))
+                    ? { ...note, position: positions.get(kid(note.id)) }
+                    : note,
                 ),
                 references: (item.references ?? []).map((r) =>
                   positions.has(rid(r.id))
@@ -2281,9 +2475,10 @@ export function ProcessLifecycle({
             </div>
           )}
           {/* How many steps are finished, and the ones still to finish. */}
-          {readiness(c.transitions).total > 0 && (
+          {display.checklist && readiness(c.transitions).total > 0 && (
             <ReadyBar
               steps={c.transitions}
+              reviews={c.transitions.some((t) => !!t.review)}
               finishOnly={finishOnly}
               onChange={setFinishOnly}
             />
@@ -2344,33 +2539,28 @@ export function ProcessLifecycle({
               </button>
             ))}
           </div>
-          {/* Always shown: where this map sits, from Workmaps down to the
+          {/* Always shown: where this map sits, from its top-level process
+              (the main map is named after the business) down to the
               subprocess on screen. */}
           {
             <nav
               aria-label="Process path"
               className="process-map-path process-map-caption nodrag nopan"
             >
-              {process.process_role === "company-root" ? (
-                <button
-                  onClick={() => enter(path[0].id)}
-                  aria-current={path.length === 1 ? "location" : undefined}
-                >
-                  Workmaps
-                </button>
-              ) : (
-                <a href="#/processes">Workmaps</a>
-              )}
               {trail.map((id, i) => {
                 const ancestor = brain.processes.find((p) => p.id === id);
-                return ancestor?.process_role === "company-root" ? null : (
+                return (
                   <span key={`process:${id}`}>
-                    <ChevronRight size={12} aria-hidden="true" />
+                    {i > 0 && <ChevronRight size={12} aria-hidden="true" />}
                     <a href={processHref(id, trail.slice(0, i))}>
-                      <ReferenceText
-                        text={ancestor?.title ?? ""}
-                        links={false}
-                      />
+                      {ancestor?.process_role === "company-root" ? (
+                        companyName
+                      ) : (
+                        <ReferenceText
+                          text={ancestor?.title ?? ""}
+                          links={false}
+                        />
+                      )}
                     </a>
                   </span>
                 );
@@ -2390,22 +2580,26 @@ export function ProcessLifecycle({
                     ))}
                 </select>
               )}
-              {path.map((item, i) =>
-                process.process_role === "company-root" && i === 0 ? null : (
-                  <span key={item.id}>
+              {path.map((item, i) => (
+                <span key={item.id}>
+                  {(trail.length > 0 || i > 0) && (
                     <ChevronRight size={12} aria-hidden="true" />
-                    <button
-                      onClick={() => enter(item.id)}
-                      aria-current={item.id === c.id ? "location" : undefined}
-                    >
+                  )}
+                  <button
+                    onClick={() => enter(item.id)}
+                    aria-current={item.id === c.id ? "location" : undefined}
+                  >
+                    {i === 0 && process.process_role === "company-root" ? (
+                      companyName
+                    ) : (
                       <ReferenceText
                         text={i === 0 ? process.title : item.title}
                         links={false}
                       />
-                    </button>
-                  </span>
-                ),
-              )}
+                    )}
+                  </button>
+                </span>
+              ))}
             </nav>
           }
           {(dirty || stale) && (
@@ -2628,6 +2822,13 @@ export function ProcessLifecycle({
                 {selection.kind === "transition" && (
                   <div className="step-layout">
                     <div className="step-main">
+                      {display.checklist &&
+                        selection.value.trigger !== "external" && (
+                          <StepChecklist
+                            step={selection.value}
+                            onJump={jumpToField}
+                          />
+                        )}
                       {selection.value.review ? null : (
                       <StatusChange
                         from={selection.value.from}
