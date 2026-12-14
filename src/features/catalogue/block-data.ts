@@ -106,3 +106,9 @@ export const objectId = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/^(?=[^a-z])/, "o-");
+
+/** An area's one-line summary, from its document. */
+export const areaSummary = (id: string) =>
+  (brain.documents as { id: string; kind: string; summary?: string }[]).find(
+    (d) => d.kind === "group" && d.id === id,
+  )?.summary ?? "";

@@ -16,7 +16,6 @@ import { ObjectsCanvas } from "@/features/objects/ObjectsCanvas";
 import { Departments } from "@/features/departments/Departments";
 import { ObjectsList } from "@/features/objects/ObjectsList";
 import { Catalogue } from "@/features/catalogue/Catalogue";
-import { BlocksOverview } from "@/features/catalogue/BlocksOverview";
 import { PropertiesList } from "@/features/catalogue/PropertiesList";
 import { BlockDialogs } from "@/features/editor/BlockDialogs";
 import {
@@ -74,10 +73,9 @@ const Onboarding = lazy(() =>
 );
 
 const businessMapItems = [
-  { label: "Overview", path: "/business-map/overview" },
-  { label: "Areas", path: "/business-map/departments" },
   { label: "Objects", path: "/business-map/objects" },
   { label: "Properties", path: "/business-map/properties" },
+  { label: "Areas", path: "/business-map/departments" },
   { label: "Links", path: "/business-map/link-types" },
   { label: "Actions", path: "/business-map/actions" },
 ];
@@ -152,7 +150,9 @@ function currentPath() {
   if (path === "/business-map/action-groups") return "/business-map/actions";
   if (path === "/business-map/groups") return "/business-map/departments";
   if (path === "/business-map/object-types") return "/business-map/objects";
-  if (path === "/business-map") return "/business-map/overview";
+  // Building blocks opens on Objects; the old Overview page is gone.
+  if (path === "/business-map" || path === "/business-map/overview")
+    return "/business-map/objects";
   return validPaths.has(path) ? path : "/processes";
 }
 
@@ -367,8 +367,6 @@ export function App() {
               }
               id={directoryRoute[2]}
             />
-          ) : path === "/business-map/overview" ? (
-            <BlocksOverview />
           ) : path === "/business-map/departments" ? (
             <Departments />
           ) : path === "/business-map/properties" ? (

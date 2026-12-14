@@ -1,0 +1,412 @@
+/* Building blocks → Objects as cards grouped by area (Paper board ⑥) and
+   Properties inside each object's container (board ⑦). */
+.blocks-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: #525252;
+  font-weight: 400;
+}
+.blocks-tool img {
+  flex-shrink: 0;
+}
+.blocks-tool-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.blocks-tool-fallback {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #e5e5e5;
+  font-size: 10px;
+  font-weight: 600;
+  color: #525252;
+}
+
+.bb-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #171717;
+  color: #fafafa;
+  font-size: 13px;
+  font-weight: 500;
+}
+.bb-primary svg {
+  width: 14px;
+  height: 14px;
+}
+.bb-primary:hover {
+  background: #262626;
+}
+
+/* A light grey page so white cards sit on it. */
+.bb-canvas {
+  background: #fafafa;
+}
+.bb-canvas .blocks-search {
+  background: white;
+}
+
+/* An area: a heading, then its object cards */
+.bb-area {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.bb-area + .bb-area {
+  margin-top: 12px;
+}
+.bb-area-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.bb-area-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--area-color, #a3a3a3);
+  flex-shrink: 0;
+}
+.bb-area-head h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 24px;
+  flex-shrink: 0;
+}
+.bb-area-head h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bb-area-head p {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: #737373;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bb-area-meta {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: #737373;
+}
+.bb-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 1100px) {
+  .bb-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .bb-cards {
+    grid-template-columns: 1fr;
+  }
+  .bb-area-head {
+    flex-wrap: wrap;
+  }
+  .bb-area-head p {
+    order: 3;
+    flex-basis: 100%;
+    white-space: normal;
+  }
+}
+
+/* Card surfaces: an object card, and an object's properties container */
+.bb-card,
+.bp-object {
+  min-width: 0;
+  border: 1px solid #eaeaea;
+  border-radius: 14px;
+  background: white;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 4px 12px rgb(0 0 0 / 0.04);
+}
+.bb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 176px;
+  padding: 20px;
+  transition:
+    box-shadow 150ms,
+    border-color 150ms;
+}
+.bb-card:hover {
+  border-color: #dcdcdc;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.05),
+    0 8px 20px rgb(0 0 0 / 0.07);
+}
+.bb-card:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+.bb-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bb-tile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--area-tint, #f5f5f5);
+  color: var(--area-color, #737373);
+}
+.bb-tile svg {
+  width: 18px;
+  height: 18px;
+}
+.bb-tool-chip {
+  display: inline-flex;
+  min-width: 0;
+  height: 24px;
+  align-items: center;
+  padding: 0 10px 0 8px;
+  border-radius: 12px;
+  background: #f5f5f5;
+  flex-shrink: 1;
+}
+.bb-tool-chip .blocks-tool {
+  font-size: 12px;
+  line-height: 16px;
+  color: #404040;
+}
+.bb-tool-chip img,
+.bb-tool-chip .blocks-tool-fallback {
+  width: 14px;
+  height: 14px;
+}
+.bb-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.bb-card-text strong {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 22px;
+}
+.bb-card-text small {
+  font-size: 14px;
+  line-height: 20px;
+  color: #737373;
+}
+.bb-card-foot {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: #525252;
+}
+.bb-card-foot > span {
+  color: #c4c4c4;
+}
+.bb-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 176px;
+  border: 1.5px dashed #d4d4d4;
+  border-radius: 14px;
+  font-size: 14px;
+  color: #525252;
+}
+.bb-add:hover {
+  border-color: #a3a3a3;
+  color: #0a0a0a;
+}
+.bb-add svg {
+  width: 18px;
+  height: 18px;
+  color: #737373;
+}
+
+/* Properties: two columns of object containers */
+.bp-columns {
+  columns: 2;
+  column-gap: 16px;
+}
+@media (max-width: 1000px) {
+  .bp-columns {
+    columns: 1;
+  }
+}
+.bp-object {
+  display: flex;
+  flex-direction: column;
+  break-inside: avoid;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.bp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 14px;
+}
+.bp-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.bp-title h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 22px;
+}
+.bp-title h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bp-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: #737373;
+}
+.bp-meta .bb-area-dot {
+  width: 8px;
+  height: 8px;
+}
+.bp-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 104px minmax(0, 148px);
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid #f5f5f5;
+  text-align: left;
+}
+button.bp-row:hover {
+  background: #fafafa;
+}
+.bp-row:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: -2px;
+}
+.bp-labels {
+  min-height: 28px;
+  background: #fafafa;
+  border-top: 1px solid #f0f0f0;
+  border-bottom-color: #f0f0f0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #737373;
+}
+.bp-name {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 18px;
+  color: #0a0a0a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-row[data-key] .bp-name {
+  font-weight: 500;
+}
+.bp-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: #525252;
+  white-space: nowrap;
+}
+.bp-type[data-link] {
+  color: #4f6a96;
+}
+.bp-type svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.bb-slot {
+  display: flex;
+  width: 16px;
+  flex-shrink: 0;
+  color: #a48153;
+}
+.bb-slot svg {
+  width: 14px;
+  height: 14px;
+}
+.bp-empty {
+  padding: 4px 16px 8px 44px;
+  font-size: 13px;
+  color: #a1a1a1;
+}
+.bp-add {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  color: #737373;
+  text-align: left;
+}
+.bp-add:hover {
+  color: #0a0a0a;
+  background: #fafafa;
+}
+.bp-add svg {
+  width: 14px;
+  height: 14px;
+  margin: 0 1px;
+}
+
+.bt-muted {
+  font-size: 13px;
+  color: #a1a1a1;
+}
+.bt-mono {
+  min-width: 0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  color: #737373;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

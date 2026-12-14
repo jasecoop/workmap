@@ -10,7 +10,6 @@ import {
   Database,
   History,
   Image,
-  LayoutGrid,
   Library,
   Link2,
   ListChecks,
@@ -58,13 +57,6 @@ type Link = {
 
 const sectionLinks: Record<Exclude<Section, "maps">, Link[]> = {
   blocks: [
-    { label: "Overview", href: "/business-map/overview", icon: LayoutGrid },
-    {
-      label: "Areas",
-      href: "/business-map/departments",
-      icon: Building2,
-      count: () => brain.groups.length,
-    },
     {
       label: "Objects",
       href: "/business-map/objects",
@@ -77,6 +69,12 @@ const sectionLinks: Record<Exclude<Section, "maps">, Link[]> = {
       icon: Tag,
       count: () =>
         brain.objects.reduce((n, o) => n + o.properties.length, 0),
+    },
+    {
+      label: "Areas",
+      href: "/business-map/departments",
+      icon: Building2,
+      count: () => brain.groups.length,
     },
     {
       label: "Links",
@@ -214,7 +212,7 @@ export function WorkmapNav({ location }: { location: string }) {
         {railItem(
           "blocks",
           "Blocks",
-          "/business-map/overview",
+          "/business-map/objects",
           Blocks,
           "blocks",
         )}

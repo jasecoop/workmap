@@ -2,7 +2,7 @@
 // one toolbar with a department filter, small items with a coloured tile,
 // and the object chip used on every list.
 import { createElement, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { logoSlug, ToolLogo } from "@/lib/tool-logo";
 import { groups, objects } from "../objects/map-model";
 import { objectIcon } from "../objects/ObjectCard";
@@ -229,28 +229,5 @@ export function ToolMark({
         {detail && <span> · {detail}</span>}
       </span>
     </span>
-  );
-}
-
-/** The chevron that opens and closes a group on a Building blocks list. */
-export function GroupToggle({
-  open,
-  onToggle,
-  label,
-}: {
-  open: boolean;
-  onToggle: () => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      className="blocks-toggle"
-      aria-expanded={open}
-      aria-label={`${open ? "Close" : "Open"} ${label}`}
-      onClick={onToggle}
-    >
-      <ChevronDown data-open={open || undefined} aria-hidden="true" />
-    </button>
   );
 }
