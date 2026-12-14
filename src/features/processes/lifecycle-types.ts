@@ -77,6 +77,10 @@ export type LifecycleTransition = {
   optional?: boolean;
   /** The one file this step follows, as a path inside the folder. */
   file?: string | null;
+  /** What happens here, in the describer's own words, while it's being
+   * written. Saved as the step's own Markdown file
+   * (instructions/<process>/<step>.md), never in the process file. */
+  description?: string;
   /** A plain-English summary made from that file for people; `of` is the
    * fingerprint of the file it was made from. Never edited by hand. */
   summary?: StepSummary;
@@ -242,6 +246,20 @@ export type ProcessDecision = {
   who?: string | null;
   /** What the answer is worked out from, e.g. "The fact sheet". */
   from?: string;
+  /** Where AI's instructions come from: rules written in the window (saved
+   * as decisions/<process>/<name>.md), a file already in the folder, or an
+   * agent or skill that already knows the work. */
+  source?: "written" | "file" | "agent";
+  /** A skill that answers, when the source is an agent or skill. */
+  skill?: string | null;
+  /** Anything extra the agent or skill should know for this question. */
+  note?: string;
+  /** When AI is less than `below` per cent sure, a person or area picks.
+   * Absent: AI's answer always stands. */
+  ask?: { below: number; who: string | null };
+  /** The written rules, while they're being edited. Saved into the
+   * decision's prompt file, never in the process file. */
+  rules?: string[];
   /** Where the question comes from: a file (or `#Heading` section) in the
    * folder, shown with its summary like a step's instructions. */
   file?: string | null;

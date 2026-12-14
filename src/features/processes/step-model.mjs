@@ -33,7 +33,11 @@ export const reviewOf = (steps, actionId) =>
   steps.find((t) => t.review && t.after === actionId);
 
 const hasInstructions = (step) =>
-  !!(step.file || step.step || step.instructions?.some((l) => l.trim()));
+  !!(
+    step.description?.trim() ||
+    (step.description === undefined &&
+      (step.file || step.step || step.instructions?.some((l) => l.trim())))
+  );
 
 /**
  * What a step needs before it's finished, in order. The first part not done

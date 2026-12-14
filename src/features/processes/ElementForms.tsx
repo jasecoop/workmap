@@ -1,13 +1,14 @@
 // Pieces of the add-element windows that keep their own state: who runs an
 // automation, and the searchable list of existing workflows.
 import { useState } from "react";
-import { Bot, Plus, Search, Sparkles, User, Users, Workflow, X } from "lucide-react";
+import { Bot, Plus, Search, Sparkles, Users, Workflow, X } from "lucide-react";
 import { ChoiceSelect, InitialsAvatar } from "@/components/choice-select";
 import brain from "../../lib/brain";
 import { referenceText } from "../../lib/entity-references.mjs";
 import type { LifecycleTransition } from "./lifecycle-types";
 import { referenceWouldCycle } from "./process-navigation";
 import { Segmented, WindowField } from "./ElementWindow";
+import { WhoCards } from "./WhoCards";
 import {
   LEVELS,
   levelOf,
@@ -595,7 +596,8 @@ export function StepWhoFields({
   onChange: (value: LifecycleTransition) => void;
 }) {
   const who = whoOf(value);
-  const [mode, setMode] = useState<Who>(who ?? "human");
+  // Nothing is chosen on a new step: Person or AI comes first.
+  const [mode, setMode] = useState<Who | null>(who);
   const question = value.review ? "Who reviews?" : "Who does it?";
   const setTools = (tools: string[]) => {
     const next: LifecycleTransition = { ...value, tools };
@@ -604,31 +606,21 @@ export function StepWhoFields({
   };
   return (
     <section className="step-section" data-finish="who">
-      <WindowField label={question}>
-        <Segmented
-          label={question}
-          value={mode}
-          options={[
-            [
-              "human",
-              <span className="who-option" key="human">
-                <User aria-hidden="true" /> Human
-              </span>,
-            ],
-            [
-              "ai",
-              <span className="who-option" key="ai">
-                <Bot aria-hidden="true" /> AI
-              </span>,
-            ],
-          ]}
-          onChange={(next) => {
-            setMode(next);
-            if (next !== who) onChange(setWho(value, next));
-          }}
-        />
-      </WindowField>
-      {mode === "human" ? (
+      <WhoCards
+        question={question}
+        value={who ?? mode}
+        person={value.review ? "Someone checks it" : "Someone does it"}
+        ai={
+          value.review
+            ? "An agent checks it"
+            : "An agent, skill or AI app does it"
+        }
+        onChange={(next) => {
+          setMode(next);
+          if (next !== who) onChange(setWho(value, next));
+        }}
+      />
+      {mode === null ? null : mode === "human" ? (
         <WindowField
           label="Which person or area?"
           hint="Pick an area when anyone in it can do it."

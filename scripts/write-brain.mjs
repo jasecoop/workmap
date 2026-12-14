@@ -391,6 +391,23 @@ export function saveDefinition(request, root = sourceRoot) {
         );
       }
     }
+    // A process save can also write its prompt files: what a decision's AI
+    // follows (decisions/<process>/…) and what a step does, in the
+    // describer's words (instructions/<process>/…). They're checked with the
+    // process that points at them.
+    if (request.files !== undefined) {
+      if (request.kind !== "process") fail("Only a process saves prompt files.");
+      if (!Array.isArray(request.files)) fail("Files must be a list.");
+      for (const f of request.files) {
+        const match =
+          typeof f?.path === "string" &&
+          f.path.match(/^(decisions|instructions)\/([a-z][a-z0-9.-]*)\/[a-z0-9][a-z0-9-]*\.md$/);
+        if (!match || match[2] !== request.id)
+          fail(`A prompt file must be decisions/${request.id}/… or instructions/${request.id}/… (${f?.path}).`);
+        if (typeof f.text !== "string") fail("A prompt file's text must be text.");
+        write(f.path, f.text.endsWith("\n") ? f.text : `${f.text}\n`);
+      }
+    }
     const candidate = readBrain(stage);
     if (readBrain(root).revision !== request.revision)
       fail(

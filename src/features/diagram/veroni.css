@@ -206,3 +206,19 @@
     transition: none;
   }
 }
+
+/* A link with no name: just a small grip on the line, to click or drag. */
+.veroni-link-label.is-quiet {
+  width: 10px;
+  height: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid #ffffff;
+  background: #181818;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.veroni-link-label.is-quiet:hover,
+.veroni-link-label.is-quiet:focus-visible {
+  opacity: 1;
+}

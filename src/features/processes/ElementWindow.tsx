@@ -81,15 +81,15 @@ export const ELEMENT_TYPES: {
     kind: "subprocess",
     tone: "subprocess",
     icon: Workflow,
-    title: "Workmap",
-    help: "A smaller Workmap inside this one",
+    title: "Process",
+    help: "A smaller process inside this one",
   },
   {
     kind: "reference",
     tone: "workflow",
     icon: Workflow,
-    title: "Existing Workmap",
-    help: "Reuse a Workmap you've already mapped",
+    title: "Existing process",
+    help: "Reuse a process you've already mapped",
   },
   {
     kind: "sticky",
@@ -128,8 +128,9 @@ export function ElementWindow({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
-  /** "step": the large two-column step window. */
-  size?: "step";
+  /** "step": the large two-column step window. "focus": one column, for
+   * actions and decisions, whose main text is in the window itself. */
+  size?: "step" | "focus";
   /** A small line above the heading, for example "Action · Get paid". */
   eyebrow?: string;
   /** Replaces the title and help, for example with an editable name. */

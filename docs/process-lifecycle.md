@@ -121,7 +121,10 @@ handoffs:
 ```
 
 Handoffs connect reference or local-container nodes in the same container
-(`reference:<id>` or `container:<id>`). Kinds are `handoff`, `information` or
+(`reference:<id>` or `container:<id>`). A handoff can also join a process to a
+step or state (`transition:<id>`, `state:<value>`), or one step straight to the
+next: that's how a map that mixes steps and processes keeps its order. Those
+links may have an empty `title`; the map draws them without a name. Kinds are `handoff`, `information` or
 `feedback`. Feedback loops are allowed; they do not invoke processes. An organising
 container with children/references needs no artificial object or state binding.
 
@@ -130,6 +133,45 @@ explicit `mentions: [{ object: content-brief, label: Content brief }]` alongside
 the title. The label is highlighted on the card and opens its object definition.
 Object IDs must exist, and labels must appear in the title. Highlighting is separate
 from binding an executable action: a mention alone supplies no state-change effect.
+
+## New process wizard
+
+`#/processes/new` opens a guided wizard (the older form is at `#/processes/new/details`).
+It goes wide, then deep, then checks: name and area; what starts it and how it ends;
+the big steps, one line each, marked **Action** or **Process** (a process becomes an
+empty child map, mapped later); splits and waits drawn on the map itself; who does
+each action (human or AI) and which need a review; what happens in each action
+(its instructions, with tools and objects it mentions offered as links); and a last
+review where guessed steps become open questions. The right-hand side is this same
+map, editable at every stage. Editing the step list rebuilds it, keeping each step's
+details and review and anything drawn on the map; renaming or deleting a step on
+the map changes the list. **Save process** writes one `processes/<id>/process.md`.
+
+## Action and decision windows, and prompt files
+
+The Action window is one column. Its main text is **What happens here?**: the step
+in the describer's own words. Saving the map writes it as
+`instructions/<process>/<step>.md` and sets the step's `file` to it (reopening reads
+it back). A step that follows another file shows that file instead. Then **Who does
+it?** as two cards, Person or AI, then tools and review; status change, owner and
+the rest are under Advanced.
+
+A decision asks **Who decides?**, Person or AI. A person: only who picks. AI has
+three places its instructions can come from (`source`): **Write them** (rules typed
+in the window, saved as `decisions/<process>/<question>.md` with the question and
+"Answer with one of: …"), **Use a file** (any file or `#Heading` section, pointed at),
+or **Agent or skill** (`who` for an agent, `skill` for a skill, plus an optional
+`note`). The optional `ask: { below: 80, who }` sends the question to a person or
+area when AI is less than that sure; without it AI's answer stands.
+
+Prompt files are written in the same save as the process (`files` on
+`/api/brain/save`, only under `decisions/<process>/` and `instructions/<process>/`)
+and are checked with it. They live outside `processes/` because every Markdown
+file there needs process frontmatter.
+
+Adding a **Process** on a saved map asks how to start: **Map it with the
+Workmapper** (the new-process wizard, which saves the process and places it on
+this map) or **Start from scratch** (an empty process to name and draw).
 
 ## Responsible department and colour
 

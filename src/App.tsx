@@ -32,6 +32,7 @@ import { ProcessWorkspace } from "@/features/processes/Processes";
 import { WorkspaceHome } from "@/features/processes/WorkspaceHome";
 import { exampleMap, exampleMapId } from "@/features/processes/example-map";
 import { ProcessDetails } from "@/features/processes/ProcessDetails";
+import { ProcessWizard } from "@/features/wizard/ProcessWizard";
 import { Agents } from "@/features/processes/ProcessDirectories";
 
 import { ObjectContext } from "@/features/objects/ObjectContext";
@@ -138,7 +139,7 @@ function currentPath() {
   )
     return query ? `${path}?${query}` : path;
   if (
-    /^\/processes\/[a-z][a-z0-9.-]*(?:\/(lifecycle|sipoc|flow|procedure|edit))?$/.test(
+    /^\/processes\/[a-z][a-z0-9.-]*(?:\/(lifecycle|sipoc|flow|procedure|edit|details))?$/.test(
       path,
     )
   )
@@ -197,7 +198,7 @@ export function App() {
   // A single workflow page shows "Workmaps / <name>" in the breadcrumb.
   const workflowTitle =
     processRoute && processRoute[1] === "new"
-      ? "New workflow"
+      ? "New process"
       : processRoute && !["workflows", "agents"].includes(processRoute[1])
         ? referenceText(
             (processRoute[1] === exampleMapId
@@ -397,8 +398,10 @@ export function App() {
                 "agent",
               )}
             />
-          ) : processRoute?.[1] === "new" ? (
+          ) : processRoute?.[1] === "new" && processRoute[2] === "details" ? (
             <ProcessDetails key="new" />
+          ) : processRoute?.[1] === "new" ? (
+            <ProcessWizard />
           ) : processRoute ? (
             <ProcessWorkspace
               key={mapKey(pageLocation)}

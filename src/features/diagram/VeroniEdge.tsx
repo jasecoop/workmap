@@ -24,6 +24,8 @@ import {
 
 export type VeroniEdgeData = {
   plainLabel?: string;
+  /** No name on the line: the label shrinks to a small grip. */
+  quiet?: boolean;
   bends?: GridPoint[];
   offset?: number;
   save?: (id: string, bends?: GridPoint[]) => void;
@@ -197,7 +199,7 @@ export function VeroniEdge({
           }}
         >
           <button
-            className="veroni-link-label"
+            className={`veroni-link-label${data?.quiet ? " is-quiet" : ""}`}
             title={data?.plainLabel ?? String(label ?? "Connection")}
             style={{
               maxWidth: labelWidth,
@@ -227,7 +229,7 @@ export function VeroniEdge({
               data?.save?.(id, moveLineSegment(points, i, delta).slice(1, -1));
             }}
           >
-            {label || "Connection"}
+            {data?.quiet ? null : label || "Connection"}
           </button>
           {editing && (
             <div

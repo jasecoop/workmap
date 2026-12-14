@@ -66,11 +66,15 @@ import {
   WorkflowChooser,
 } from "./ElementForms";
 import {
-  InstructionsEditor,
   StatusChange,
   ToolPicker,
 } from "./StepWindowParts";
-import { StepFilePanel } from "./StepFilePanel";
+import {
+  DecisionWhoFields,
+  DescribeField,
+  ProcessStartWindow,
+} from "./PromptWindows";
+import { withPromptFiles } from "./prompt-files.mjs";
 import brain, { companyId, companyName, scopedKey } from "../../lib/brain";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
 import { VeroniGrid } from "../diagram/VeroniGrid";
@@ -223,10 +227,7 @@ function DecisionAnswers({
   };
   return (
     <section className="step-section decision-answers">
-      <div className="step-section-heading">
-        <h3>Answers</h3>
-        <p>Each answer has a dot on the map: drag it onto the step it leads to. Only one runs.</p>
-      </div>
+      <h3 className="focus-label">Answers</h3>
       <ul>
         {labels.map((label, i) => {
           const step = stepFor(label);
@@ -242,23 +243,8 @@ function DecisionAnswers({
               {step ? (
                 <span title={referenceText(step.title)}>{referenceText(step.title)}</span>
               ) : (
-                <span className="decision-answer-open">Not connected: drag its dot on the map</span>
+                <span className="decision-answer-open">Not connected · drag its dot on the map</span>
               )}
-              <label>
-                <input
-                  type="radio"
-                  name="decision-default"
-                  disabled={!step}
-                  checked={!!step?.default}
-                  onChange={() =>
-                    onChange(
-                      labels,
-                      steps.map((t) => ({ ...t, default: step ? t.id === step.id : t.default })),
-                    )
-                  }
-                />
-                Default
-              </label>
               <button
                 type="button"
                 className="decision-answer-remove"
@@ -271,14 +257,17 @@ function DecisionAnswers({
           );
         })}
       </ul>
-      <button
-        type="button"
-        className="step-instruction-add"
-        onClick={() => onChange([...labels, ""], steps)}
-      >
-        <Plus aria-hidden="true" />
-        Add an answer
-      </button>
+      <div className="decision-answers-foot">
+        <button
+          type="button"
+          className="step-instruction-add"
+          onClick={() => onChange([...labels, ""], steps)}
+        >
+          <Plus aria-hidden="true" />
+          Add an answer
+        </button>
+        <small>Drag an answer's dot on the map to change where it goes</small>
+      </div>
     </section>
   );
 }
@@ -385,8 +374,8 @@ const labels = {
   state: "State",
   action: "Action",
   automation: "Automation",
-  subprocess: "Workmap",
-  reference: "Existing Workmap",
+  subprocess: "Process",
+  reference: "Existing process",
   decision: "Decision",
   sticky: "Sticky note",
 };
@@ -550,7 +539,7 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             </span>
             <span className="process-map-kind">
               <Icon size={13} />
-              Workmap
+              Process
             </span>
           </div>
         ) : data.kind === "action" ? (
@@ -628,7 +617,7 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             ))}
             {!data.preview.nodes.length && (
               <text x="144" y="54" textAnchor="middle">
-                Empty Workmap · open it to build
+                Empty process · open it to build
               </text>
             )}
           </svg>
@@ -854,6 +843,7 @@ export function ProcessLifecycle({
   onOpenStep,
   onFocusChange,
   create = false,
+  embedded,
   chrome,
   peek = 0,
 }: {
@@ -864,6 +854,9 @@ export function ProcessLifecycle({
     inner: { id: string; title: string; notes: string } | null,
   ) => void;
   create?: boolean;
+  /** Shown inside another page (the new-process wizard): that page saves,
+   * so the map keeps no draft of its own and hears about every change. */
+  embedded?: { onChange: (model: Lifecycle) => void };
   /** What floats on the map besides its own controls: beside the path
    * (leading), top centre, top right after Display (actions), and the
    * bottom-right corner. */
@@ -881,6 +874,7 @@ export function ProcessLifecycle({
   const [canonical] = useState(() => storedModel(process));
   const [draft, setDraft] = useState<{ model: Lifecycle; revision: string }>(
     () => {
+      if (embedded) return { model: canonical, revision: brain.revision };
       try {
         const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
         if (
@@ -906,6 +900,10 @@ export function ProcessLifecycle({
   // What step cards show: each person's own choice.
   const [display, setDisplay] = useCardDisplay();
   const [chooser, setChooser] = useState(false);
+  // Where a new process goes while its owner chooses how to make it.
+  const [processChoice, setProcessChoice] = useState<CanvasPosition | null>(
+    null,
+  );
   const [selection, setSelection] = useState<Selection | null>(() => {
     const { inside, step } = mapParams();
     const shown =
@@ -988,7 +986,13 @@ export function ProcessLifecycle({
   }, [innerId, innerTitle, innerNotes, onFocusChange]);
   const dirty = create || JSON.stringify(model) !== JSON.stringify(baseline);
   const stale = draft.revision !== brain.revision;
+  // The page around an embedded map keeps the draft; tell it each change.
+  const onEmbeddedChange = embedded?.onChange;
   useEffect(() => {
+    onEmbeddedChange?.(model);
+  }, [model, onEmbeddedChange]);
+  useEffect(() => {
+    if (embedded) return;
     let failed = false;
     try {
       if (dirty) sessionStorage.setItem(key, JSON.stringify(draft));
@@ -998,14 +1002,14 @@ export function ProcessLifecycle({
     }
     const timer = window.setTimeout(() => setStorageError(failed), 0);
     return () => window.clearTimeout(timer);
-  }, [draft, key, dirty]);
+  }, [draft, key, dirty, embedded]);
   useEffect(() => {
     function leave(event: BeforeUnloadEvent) {
-      if (dirty) event.preventDefault();
+      if (dirty && !embedded) event.preventDefault();
     }
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
-  }, [dirty]);
+  }, [dirty, embedded]);
   // Cmd/Ctrl+Z steps back through this session's map changes.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -1229,11 +1233,17 @@ export function ProcessLifecycle({
         kind: "reference",
         value: { id: uid("reference"), process: "", position },
       });
-    else if (kind === "subprocess")
-      setSelection({
-        kind: "container",
-        value: { ...blankContainer("", c.id), position },
-      });
+    else if (kind === "subprocess") {
+      // A new process: drawn from scratch here, or mapped with the
+      // Workmapper (the guided wizard). Inside the wizard's own map there's
+      // only scratch.
+      if (embedded)
+        setSelection({
+          kind: "container",
+          value: { ...blankContainer("", c.id), position },
+        });
+      else setProcessChoice(position);
+    }
     else
       setSelection({
         kind: "transition",
@@ -1686,7 +1696,8 @@ export function ProcessLifecycle({
         sourceHandle: ports[0],
         targetHandle: ports[1],
         type: "veroni",
-        label: <ReferenceText text={h.title} links={false} />,
+        // A plain "comes next" link between a process and a step has no name.
+        label: h.title ? <ReferenceText text={h.title} links={false} /> : undefined,
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: "#181818",
@@ -1695,7 +1706,8 @@ export function ProcessLifecycle({
         },
         style: { strokeDasharray: h.kind === "feedback" ? "5 4" : undefined },
         data: {
-          plainLabel: referenceText(h.title),
+          quiet: !h.title,
+          plainLabel: referenceText(h.title) || "Comes next",
           open: () => {
             setError("");
             setSelection({ kind: "handoff", original: h.id, value: { ...h } });
@@ -2134,6 +2146,13 @@ export function ProcessLifecycle({
         return;
       }
       if (!d.from?.trim()) delete d.from;
+      // A person picks: nothing about AI's instructions is kept.
+      if (d.decided_by === "person")
+        for (const key of ["source", "skill", "note", "ask", "rules"] as const)
+          delete d[key];
+      if (d.source && d.source !== "written") delete d.rules;
+      if (!d.note?.trim()) delete d.note;
+      if (d.skill === null) delete d.skill;
       if (!d.file?.trim()) {
         delete d.file;
         delete d.summary;
@@ -2309,6 +2328,8 @@ export function ProcessLifecycle({
   async function save() {
     setSaving(true);
     setError("");
+    // Rules and descriptions written in windows are saved as their own files.
+    const prompted = withPromptFiles(process.id, clean(model));
     try {
       const response = await fetch("/api/brain/save", {
         method: "POST",
@@ -2330,8 +2351,9 @@ export function ProcessLifecycle({
                   body: "Company process map. References existing process definitions; no execution is implied.",
                 }
               : {}),
-            lifecycle: clean(model),
+            lifecycle: prompted.lifecycle,
           },
+          files: prompted.files,
         }),
       });
       const result = await response.json();
@@ -2647,7 +2669,7 @@ export function ProcessLifecycle({
               ))}
             </nav>
           </div>
-          {(dirty || stale) && (
+          {(dirty || stale) && !embedded && (
             <SaveBar
               placement="canvas"
               message={
@@ -2673,6 +2695,29 @@ export function ProcessLifecycle({
             />
           )}
         </div>
+        {processChoice && (
+          <ProcessStartWindow
+            canGuide={!create && !dirty}
+            onScratch={() => {
+              setSelection({
+                kind: "container",
+                value: { ...blankContainer("", c.id), position: processChoice },
+              });
+              setProcessChoice(null);
+            }}
+            onGuide={() => {
+              const at = processChoice;
+              setProcessChoice(null);
+              window.location.hash = `/processes/new?${new URLSearchParams({
+                into: process.id,
+                in: c.id,
+                x: String(Math.round(at.x)),
+                y: String(Math.round(at.y)),
+              })}`;
+            }}
+            onClose={() => setProcessChoice(null)}
+          />
+        )}
         {chooser && (
           <ChooserWindow
             processTitle={referenceText(c.title)}
@@ -2688,7 +2733,7 @@ export function ProcessLifecycle({
             help={info.help}
             {...(selection.kind === "decision"
               ? {
-                  size: "step" as const,
+                  size: "focus" as const,
                   eyebrow: `Decision · ${referenceText(process.title)}`,
                   heading: (
                     <div className="step-window-name">
@@ -2711,7 +2756,7 @@ export function ProcessLifecycle({
               : {})}
             {...(selection.kind === "transition"
               ? {
-                  size: "step" as const,
+                  size: "focus" as const,
                   eyebrow: selection.value.review
                     ? `Review · after ${referenceText(c.transitions.find((x) => x.id === selection.value.after)?.title ?? "an action")}`
                     : `Action · ${referenceText(process.title)}`,
@@ -2848,30 +2893,24 @@ export function ProcessLifecycle({
                   </>
                 )}
                 {selection.kind === "transition" && (
-                  <div className="step-layout">
-                    <div className="step-main">
-                      {display.checklist &&
-                        selection.value.trigger !== "external" && (
-                          <StepChecklist
-                            step={selection.value}
-                            onJump={jumpToField}
-                          />
-                        )}
-                      {selection.value.review ? null : (
-                      <StatusChange
-                        from={selection.value.from}
-                        to={selection.value.to}
-                        states={c.states}
-                        record={
-                          brain.objects.find((o) => o.id === c.object)?.name
-                        }
-                        onChange={(field, state) =>
-                          setSelection({
-                            ...selection,
-                            value: { ...selection.value, [field]: state },
-                          })
-                        }
-                      />
+                  <div className="focus-layout">
+                    {display.checklist &&
+                      selection.value.trigger !== "external" && (
+                        <StepChecklist
+                          step={selection.value}
+                          onJump={jumpToField}
+                        />
+                      )}
+                    {!selection.value.review &&
+                      selection.value.trigger !== "external" && (
+                        <DescribeField
+                          processId={process.id}
+                          containerId={c.id}
+                          value={selection.value}
+                          onChange={(value) =>
+                            setSelection({ ...selection, value })
+                          }
+                        />
                       )}
                       {selection.value.trigger === "external" ? (
                         <section className="step-section">
@@ -2930,12 +2969,6 @@ export function ProcessLifecycle({
                           )}
                         </>
                       )}
-                      <StepOwnerFields
-                        value={selection.value}
-                        onChange={(value) =>
-                          setSelection({ ...selection, value })
-                        }
-                      />
                       <details
                         className="window-more step-advanced"
                         open={
@@ -2947,6 +2980,29 @@ export function ProcessLifecycle({
                       >
                         <summary>Advanced</summary>
                         <div>
+                      {selection.value.review ? null : (
+                      <StatusChange
+                        from={selection.value.from}
+                        to={selection.value.to}
+                        states={c.states}
+                        record={
+                          brain.objects.find((o) => o.id === c.object)?.name
+                        }
+                        onChange={(field, state) =>
+                          setSelection({
+                            ...selection,
+                            value: { ...selection.value, [field]: state },
+                          })
+                        }
+                      />
+                      )}
+                      <StepOwnerFields
+                        value={selection.value}
+                        onChange={(value) =>
+                          setSelection({ ...selection, value })
+                        }
+                      />
+
                           {selection.value.trigger !== "automatic" && (
                             <WindowField label="Where it happens">
                               <Segmented
@@ -3143,24 +3199,6 @@ export function ProcessLifecycle({
                           )}
                         </div>
                       </details>
-                    </div>
-                    {selection.value.file ? (
-                      <StepFilePanel
-                        processId={process.id}
-                        containerId={c.id}
-                        transition={selection.value}
-                      />
-                    ) : (
-                      <InstructionsEditor
-                        value={selection.value.instructions}
-                        onChange={(instructions) =>
-                          setSelection({
-                            ...selection,
-                            value: { ...selection.value, instructions },
-                          })
-                        }
-                      />
-                    )}
                   </div>
                 )}
                 {selection.kind === "reference" && (
@@ -3201,123 +3239,24 @@ export function ProcessLifecycle({
                   </>
                 )}
                 {selection.kind === "decision" && (
-                  <div className="step-layout">
-                    <div className="step-main">
-                      <section className="step-section">
-                        <div className="step-section-heading">
-                          <h3>Who answers it</h3>
-                          <p>The agent can work the answer out, or stop and let a person choose.</p>
-                        </div>
-                        <Segmented
-                          label="Who answers it"
-                          value={selection.value.decided_by ?? "agent"}
-                          options={[
-                            ["agent", "The agent works it out"],
-                            ["person", "A person chooses"],
-                          ]}
-                          onChange={(decided_by) =>
-                            setSelection({
-                              ...selection,
-                              value: { ...selection.value, decided_by, who: null },
-                            })
-                          }
-                        />
-                        <div className="window-field-row">
-                          <WindowField
-                            label={selection.value.decided_by === "person" ? "Person" : "Agent"}
-                            optional
-                          >
-                            <ChoiceSelect
-                              label={selection.value.decided_by === "person" ? "Person" : "Agent"}
-                              value={selection.value.who ?? ""}
-                              onChange={(who) =>
-                                setSelection({
-                                  ...selection,
-                                  value: { ...selection.value, who: who || null },
-                                })
-                              }
-                              options={[
-                                { value: "", label: "Not named" },
-                                ...(selection.value.decided_by === "person"
-                                  ? brain.people.map((p) => ({ value: p.id, label: p.title }))
-                                  : brain.agents.map((a) => ({ value: a.id, label: a.title }))),
-                              ]}
-                            />
-                          </WindowField>
-                          <WindowField label="Worked out from" optional>
-                            <input
-                              aria-label="Worked out from"
-                              placeholder="the fact sheet"
-                              list="decision-from-options"
-                              value={selection.value.from ?? ""}
-                              onChange={(e) =>
-                                setSelection({
-                                  ...selection,
-                                  value: { ...selection.value, from: e.target.value },
-                                })
-                              }
-                            />
-                            <datalist id="decision-from-options">
-                              {Object.values(brain.stepFiles?.[process.id] ?? {})
-                                .flatMap((f) => f.outputs.map((o) => o.name))
-                                .filter((name, i, all) => all.indexOf(name) === i)
-                                .map((name) => (
-                                  <option key={name} value={name} />
-                                ))}
-                            </datalist>
-                          </WindowField>
-                        </div>
-                      </section>
-                      <DecisionAnswers
-                        labels={selection.value.answers ?? []}
-                        steps={selection.answers}
-                        onChange={(answers, steps) =>
-                          setSelection({
-                            ...selection,
-                            value: { ...selection.value, answers },
-                            answers: steps,
-                          })
-                        }
-                      />
-                      <WindowField
-                        label="Instructions file"
-                        optional
-                        hint="Where the question comes from: a file in the folder, or one section with #Heading."
-                      >
-                        <input
-                          aria-label="Instructions file"
-                          placeholder="skills/my-skill/SKILL.md#Local service businesses"
-                          value={selection.value.file ?? ""}
-                          onChange={(e) =>
-                            setSelection({
-                              ...selection,
-                              value: { ...selection.value, file: e.target.value.trim() || null },
-                            })
-                          }
-                        />
-                      </WindowField>
-                    </div>
-                    {selection.value.file ? (
-                      <StepFilePanel
-                        processId={process.id}
-                        containerId={c.id}
-                        transition={{
-                          id: `decision:${selection.value.id}`,
-                          title: selection.value.question,
-                          file: selection.value.file,
-                          summary: selection.value.summary,
-                        }}
-                      />
-                    ) : (
-                      <aside className="step-instructions decision-no-file">
-                        <h3>Instructions</h3>
-                        <p>
-                          No file says where this question comes from yet. Add
-                          its file on the left to show its summary, the file and
-                          its inputs and outputs here.
-                        </p>
-                      </aside>
-                    )}
+                  <div className="focus-layout">
+                    <DecisionAnswers
+                      labels={selection.value.answers ?? []}
+                      steps={selection.answers}
+                      onChange={(answers, steps) =>
+                        setSelection({
+                          ...selection,
+                          value: { ...selection.value, answers },
+                          answers: steps,
+                        })
+                      }
+                    />
+                    <DecisionWhoFields
+                      processId={process.id}
+                      containerId={c.id}
+                      value={selection.value}
+                      onChange={(value) => setSelection({ ...selection, value })}
+                    />
                   </div>
                 )}
                 {selection.kind === "handoff" && (

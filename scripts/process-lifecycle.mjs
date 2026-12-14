@@ -118,10 +118,27 @@ export function compileLifecycle(
       handoffs.map((h) => h.id),
       "handoff ID",
     );
+    // A process can also lead into, or out of, a step or a state on the
+    // same map, and one step can lead straight to the next: the order of a
+    // map where processes and steps mix. Such a link may have no title.
+    const steps = new Set(
+      (c.transitions ?? []).map((t) => `transition:${t.id}`),
+    );
+    const stepIds = new Set([
+      ...steps,
+      ...(c.states ?? []).map((s) => `state:${s.value}`),
+    ]);
     for (const h of handoffs) {
-      check(text(h.id) && text(h.title), "handoff needs ID and title");
       check(
-        nodeIds.has(h.from) && nodeIds.has(h.to) && h.from !== h.to,
+        text(h.id) && typeof h.title === "string",
+        "handoff needs ID and title",
+      );
+      check(
+        h.from !== h.to &&
+          ((nodeIds.has(h.from) && nodeIds.has(h.to)) ||
+            (nodeIds.has(h.from) && stepIds.has(h.to)) ||
+            (stepIds.has(h.from) && nodeIds.has(h.to)) ||
+            (steps.has(h.from) && steps.has(h.to))),
         "handoff must connect two processes in this map",
       );
       check(
@@ -391,6 +408,20 @@ export function compileLifecycle(
           `unknown ${d.decided_by === "person" ? "person" : "agent"} ${d.who} deciding “${d.question}”`,
         );
       if (d.from !== undefined) check(typeof d.from === "string", `from on “${d.question}” must be text`);
+      if (d.source !== undefined)
+        check(["written", "file", "agent"].includes(d.source), `source on “${d.question}” must be written, file or agent`);
+      if (d.skill != null) check(typeof d.skill === "string" && d.skill.trim(), `skill on “${d.question}” must be a skill's ID`);
+      if (d.note !== undefined) check(typeof d.note === "string", `note on “${d.question}” must be text`);
+      if (d.ask !== undefined) {
+        check(
+          d.ask && Number.isInteger(d.ask.below) && d.ask.below > 0 && d.ask.below < 100,
+          `“if unsure” on “${d.question}” needs a percentage between 1 and 99`,
+        );
+        check(
+          d.ask.who == null || people.some((x) => x.id === d.ask.who) || groups.some((x) => x.id === d.ask.who),
+          `unknown person or area ${d.ask.who} picking when unsure on “${d.question}”`,
+        );
+      }
       // Like a step, a decision can follow a file (where the question comes
       // from), with a summary made from it.
       if (d.file != null)
