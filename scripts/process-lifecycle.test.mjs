@@ -817,3 +817,35 @@ test("a review follows its action and says where it's asked; who can be an area 
   bad((t) => (t.review.via = "fax"), /review channel/);
   bad((t) => (t.ai = "Fax machine"), /unknown skill or AI app/);
 });
+test("node codes are a letter for the kind and a number, unique in the map", () => {
+  const coded = container();
+  coded.states = coded.states.map((s, i) => ({ ...s, code: `S${i + 1}` }));
+  coded.states[1].stopped = true;
+  coded.transitions[0].code = "A1";
+  coded.last_codes = { S: 2, A: 1 };
+  assert.deepEqual(compileLifecycle(process([coded]), objects, actions).containers[0].issues, []);
+  const wrongLetter = container();
+  wrongLetter.transitions[0].code = "S1";
+  assert.throws(() => compileLifecycle(process([wrongLetter]), objects, actions), /step code S1/);
+  const twice = container();
+  twice.states = twice.states.map((s) => ({ ...s, code: "S1" }));
+  assert.throws(() => compileLifecycle(process([twice]), objects, actions), /duplicate state code/);
+  const stoppedMiddle = container();
+  stoppedMiddle.states[0].stopped = true;
+  assert.throws(() => compileLifecycle(process([stoppedMiddle]), objects, actions), /only an end state/);
+});
+test("a step can make or change other objects, each with a state", () => {
+  const withOut = container();
+  withOut.transitions[0].outputs = [{ object: "quote", state: "Draft" }];
+  const quote = { id: "quote", properties: [] };
+  assert.deepEqual(
+    compileLifecycle(process([withOut]), [...objects, quote], actions).containers[0].issues,
+    [],
+  );
+  const own = container();
+  own.transitions[0].outputs = [{ object: "proposal", state: "Draft" }];
+  assert.throws(() => compileLifecycle(process([own]), objects, actions), /moves by `to`/);
+  const unknown = container();
+  unknown.transitions[0].outputs = [{ object: "nope" }];
+  assert.throws(() => compileLifecycle(process([unknown]), objects, actions), /unknown output object/);
+});

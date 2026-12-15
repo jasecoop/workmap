@@ -1,5 +1,9 @@
 export type CanvasPosition = { x: number; y: number };
 export type LifecycleState = {
+  /** Short name on the map and in chat: A4, S2, D1, T1. Given on save. */
+  code?: string;
+  /** An end where the work stopped without the result (lost, declined). */
+  stopped?: boolean;
   position?: CanvasPosition;
   value: string;
   label: string;
@@ -22,6 +26,8 @@ export type ProcessHandoff = {
   notes: string;
 };
 export type LifecycleTransition = {
+  /** Short name on the map and in chat: A4, S2, D1, T1. Given on save. */
+  code?: string;
   mentions?: ObjectMention[];
   handles?: {
     input?: [
@@ -66,6 +72,8 @@ export type LifecycleTransition = {
   // Objects the step reads (object IDs). What it changes is the process's
   // object moving to the `to` state.
   inputs?: string[];
+  // Other objects it makes or changes, and the state it leaves each in.
+  outputs?: { object: string; state?: string | null }[];
   // How to do the step well: one short point per line.
   instructions?: string[];
   /** The answer that leads to this step when a decision sits before it
@@ -130,6 +138,8 @@ export type StartEvent =
     }
   | { kind: "external"; source: string; event: string };
 export type ProcessStart = {
+  /** Short name on the map and in chat: A4, S2, D1, T1. Given on save. */
+  code?: string;
   id: string;
   // The name shown on the map; the trigger's description is used without one.
   label?: string;
@@ -142,6 +152,8 @@ export type ProcessStart = {
   ];
 };
 export type ProcessContainer = {
+  /** The highest code number ever given per letter, so none is reused. */
+  last_codes?: Partial<Record<"T" | "S" | "A" | "D", number>>;
   starts?: ProcessStart[];
   references?: ProcessReference[];
   handoffs?: ProcessHandoff[];
@@ -233,6 +245,8 @@ export type ProcessSticky = {
   position?: CanvasPosition;
 };
 export type ProcessDecision = {
+  /** Short name on the map and in chat: A4, S2, D1, T1. Given on save. */
+  code?: string;
   id: string;
   /** The state where it's asked; null until a state is connected to it. */
   at: string | null;

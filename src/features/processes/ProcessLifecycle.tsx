@@ -44,9 +44,12 @@ import {
   GitFork,
   StickyNote,
   ListChecks,
-  Bot,
   Check,
-  User,
+  GitMerge,
+  RotateCcw,
+  ShieldCheck,
+  UserPlus,
+  CornerDownRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -117,13 +120,27 @@ import {
   showInside,
 } from "./process-navigation";
 import { useCardMotion } from "../diagram/use-card-motion";
-import { StepCardRows, stepCardInfo, type StepCardInfo } from "./StepCard";
-import { checklistOf, StepChecklist, type ChecklistItem } from "./StepChecklist";
+import {
+  doerName,
+  StepCardRows,
+  stepCardInfo,
+  type CardEdit,
+  type StepCardInfo,
+} from "./StepCard";
+import { CardMenu, type CardMenuOpen } from "./CardMenu";
+import { assignCodes, codesOf } from "./node-codes.mjs";
+import {
+  CodeTag,
+  LinkTarget,
+  NodeRow,
+  ObjectChip,
+  type NodeIconKind,
+} from "./NodeParts";
+import { StepChecklist, type ChecklistItem } from "./StepChecklist";
 import { useCardDisplay, type CardDisplay } from "./card-display";
 import { DisplayMenu } from "./DisplayMenu";
 import {
   addReview,
-  isFinished,
   isReview,
   removeReview,
   reviewOf,
@@ -196,6 +213,27 @@ type GraphData = {
   finish?: ChecklistItem[];
   // Finished, and the map shows checklists: the card says Ready.
   ready?: boolean;
+  // Its code (A4, S2, D1, T1), the icon inside the code, and the words
+  // after it ("Action · Manual", "End · Done").
+  code?: string;
+  iconKind?: NodeIconKind;
+  kindLabel?: string;
+  // A state is a pill on the line unless it has more to say.
+  stateKind?: "pill" | "start-state" | "end" | "stopped" | "meet";
+  meetFrom?: string[];
+  // Who can start a trigger.
+  askers?: string[];
+  // Rows that lead somewhere, each with its own port: an action's Review,
+  // a review's Approved and Changes needed.
+  links?: {
+    review?: { code?: string; name?: string };
+    approved?: { code?: string; name?: string };
+    changes?: { code?: string; name?: string };
+  };
+  // Opens a chip's menu on the card (steps only).
+  edit?: CardEdit;
+  // Where each of a decision's answers leads.
+  answerTargets?: Record<string, { code?: string; name?: string }>;
 };
 /** A decision's answers (Yes, No): rename, reorder by default, remove or
  * add them. Each is joined to a step by dragging its dot on the map. */
@@ -507,8 +545,63 @@ function ToolMark({ title }: { title: string }) {
     </span>
   );
 }
+// Card widths (Paper ⑧): room for In → Out side by side.
+const CARD_WIDTH = { action: 320, start: 320, decision: 320, state: 260 };
+const START_KINDS: Record<ProcessStart["event"]["kind"], string> = {
+  manual: "Someone asks",
+  schedule: "Schedule",
+  "object-change": "Object changes",
+  process: "Workmap ends",
+  external: "Outside event",
+  parent: "Started by parent",
+};
+/** Who can start it, by name: a person, area, object or a typed name. */
+function askerName(a: { person?: string; group?: string; object?: string; name?: string }) {
+  if (a.person) return brain.people.find((p) => p.id === a.person)?.title ?? a.person;
+  if (a.group) return brain.groups.find((g) => g.id === a.group)?.name ?? a.group;
+  if (a.object) return resolveName(a.object);
+  return a.name?.trim() ?? "";
+}
+/** A state is a pill on the line unless it's where the object starts or
+ * ends, or where two or more lines meet. */
+function stateLook(
+  s: LifecycleState,
+  c: ProcessContainer,
+  codes: Map<string, string>,
+): Pick<GraphData, "stateKind" | "iconKind" | "kindLabel" | "meetFrom"> {
+  const into = c.transitions.filter((t) => t.to === s.value);
+  if (s.terminal)
+    return s.stopped
+      ? { stateKind: "stopped", iconKind: "stopped", kindLabel: "End · Stopped" }
+      : { stateKind: "end", iconKind: "end", kindLabel: "End · Done" };
+  if (s.initial)
+    return { stateKind: "start-state", iconKind: "start-state", kindLabel: "State · Start" };
+  if (into.length > 1)
+    return {
+      stateKind: "meet",
+      iconKind: "meet",
+      kindLabel: "State · Paths meet",
+      meetFrom: into.map((t) => codes.get(tid(t.id)) ?? "").filter(Boolean),
+    };
+  return { stateKind: "pill", iconKind: "state", kindLabel: "State" };
+}
 function ElementNode({ data, selected }: NodeProps<GraphNode>) {
   const Icon = icons[data.kind];
+  // A plain state: a pill on the line, centred in its slot so the lines
+  // in and out stay straight.
+  if (data.kind === "state" && data.stateKind === "pill")
+    return (
+      <div className={`process-map-element element-state state-pill ${selected ? "is-selected" : ""}`}>
+        {[Position.Top, Position.Right, Position.Bottom, Position.Left].map((side) => (
+          <Handle key={side} type="source" position={side} id={side} />
+        ))}
+        <span className="node-pill">
+          <CodeTag code={data.code} kind="state" />
+          {data.object && <strong>{resolveName(data.object)}</strong>}
+          <span>{data.object ? "· " : ""}{referenceText(data.title)}</span>
+        </span>
+      </div>
+    );
   return (
     <div
       className={`process-map-element element-${data.kind} ${data.review ? "is-review" : data.who ? `who-${data.who}` : ""} ${data.finish ? "to-finish" : ""} ${selected ? "is-selected" : ""} ${data.tools?.length ? "has-tools" : ""} ${data.faded ? "is-faded" : ""} ${data.status?.approval ? "has-approval" : ""}`}
@@ -518,6 +611,7 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
           : undefined
       }
       data-group-assigned={data.group ? "true" : undefined}
+      data-state-kind={data.stateKind}
     >
       {[Position.Top, Position.Right, Position.Bottom, Position.Left].map(
         (side) => (
@@ -542,17 +636,24 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
               Process
             </span>
           </div>
-        ) : data.kind === "action" ? (
-          <span className="process-map-kind">
-            <ArrowRight size={14} />
-            {data.review ? (
-              <UserCheck size={14} />
-            ) : data.who === "ai" ? (
-              <Bot size={14} />
-            ) : data.who === "human" ? (
-              <User size={14} />
-            ) : null}
-            {data.review ? "Review" : "Action"}
+        ) : (
+          <span className="process-map-kind node-head">
+            {data.edit ? (
+              <button
+                type="button"
+                className="node-code-button nodrag nopan"
+                aria-label={`${data.code ?? "Code"}: copy, change who does it, or open`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  data.edit!("code", e.currentTarget);
+                }}
+              >
+                <CodeTag code={data.code} kind={data.iconKind ?? "action"} />
+              </button>
+            ) : (
+              <CodeTag code={data.code} kind={data.iconKind ?? "action"} />
+            )}
+            <span className="node-kind-label">{data.kindLabel ?? labels[data.kind]}</span>
             {data.finish && (
               <span className="step-to-finish-tag">
                 To finish · {data.finish.filter((p) => p.done).length} of{" "}
@@ -566,13 +667,11 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
               </span>
             )}
           </span>
-        ) : (
-          <span className="process-map-kind">
-            <Icon size={14} />
-            {labels[data.kind]}
-          </span>
         )}
         <div className="process-map-title nodrag nopan">
+          {data.kind === "state" && data.object && (
+            <ObjectChip id={data.object} name={resolveName(data.object)} />
+          )}
           <EntityName
             title={data.title}
             mentions={data.mentions}
@@ -641,7 +740,7 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             ))}
           </ul>
         ) : data.step && data.display ? (
-          <StepCardRows info={data.step} display={data.display} />
+          <StepCardRows info={data.step} display={data.display} edit={data.edit} />
         ) : (
           <>
         {!!data.tools?.length && (
@@ -661,6 +760,43 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
           </span>
         )}
           </>
+        )}
+        {data.meetFrom && data.meetFrom.length > 1 && (
+          <div className="node-rows">
+            <NodeRow icon={GitMerge} label="From">
+              {data.meetFrom.map((code) => (
+                <code key={code} className="node-link-code">{code}</code>
+              ))}
+            </NodeRow>
+          </div>
+        )}
+        {data.kind === "start" && !!data.askers?.length && (
+          <div className="node-rows">
+            <NodeRow icon={UserPlus} label="Asked by">
+              {data.askers.map((name) => (
+                <span key={name} className="node-chip">{name}</span>
+              ))}
+            </NodeRow>
+          </div>
+        )}
+        {data.links && (
+          <div className="node-rows node-links">
+            {data.links.review && (
+              <NodeRow icon={ShieldCheck} label="Review" link="review">
+                <LinkTarget {...data.links.review} />
+              </NodeRow>
+            )}
+            {data.links.approved && (
+              <NodeRow icon={Check} label="Approved" link="approved" tone="approved">
+                <LinkTarget {...data.links.approved} />
+              </NodeRow>
+            )}
+            {data.links.changes && (
+              <NodeRow icon={RotateCcw} label="Changes" link="changes" tone="changes">
+                <LinkTarget {...data.links.changes} />
+              </NodeRow>
+            )}
+          </div>
         )}
         {!data.finish && (!data.display || data.display.file) && (
           <>
@@ -690,6 +826,7 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
         )}
           </>
         )}
+        {(data.kind === "reference" || data.kind === "subprocess") && (
         <div className="process-card-footer">
           {data.step ? (
             !data.step.level && <small>{data.subtitle}</small>
@@ -710,6 +847,7 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             </button>
           )}
         </div>
+        )}
       </div>
     </div>
   );
@@ -736,31 +874,26 @@ function DecisionNode({ data, selected }: NodeProps<GraphNode>) {
           className="process-decision-hidden-port"
         />
       ))}
-      <span className="process-decision-kind">
-        <svg viewBox="0 0 10 10" aria-hidden="true">
-          <path d="M5 0.8 L9.2 5 L5 9.2 L0.8 5 Z" />
-        </svg>
-        Decision
+      <span className="process-map-kind node-head">
+        <CodeTag code={data.code} kind="decision" />
+        <span className="node-kind-label">Decision</span>
       </span>
-      <span className="process-decision-title">{data.title}</span>
+      <span className="process-decision-title">{referenceText(data.title)}</span>
       {data.subtitle && <small>{data.subtitle}</small>}
       {!!data.answers?.length && (
-        <ul className="process-decision-answers">
+        <div className="node-rows node-links process-decision-answers">
           {data.answers.map((answer) => (
-            <li key={answer}>
-              <span>{answer}</span>
-              {/* Drag from the dot onto the step (or state) it leads to. */}
-              <Handle
-                type="source"
-                position={Position.Right}
-                id={`answer:${answer}`}
-                isConnectableEnd={false}
-                className="process-decision-answer-port"
-                title={`Drag “${answer}” to where it leads`}
-              />
-            </li>
+            // Drag from the dot onto the step (or state) it leads to.
+            <NodeRow
+              key={answer}
+              icon={CornerDownRight}
+              label={answer}
+              link={`answer:${answer}`}
+            >
+              <LinkTarget {...data.answerTargets?.[answer]} />
+            </NodeRow>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
@@ -1043,6 +1176,8 @@ export function ProcessLifecycle({
   // click (the text saves as a colour is chosen), so build on the latest
   // draft rather than this render's.
   const [editingSticky, setEditingSticky] = useState<string | null>(null);
+  // A chip's menu open on a card (Paper ⑦: edit on the card).
+  const [cardMenu, setCardMenu] = useState<CardMenuOpen | null>(null);
   // A checklist button in the step window: scroll to that field and put
   // the cursor in it.
   function jumpToField(key: string) {
@@ -1262,6 +1397,12 @@ export function ProcessLifecycle({
       });
   }
   const layout = graphLayout(c, model.containers);
+  const codes = codesOf(c);
+  const stepCode = (id?: string | null) => (id ? codes.get(tid(id)) : undefined);
+  const stateCode = (value?: string | null) =>
+    value != null ? codes.get(sid(value)) : undefined;
+  const stateName = (value?: string | null) =>
+    c.states.find((s) => s.value === value)?.label;
   const nodes: GraphNode[] = [
     ...(c.starts ?? []).map((start): GraphNode => ({
       id: startId(start.id),
@@ -1269,6 +1410,13 @@ export function ProcessLifecycle({
       position: start.position ?? { x: -320, y: 0 },
       data: {
         kind: "start",
+        code: codes.get(startId(start.id)),
+        iconKind: start.event.kind,
+        kindLabel: `Trigger · ${START_KINDS[start.event.kind]}`,
+        askers:
+          start.event.kind === "manual"
+            ? (start.event.who ?? []).map(askerName).filter(Boolean)
+            : undefined,
         title: startLabel(start, resolveName),
         subtitle:
           start.event.kind === "schedule"
@@ -1288,6 +1436,8 @@ export function ProcessLifecycle({
       position: s.position ?? { x: i * 576, y: 0 },
       data: {
         kind: "state",
+        code: codes.get(sid(s.value)),
+        ...stateLook(s, c, codes),
         title: s.label,
         subtitle: s.initial
           ? "Initial state"
@@ -1317,14 +1467,49 @@ export function ProcessLifecycle({
           kind: "action",
           who: whoOf(t),
           review: isReview(t),
-          finish:
-            !display.checklist || t.trigger === "external" || isFinished(t)
-              ? undefined
-              : checklistOf(t),
-          ready:
-            display.checklist && t.trigger !== "external" && isFinished(t),
+          code: stepCode(t.id),
+          iconKind: isReview(t) ? "review" : (whoOf(t) ?? "action"),
+          kindLabel: isReview(t)
+            ? `Review${stepCode(t.after) ? ` · of ${stepCode(t.after)}` : ""}`
+            : whoOf(t) === "ai"
+              ? "Action · Automation"
+              : whoOf(t) === "human"
+                ? "Action · Manual"
+                : "Action",
+          links: (() => {
+            if (isReview(t))
+              return {
+                approved: {
+                  code: stateCode(t.to),
+                  name: stateName(t.to) ?? "carries on",
+                },
+                changes: {
+                  code: stepCode(t.after),
+                  name: "back to it",
+                },
+              };
+            const review = reviewOf(c.transitions, t.id);
+            return review
+              ? {
+                  review: {
+                    code: stepCode(review.id),
+                    name: doerName(review) ?? "Who reviews?",
+                  },
+                }
+              : undefined;
+          })(),
+          // No checklist on the card: it's in the step window, and the
+          // count is at the foot of the map.
           step: stepCardInfo(t, c),
           display,
+          edit: (field, target) => {
+            const r = target.getBoundingClientRect();
+            setCardMenu({
+              field,
+              stepId: t.id,
+              anchor: { left: r.left, top: r.top, bottom: r.bottom },
+            });
+          },
           mentions: t.mentions,
           tools: (t.tools ?? []).map((id) => ({
             id,
@@ -1413,9 +1598,21 @@ export function ProcessLifecycle({
         },
         data: {
           kind: "decision",
+          code: codes.get(did(d.id)),
           title: d.question,
           subtitle: decider(d),
           answers: answersOf(d, c.transitions),
+          answerTargets: Object.fromEntries(
+            answersOf(d, c.transitions).map((answer) => {
+              const path = c.transitions.find(
+                (t) => d.at != null && t.from === d.at && t.when?.trim() === answer,
+              );
+              return [
+                answer,
+                path ? { code: stepCode(path.id), name: referenceText(path.title) } : {},
+              ];
+            }),
+          ),
           open: () =>
             setSelection({
               kind: "decision",
@@ -1485,18 +1682,21 @@ export function ProcessLifecycle({
     width: ["subprocess", "reference"].includes(node.data.kind)
       ? 320
       : node.data.kind === "decision"
-        ? 128
+        ? CARD_WIDTH.decision
         : node.data.kind === "state"
-          ? 128
-          : 224,
-    // Steps grow to fit their whole title and every tool; others are fixed.
+          ? node.data.stateKind === "pill"
+            ? undefined
+            : CARD_WIDTH.state
+          : node.data.kind === "start"
+            ? CARD_WIDTH.start
+            : CARD_WIDTH.action,
+    // Cards grow to fit their rows; a pill keeps a fixed slot so the lines
+    // in and out stay straight; processes are fixed.
     height: ["subprocess", "reference"].includes(node.data.kind)
       ? 192
-      : node.data.kind === "decision"
-        ? undefined
-        : ["action", "automation"].includes(node.data.kind)
-        ? undefined
-        : 128,
+      : node.data.kind === "state" && node.data.stateKind === "pill"
+        ? 128
+        : undefined,
     ariaLabel: `${referenceText(node.data.title)}, ${labels[node.data.kind]}. Drag to move; Enter to edit.`,
   }));
   const decisionAt = new Map(
@@ -1534,7 +1734,16 @@ export function ProcessLifecycle({
         viaDecision && t.when && a.data.answers?.includes(t.when.trim())
           ? `answer:${t.when.trim()}`
           : null;
-      const ports: [string, string] = viaDecision
+      // A review is reached from its action's Review row, and carries on
+      // from its own Approved row.
+      const reviewLink =
+        t.review && t.after && edge.source === tid(t.after) && edge.id.endsWith(":in");
+      const approvedLink = t.review && edge.id.endsWith(":out");
+      const ports: [string, string] = reviewLink
+        ? ["review", "left"]
+        : approvedLink
+          ? ["approved", automaticPorts(a.position, b.position)[1]]
+          : viaDecision
         ? [answerPort ?? "right", automaticPorts(a.position, b.position)[1]]
         : transitionPorts(
             t,
@@ -1547,9 +1756,7 @@ export function ProcessLifecycle({
       const why =
         edge.id.endsWith(":in") && !answerPort && (viaDecision || t.optional)
           ? (t.when ?? (t.default ? "Otherwise" : ""))
-          : t.review && edge.id.endsWith(":out")
-            ? "Approved"
-            : "";
+          : "";
       return {
         ...edge,
         sourceHandle: ports[0],
@@ -1569,15 +1776,7 @@ export function ProcessLifecycle({
             ? { strokeDasharray: "5 5" }
             : {}),
         },
-        ...(why === "Approved"
-          ? {
-              label: why,
-              labelStyle: { fontSize: 11, fontWeight: 600, fill: "#ffffff" },
-              labelBgStyle: { fill: "#1b2735" },
-              labelBgPadding: [8, 3] as [number, number],
-              labelBgBorderRadius: 999,
-            }
-          : why
+        ...(why
           ? {
               label: why,
               labelStyle: { fontSize: 12, fontWeight: 600, fill: "#0a0a0a" },
@@ -1612,7 +1811,7 @@ export function ProcessLifecycle({
           id: `${t.id}:back`,
           source: from.id,
           target: to.id,
-          sourceHandle: "bottom",
+          sourceHandle: "changes",
           targetHandle: "bottom",
           type: "smoothstep",
           pathOptions: { borderRadius: 12, offset: 40 },
@@ -1623,11 +1822,6 @@ export function ProcessLifecycle({
             height: 14,
           },
           style: { stroke: "#c2410c", strokeWidth: 1.5, strokeDasharray: "5 4" },
-          label: "Changes needed",
-          labelStyle: { fontSize: 11, fontWeight: 600, fill: "#9a3412" },
-          labelBgStyle: { fill: "#fff1ea" },
-          labelBgPadding: [6, 3] as [number, number],
-          labelBgBorderRadius: 999,
         },
       ];
     }),
@@ -2329,7 +2523,12 @@ export function ProcessLifecycle({
     setSaving(true);
     setError("");
     // Rules and descriptions written in windows are saved as their own files.
-    const prompted = withPromptFiles(process.id, clean(model));
+    // Every node gets its code (A4, S2…) the first time it's saved.
+    const coded = clean(model);
+    const prompted = withPromptFiles(process.id, {
+      ...coded,
+      containers: coded.containers.map(assignCodes),
+    });
     try {
       const response = await fetch("/api/brain/save", {
         method: "POST",
@@ -2429,6 +2628,8 @@ export function ProcessLifecycle({
                 }, 60);
             }}
             onNodesChange={changeNodes}
+            // A chip's menu stays put under its chip, so moving the map closes it.
+            onMoveStart={() => setCardMenu(null)}
             onNodeDragStart={(_, node) => {
               motion.start(node.id);
               dragStart.current = model;
@@ -2541,6 +2742,20 @@ export function ProcessLifecycle({
             <VeroniGrid />
             <Controls showInteractive={false} fitViewOptions={fitOptions} />
           </ReactFlow>
+          {cardMenu && (
+            <CardMenu
+              key={`${cardMenu.stepId}:${cardMenu.field}`}
+              open={cardMenu}
+              container={c}
+              code={codes.get(tid(cardMenu.stepId))}
+              onChange={(transitions) => patch({ transitions })}
+              onOpenWindow={() => {
+                const t = c.transitions.find((x) => x.id === cardMenu.stepId);
+                if (t) setSelection({ kind: "transition", original: t.id, value: { ...t } });
+              }}
+              onClose={() => setCardMenu(null)}
+            />
+          )}
           {!nodes.length && (
             <div className="process-map-empty">
               <Workflow size={28} />
@@ -2864,24 +3079,28 @@ export function ProcessLifecycle({
                           selection.value.initial
                             ? "first"
                             : selection.value.terminal
-                              ? "finished"
+                              ? selection.value.stopped
+                                ? "stopped"
+                                : "finished"
                               : "between"
                         }
                         options={[
                           ["first", "First state"],
                           ["between", "In between"],
-                          ["finished", "Finished"],
+                          ["finished", "End · Done"],
+                          ["stopped", "End · Stopped"],
                         ]}
-                        onChange={(place) =>
-                          setSelection({
-                            ...selection,
-                            value: {
-                              ...selection.value,
-                              initial: place === "first",
-                              terminal: place === "finished",
-                            },
-                          })
-                        }
+                        onChange={(place) => {
+                          const value = {
+                            ...selection.value,
+                            initial: place === "first",
+                            terminal: place === "finished" || place === "stopped",
+                          };
+                          // Stopped: the work ended without the result.
+                          if (place === "stopped") value.stopped = true;
+                          else delete value.stopped;
+                          setSelection({ ...selection, value });
+                        }}
                       />
                     </WindowField>
                     {selection.original && (

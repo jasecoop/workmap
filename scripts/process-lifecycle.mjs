@@ -163,6 +163,11 @@ export function compileLifecycle(
         typeof s.initial === "boolean" && typeof s.terminal === "boolean",
         "state flags must be boolean",
       );
+      if (s.stopped !== undefined)
+        check(
+          typeof s.stopped === "boolean" && (!s.stopped || s.terminal),
+          `only an end state can be stopped (${s.value})`,
+        );
       if (property?.type === "enum")
         check(
           property.options.includes(s.value),
@@ -332,6 +337,18 @@ export function compileLifecycle(
         for (const id of used)
           check(objects.some((o) => o.id === id), `unknown input object ${id} on “${t.title}”`);
       }
+      // Other objects the step makes or changes, each with the state it
+      // leaves them in. The map's own object moves by `to`. Optional.
+      if (t.outputs !== undefined) {
+        const made = list(t.outputs, "step outputs");
+        unique(made.map((o) => o?.object), "step output");
+        for (const o of made) {
+          check(o && typeof o === "object" && !Array.isArray(o), `outputs on “${t.title}” must be objects with a state`);
+          check(objects.some((x) => x.id === o.object), `unknown output object ${o.object} on “${t.title}”`);
+          check(o.object !== c.object, `the map's own object moves by \`to\`, not outputs, on “${t.title}”`);
+          check(o.state == null || text(o.state), `output state on “${t.title}” must be text`);
+        }
+      }
       const action = actions.find((a) => a.id === t.action);
       check(t.action === null || action, `unknown action ${t.action}`);
       if (action) {
@@ -440,6 +457,31 @@ export function compileLifecycle(
       );
     }
     const starts = c.starts ?? [];
+    // Codes (A4, S2, D1, T1) name nodes in chat and files: a letter for the
+    // kind and a number, unique within this map. Given on save.
+    for (const [items, letter, label] of [
+      [starts, "T", "trigger"],
+      [states, "S", "state"],
+      [transitions, "A", "step"],
+      [decisions, "D", "decision"],
+    ]) {
+      const codes = items.filter((x) => x.code !== undefined).map((x) => x.code);
+      for (const code of codes)
+        check(
+          typeof code === "string" && new RegExp(`^${letter}[1-9]\\d*$`).test(code),
+          `${label} code ${code} must be ${letter} and a number`,
+        );
+      unique(codes, `${label} code`);
+    }
+    if (c.last_codes !== undefined)
+      check(
+        c.last_codes &&
+          typeof c.last_codes === "object" &&
+          Object.entries(c.last_codes).every(
+            ([k, v]) => ["T", "S", "A", "D"].includes(k) && Number.isInteger(v) && v >= 0,
+          ),
+        "last_codes must give a highest number for T, S, A or D",
+      );
     validateStarts(starts, {
       check,
       position,

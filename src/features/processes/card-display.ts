@@ -15,7 +15,7 @@ export const CARD_FIELDS = [
   {
     key: "checklist",
     label: "Checklist",
-    help: "What a step still needs, and Ready when it's done",
+    help: "What a step still needs, in its window and at the foot of the map",
   },
 ] as const;
 
@@ -30,9 +30,12 @@ export const PRESETS = {
   everything: all(true),
 } satisfies Record<string, CardDisplay>;
 
-// Until someone changes it: what cards showed before, plus who owns the step.
+// Until someone changes it: In → Out, who does and owns it, and the rest
+// cards showed before.
 export const DEFAULT_DISPLAY: CardDisplay = {
   ...all(false),
+  inputs: true,
+  outputs: true,
   tools: true,
   doneBy: true,
   owner: true,
