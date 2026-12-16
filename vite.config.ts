@@ -11,6 +11,7 @@ import { brainMiddleware, isRecentSourceSave } from "./scripts/write-brain.mjs";
 import { toolLogoMiddleware } from "./scripts/tool-logo.mjs";
 import { revealMiddleware } from "./scripts/step-files.mjs";
 import { workspaceHomeMiddleware } from "./scripts/workspace-home.mjs";
+import { describeStepMiddleware } from "./scripts/describe-step.mjs";
 import { companyRoot } from "./scripts/companies.mjs";
 import { inStateFolder, statePath } from "./scripts/workspace-layout.mjs";
 
@@ -44,6 +45,7 @@ export default defineConfig({
         server.middlewares.use(brainMiddleware);
         server.middlewares.use(revealMiddleware(companyRoot));
         server.middlewares.use(workspaceHomeMiddleware(companyRoot));
+        server.middlewares.use(describeStepMiddleware());
         const roots = Object.values(companyRoots);
         server.watcher.add(roots);
         let refreshTimer: ReturnType<typeof setTimeout>;

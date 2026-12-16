@@ -368,3 +368,22 @@ test("a property keeps the field it maps to in the tool", (t) => {
     /tool_field must be text/,
   );
 });
+
+test("an area added from the map gets its own file, and people can join it", (t) => {
+  const root = workspace(t);
+  request(root, {
+    kind: "group",
+    mode: "create",
+    id: "pricing",
+    fields: { title: "Pricing", summary: "Added from the map.", body: "", color: "#2563eb", tint: "#eef3fd" },
+  });
+  request(root, {
+    kind: "person",
+    mode: "create",
+    id: "priya-shah",
+    fields: { title: "Priya Shah", summary: "Added from the map.", body: "", group: "pricing", role: "" },
+  });
+  const brain = readBrain(root);
+  assert.equal(brain.groups.find((g) => g.id === "pricing")?.name, "Pricing");
+  assert.equal(brain.people.find((p) => p.id === "priya-shah")?.group, "pricing");
+});

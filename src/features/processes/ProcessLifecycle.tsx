@@ -78,6 +78,8 @@ import {
   ProcessStartWindow,
 } from "./PromptWindows";
 import { withPromptFiles } from "./prompt-files.mjs";
+import { applyDraft, insertionFor, type StepDraft } from "./describe-step.mjs";
+import { DescribeStepCard, NewStepBar, type DescribePhase } from "./DescribeStepCard";
 import brain, { companyId, companyName, scopedKey } from "../../lib/brain";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
 import { VeroniGrid } from "../diagram/VeroniGrid";
@@ -234,6 +236,9 @@ type GraphData = {
   edit?: CardEdit;
   // Where each of a decision's answers leads.
   answerTargets?: Record<string, { code?: string; name?: string }>;
+  // The card for describing a new step, and the bar under new steps.
+  describe?: Parameters<typeof DescribeStepCard>[0];
+  bar?: Parameters<typeof NewStepBar>[0];
 };
 /** A decision's answers (Yes, No): rename, reorder by default, remove or
  * add them. Each is joined to a step by dragging its dot on the map. */
@@ -375,7 +380,7 @@ function cardFile(
     stale: info?.summary === "stale",
   };
 }
-type GraphNode = Node<GraphData, "element" | "decision" | "sticky">;
+type GraphNode = Node<GraphData, "element" | "decision" | "sticky" | "describe" | "newbar">;
 type Selection =
   | { kind: "start"; original?: string; value: ProcessStart }
   | { kind: "state"; original?: string; value: LifecycleState }
@@ -968,6 +973,9 @@ const nodeTypes = {
   element: ElementNode,
   decision: DecisionNode,
   sticky: StickyNode,
+  describe: ({ data }: NodeProps<GraphNode>) =>
+    data.describe ? <DescribeStepCard {...data.describe} /> : null,
+  newbar: ({ data }: NodeProps<GraphNode>) => (data.bar ? <NewStepBar {...data.bar} /> : null),
 };
 const fitOptions = { padding: 0.2, maxZoom: 1 };
 
@@ -1033,6 +1041,37 @@ export function ProcessLifecycle({
   // What step cards show: each person's own choice.
   const [display, setDisplay] = useCardDisplay();
   const [chooser, setChooser] = useState(false);
+  // Adding a step by describing it (Paper "add step with AI" ⑦): choosing
+  // the spot, the card being written, and new steps until they're kept.
+  const [placing, setPlacing] = useState(false);
+  const [describe, setDescribe] = useState<{
+    position: CanvasPosition;
+    edge: string | null;
+    text: string;
+    phase: DescribePhase;
+    error?: string;
+  } | null>(null);
+  const [fresh, setFresh] = useState<{
+    ids: string[];
+    states: string[];
+    before: Lifecycle;
+    position: CanvasPosition;
+    edge: string | null;
+    text: string;
+  } | null>(null);
+  const [ai, setAi] = useState<string | null | undefined>(undefined);
+  const asking = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (embedded) return;
+    let live = true;
+    fetch(`/api/describe-step?company=${encodeURIComponent(companyId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { ai: null }))
+      .then((r: { ai: string | null }) => live && setAi(r.ai ?? null))
+      .catch(() => live && setAi(null));
+    return () => {
+      live = false;
+    };
+  }, [embedded]);
   // Where a new process goes while its owner chooses how to make it.
   const [processChoice, setProcessChoice] = useState<CanvasPosition | null>(
     null,
@@ -1163,6 +1202,12 @@ export function ProcessLifecycle({
     if (remember) setHistory((h) => [...h.slice(-29), model]);
     setDraft((d) => ({ ...d, model: clean(next) }));
     setError("");
+  }
+  // A person, tool, area… was just added to the folder from the map. The
+  // draft was made from the folder before it, and only that new file
+  // changed, so it carries on from the new revision.
+  function carryOn(before: string, after: string) {
+    setDraft((d) => (d.revision === before ? { ...d, revision: after } : d));
   }
   function patch(value: Partial<ProcessContainer>) {
     update({
@@ -1396,6 +1441,132 @@ export function ProcessLifecycle({
         },
       });
   }
+  // Describing a step: where it goes, asking the AI, and putting its draft
+  // on the map (unsaved, ringed until kept).
+  function startDescribing(position: CanvasPosition, edge: string | null) {
+    setPlacing(false);
+    setFresh(null);
+    setSelection(null);
+    setDescribe({ position, edge, text: "", phase: "typing" });
+    // Close enough to read what you type.
+    const zoom = Math.max(flow.current?.getZoom() ?? 1, 0.9);
+    void flow.current?.setCenter(position.x + 184, position.y + 80, { zoom, duration: 300 });
+  }
+  function edgeMiddle(source: string, target: string): CanvasPosition | null {
+    const a = flow.current?.getNode(source),
+      b = flow.current?.getNode(target);
+    if (!a || !b) return null;
+    const aw = a.measured?.width ?? a.width ?? 320,
+      ah = a.measured?.height ?? 120,
+      bh = b.measured?.height ?? 120;
+    return snapPoint({
+      x: (a.position.x + aw + b.position.x) / 2 - 184,
+      y: (a.position.y + ah / 2 + b.position.y + bh / 2) / 2 - 64,
+    });
+  }
+  function cancelDescribing() {
+    asking.current?.abort();
+    asking.current = null;
+    setDescribe(null);
+  }
+  function placeDraft(
+    draft: StepDraft,
+    allowed: string[] | null,
+    from: { position: CanvasPosition; edge: string | null; text: string },
+  ) {
+    const { container, added } = applyDraft(c, draft, {
+      insertion: insertionFor(c, from.edge),
+      position: from.position,
+      makeId: () => uid("transition"),
+      allowed,
+    });
+    const before = model;
+    update({
+      ...model,
+      containers: model.containers.map((item) => (item.id === c.id ? container : item)),
+    });
+    setFresh({
+      ids: [...added.transitions.map(tid), ...added.states.map(sid)],
+      states: added.states,
+      before,
+      position: from.position,
+      edge: from.edge,
+      text: from.text,
+    });
+    setDescribe(null);
+  }
+  async function askForStep() {
+    if (!describe?.text.trim()) return;
+    const current = { ...describe, phase: "working" as const, error: undefined };
+    setDescribe(current);
+    const controller = new AbortController();
+    asking.current?.abort();
+    asking.current = controller;
+    try {
+      const response = await fetch(
+        `/api/describe-step?company=${encodeURIComponent(companyId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            process: process.id,
+            text: current.text,
+            container: c,
+            insertion: insertionFor(c, current.edge),
+          }),
+        },
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "The AI couldn't make the step.");
+      if (controller.signal.aborted) return;
+      placeDraft(result.draft, result.allowed ?? null, current);
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      setDescribe({
+        ...current,
+        phase: "error",
+        error: e instanceof Error ? e.message : String(e),
+      });
+    } finally {
+      if (asking.current === controller) asking.current = null;
+    }
+  }
+  // No AI, or it failed: the line becomes an unfinished step, its words
+  // kept as the step's instructions.
+  function placeUnfinished() {
+    if (!describe?.text.trim()) return;
+    const words = describe.text.replace(/@/g, "").replace(/\s+/g, " ").trim();
+    asking.current?.abort();
+    placeDraft(
+      {
+        why: "",
+        status_before: null,
+        steps: [
+          {
+            kind: "action",
+            title: words.split(" ").slice(0, 8).join(" "),
+            who: null,
+            by: null,
+            agent: null,
+            tools: [],
+            inputs: [],
+            outputs: [],
+            instructions: words,
+            status_after: null,
+          },
+        ],
+      },
+      null,
+      describe,
+    );
+  }
+  useEffect(() => {
+    if (!placing) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPlacing(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [placing]);
   const layout = graphLayout(c, model.containers);
   const codes = codesOf(c);
   const stepCode = (id?: string | null) => (id ? codes.get(tid(id)) : undefined);
@@ -2575,6 +2746,85 @@ export function ProcessLifecycle({
     .find((o) => o.id === c.object)
     ?.properties.find((p) => p.id === c.state_property);
   const info = selection && windowInfo(selection, c.id);
+  // The map's cards, plus the card being described and the bar under new
+  // steps. New steps wear a ring until they're kept.
+  const freshFirst = fresh && nodes.find((n) => n.id === fresh.ids[0]);
+  const shownNodes: GraphNode[] = [
+    ...(fresh
+      ? nodes.map((n) => (fresh.ids.includes(n.id) ? { ...n, className: "is-new-step" } : n))
+      : nodes),
+    ...(describe
+      ? [
+          {
+            id: "describe-step",
+            type: "describe" as const,
+            position: describe.position,
+            measured: measurements["describe-step"],
+            draggable: false,
+            selectable: false,
+            zIndex: 20,
+            data: {
+              kind: "action" as const,
+              title: "",
+              subtitle: "",
+              open: () => {},
+              describe: {
+                text: describe.text,
+                phase: describe.phase,
+                error: describe.error,
+                ai,
+                onText: (text: string) =>
+                  setDescribe((d) => (d ? { ...d, text, phase: d.phase === "error" ? "typing" : d.phase } : d)),
+                onSubmit: () => void askForStep(),
+                onCancel: cancelDescribing,
+                onPlaceEmpty: placeUnfinished,
+                onFolderChanged: carryOn,
+              },
+            },
+          },
+        ]
+      : []),
+    ...(fresh && freshFirst
+      ? [
+          {
+            id: "new-step-bar",
+            type: "newbar" as const,
+            measured: measurements["new-step-bar"],
+            position: {
+              x: freshFirst.position.x,
+              y: freshFirst.position.y + (measurements[freshFirst.id]?.height ?? 150) + 14,
+            },
+            draggable: false,
+            selectable: false,
+            zIndex: 20,
+            data: {
+              kind: "action" as const,
+              title: "",
+              subtitle: "",
+              open: () => {},
+              bar: {
+                states: fresh.states,
+                onKeep: () => setFresh(null),
+                onUndo: () => {
+                  update(fresh.before);
+                  setFresh(null);
+                },
+                onReword: () => {
+                  update(fresh.before);
+                  setFresh(null);
+                  setDescribe({
+                    position: fresh.position,
+                    edge: fresh.edge,
+                    text: fresh.text,
+                    phase: "typing",
+                  });
+                },
+              },
+            },
+          },
+        ]
+      : []),
+  ];
   return (
     <ReferenceContext.Provider
       value={{ source: process.source, enabled: true }}
@@ -2589,7 +2839,7 @@ export function ProcessLifecycle({
           </div>
         )}
         <div
-          className="process-map-stage"
+          className={`process-map-stage${placing ? " is-placing" : ""}`}
           ref={stage}
           onDragOver={(e) => {
             e.preventDefault();
@@ -2614,8 +2864,21 @@ export function ProcessLifecycle({
         >
           <ReactFlow<GraphNode, Edge>
             key={c.id}
-            nodes={nodes}
+            nodes={shownNodes}
             edges={edges}
+            onPaneClick={(event) => {
+              if (fresh) setFresh(null);
+              if (!placing || !flow.current) return;
+              startDescribing(
+                snapPoint(
+                  flow.current.screenToFlowPosition({
+                    x: event.clientX - 40,
+                    y: event.clientY - 40,
+                  }),
+                ),
+                null,
+              );
+            }}
             nodeTypes={nodeTypes}
             edgeTypes={veroniEdgeTypes}
             onInit={(instance) => {
@@ -2673,7 +2936,21 @@ export function ProcessLifecycle({
                   targetHandle: null,
                 });
             }}
-            onEdgeClick={(_, edge) => {
+            onEdgeClick={(event, edge) => {
+              if (placing) {
+                const middle = edgeMiddle(edge.source, edge.target);
+                startDescribing(
+                  middle ??
+                    snapPoint(
+                      flow.current!.screenToFlowPosition({
+                        x: event.clientX - 184,
+                        y: event.clientY - 60,
+                      }),
+                    ),
+                  edge.id,
+                );
+                return;
+              }
               const start = (c.starts ?? []).find(
                 (s) => edge.id === `entry:${s.id}`,
               );
@@ -2748,7 +3025,8 @@ export function ProcessLifecycle({
               open={cardMenu}
               container={c}
               code={codes.get(tid(cardMenu.stepId))}
-              onChange={(transitions) => patch({ transitions })}
+              onChange={(transitions, states) => patch(states ? { transitions, states } : { transitions })}
+              onFolderChanged={carryOn}
               onOpenWindow={() => {
                 const t = c.transitions.find((x) => x.id === cardMenu.stepId);
                 if (t) setSelection({ kind: "transition", original: t.id, value: { ...t } });
@@ -2802,6 +3080,31 @@ export function ProcessLifecycle({
             aria-label="Add to this map"
             aria-orientation="vertical"
           >
+            {!embedded && (
+              <>
+                <button
+                  type="button"
+                  className="describe-rail-button"
+                  disabled={saving}
+                  aria-pressed={placing}
+                  aria-label="Add a step: click the map or a line, then describe it"
+                  onClick={() => {
+                    setPlacing((p) => !p);
+                    cancelDescribing();
+                    setFresh(null);
+                  }}
+                >
+                  <span className="element-tile" aria-hidden="true">
+                    <Plus />
+                  </span>
+                  <span className="process-element-rail-tip" aria-hidden="true">
+                    <strong>Add a step</strong>
+                    Click the map or a line, then describe it
+                  </span>
+                </button>
+                <span className="process-element-rail-divider" aria-hidden="true" />
+              </>
+            )}
             {ADDABLE_TYPES.map((t) => (
               <button
                 key={t.kind}
@@ -2820,6 +3123,12 @@ export function ProcessLifecycle({
               </button>
             ))}
           </div>
+          {placing && (
+            <div className="describe-placing-hint" role="status">
+              Click where the step goes, or on a line to put it between two steps
+              <kbd>Esc</kbd>
+            </div>
+          )}
           {/* Always shown: where this map sits, from its top-level process
               (the main map is named after the business) down to the
               subprocess on screen. */}

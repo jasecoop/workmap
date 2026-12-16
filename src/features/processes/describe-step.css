@@ -1,0 +1,468 @@
+/* Adding a step by describing it (Paper: "Workmap · add step with AI", ⑦). */
+.describe-step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 368px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 2px #2563eb,
+    0 8px 24px rgb(37 99 235 / 0.15);
+  cursor: default;
+  font-family: Inter, system-ui, sans-serif;
+}
+.describe-step-card[data-phase="working"] {
+  box-shadow:
+    0 0 0 2px rgb(37 99 235 / 0.4),
+    0 8px 24px rgb(37 99 235 / 0.1);
+}
+.describe-step-card[data-phase="error"] {
+  box-shadow:
+    0 0 0 2px #d97706,
+    0 8px 24px rgb(217 119 6 / 0.12);
+}
+.describe-step-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  color: #8494a8;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.describe-step-head .is-working {
+  color: #2563eb;
+}
+.describe-step-code {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px dashed #9aa6b5;
+  border-radius: 5px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+.describe-step-card textarea {
+  width: 100%;
+  min-height: 23px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: #1b2735;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 23px;
+}
+.describe-step-card textarea::placeholder {
+  color: #9aa6b5;
+  font-weight: 400;
+}
+.describe-step-card[data-phase="working"] textarea {
+  color: #8494a8;
+}
+.describe-step-mentions {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% - 36px);
+  left: 12px;
+  width: 260px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgb(27 39 53 / 0.08),
+    0 12px 28px rgb(27 39 53 / 0.16);
+}
+.describe-step-mentions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: #1b2735;
+  font-size: 13px;
+  cursor: pointer;
+}
+.describe-step-mentions li[aria-selected="true"] {
+  background: #eef3fd;
+}
+.describe-step-mentions small {
+  color: #8494a8;
+  font-size: 11px;
+}
+.describe-step-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.describe-step-skeleton i {
+  display: block;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e8ecf2 0%, #dce6fa 50%, #e8ecf2 100%);
+  background-size: 200% 100%;
+  animation: describe-shimmer 1.2s linear infinite;
+}
+.describe-step-skeleton i:first-child {
+  width: 62%;
+}
+.describe-step-skeleton i:last-child {
+  width: 44%;
+}
+@keyframes describe-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.describe-step-error p {
+  margin: 0 0 8px;
+  color: #8a5a12;
+  font-size: 13px;
+  line-height: 18px;
+}
+.describe-step-error div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.describe-step-error button,
+.new-step-bar button {
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #dce0e6;
+  color: #52647a;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.describe-step-error button.is-primary,
+.new-step-bar button.is-primary {
+  background: #2563eb;
+  box-shadow: none;
+  color: #ffffff;
+}
+.describe-step-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #8494a8;
+  font-size: 12px;
+  line-height: 16px;
+}
+.describe-step-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.describe-step-ai > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: #16a34a;
+}
+.describe-step-ai[data-ai="off"] > i {
+  background: #d97706;
+}
+.describe-step-keys kbd {
+  color: #52647a;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+.describe-step-card .spin {
+  animation: describe-spin 0.9s linear infinite;
+  color: #2563eb;
+}
+@keyframes describe-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Under new steps until they're kept. */
+.new-step-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 368px;
+  font-family: Inter, system-ui, sans-serif;
+}
+.new-step-tag {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f6ecc4;
+  color: #8a6a12;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.new-step-states {
+  min-width: 0;
+  overflow: hidden;
+  color: #52647a;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.new-step-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* New steps wear a blue ring until they're kept. */
+.react-flow__node.is-new-step {
+  border-radius: 18px;
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+/* Choosing where a step goes: the map takes a crosshair and lines light up. */
+.process-map-stage.is-placing .react-flow__pane {
+  cursor: crosshair;
+}
+.process-map-stage.is-placing .react-flow__edge {
+  cursor: copy;
+}
+.process-map-stage.is-placing .react-flow__edge:hover .react-flow__edge-path {
+  stroke: #2563eb;
+  stroke-width: 3;
+}
+.describe-placing-hint {
+  position: absolute;
+  z-index: 11;
+  top: 16px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #1b2735;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.describe-placing-hint kbd {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.7);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+}
+.process-element-rail .describe-rail-button .element-tile {
+  background: #1b2735;
+  color: #ffffff;
+}
+.process-element-rail .describe-rail-button[aria-pressed="true"] .element-tile {
+  background: #2563eb;
+}
+.process-element-rail-divider {
+  height: 1px;
+  margin: 2px 4px;
+  background: #e5e5e5;
+}
+
+/* The Add row at the foot of each menu, and its small form (Paper ⑩). */
+.add-row {
+  position: sticky;
+  bottom: -6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px -6px -6px;
+  padding: 8px 10px;
+  border-top: 1px solid #eef0f3;
+  background: #ffffff;
+}
+.add-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.add-row-label svg {
+  width: 11px;
+  height: 11px;
+}
+.add-row-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #dce0e6;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #1b2735;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.add-row-button:hover,
+.add-row-button[aria-pressed="true"] {
+  border-color: #2563eb;
+  background: #eef3fd;
+}
+.add-row-button svg {
+  width: 12px;
+  height: 12px;
+  color: #52647a;
+}
+.card-menu-item.add-suggestion {
+  color: #2563eb;
+}
+.card-menu-item.add-suggestion:first-of-type {
+  background: #eef3fd;
+}
+.add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 4px 4px;
+}
+.add-form-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #1b2735;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.add-form-back svg {
+  width: 14px;
+  height: 14px;
+  color: #52647a;
+}
+.add-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #52647a;
+  font-size: 12px;
+}
+.add-form input,
+.add-form select {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #dce0e6;
+  border-radius: 8px;
+  outline: 0;
+  background: #ffffff;
+  color: #1b2735;
+  font: inherit;
+  font-size: 13px;
+}
+.add-form input:focus,
+.add-form select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+.add-form input::placeholder {
+  color: #9aa6b5;
+}
+.add-form-error {
+  margin: 0;
+  color: #b45309;
+  font-size: 12px;
+}
+.add-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.add-form-foot code {
+  min-width: 0;
+  overflow: hidden;
+  color: #8494a8;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.add-form-foot button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #1b2735;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.add-form-foot button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.add-form .spin {
+  width: 13px;
+  height: 13px;
+  animation: describe-spin 0.9s linear infinite;
+}
+
+/* The step card's Add row and its picker (Paper Pb12 ⑧). */
+.describe-step-add {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.describe-step-add .add-row-label {
+  margin-right: 4px;
+  color: #8494a8;
+}
+.add-row-area {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #7c4a9c;
+}
+.describe-step-picker.card-menu {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  left: 0;
+  max-height: 320px;
+}
+.describe-step-picker .add-suggestion {
+  background: none;
+}

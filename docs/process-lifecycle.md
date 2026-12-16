@@ -14,6 +14,16 @@ execution, schedule, external notification, live process instance or event log.
 Automatic transitions are explicitly proposals. No output state is guaranteed by
 merely drawing an edge.
 
+## Add a step by describing it
+
+- **+** at the top of the add rail, then click empty map or a line between two steps.
+- A blank card appears there: type one line ("@" names objects, people, areas, tools and agents), press Enter.
+- The AI that started Workmap (Claude Code or Codex, found from the environment; `WORKMAP_AI=claude|codex|none` chooses) turns it into a draft: one or more actions, a review when the words ask for a check, who does each, tools, inputs and the status after.
+- Local only: `/api/describe-step` runs the CLI in the folder with no tools (Claude Code: `--tools ""`, Sonnet by default, `WORKMAP_AI_MODEL` changes it; Codex: read-only sandbox). Nothing is written until Save.
+- On a line, the new steps join the path and the steps to the right move over. A status the map's fixed list doesn't allow is left unjoined (Out: Choose…) rather than added.
+- New steps wear a blue ring with Reword, Undo and Keep under them. The line becomes each step's instructions file on save.
+- No AI connected: Enter adds an unfinished step with the line as its instructions.
+
 ## Start events
 
 A **Start / trigger** element defines entry into a map. Its name is generated from

@@ -20,6 +20,7 @@ const folders = {
   agent: "_shared/agents/profiles",
   tool: "tools",
   person: "people",
+  group: "groups",
   process: "processes",
   "process-step": "steps",
   object: "objects",
@@ -32,6 +33,7 @@ const allowed = {
   agent: ["title", "summary", "body", "group", "processes", "tools", "owner", "status"],
   tool: ["title", "summary", "body", "url", "resource_type"],
   person: ["title", "summary", "body", "group", "role", "email"],
+  group: ["title", "summary", "body", "color", "tint"],
   process: [
     "title",
     "summary",

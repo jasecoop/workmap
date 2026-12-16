@@ -18,7 +18,9 @@ import {
 import brain from "@/lib/brain";
 import { logoSlug, ToolLogo } from "@/lib/tool-logo";
 import { AI_APPS, setWho, whoOf } from "./step-model.mjs";
-import type { LifecycleTransition, ProcessContainer } from "./lifecycle-types";
+import type { LifecycleState, LifecycleTransition, ProcessContainer } from "./lifecycle-types";
+import { AddForm, AddRow, AddSuggestions } from "./AddToWorkmap";
+import { addStatusOption, addToWorkmap, defaultArea, type AddFields, type AddKind } from "./add-to-workmap";
 import { objectColor } from "./NodeParts";
 import { objectStates } from "./object-states";
 import { initials } from "./StepStatus";
@@ -96,19 +98,26 @@ export function CardMenu({
   container,
   code,
   onChange,
+  onFolderChanged,
   onOpenWindow,
   onClose,
 }: {
   open: CardMenuOpen;
   container: ProcessContainer;
   code?: string;
-  /** The map's steps with the change made. */
-  onChange: (steps: LifecycleTransition[]) => void;
+  /** The map's steps with the change made (and its statuses, when one
+   * was added). */
+  onChange: (steps: LifecycleTransition[], states?: LifecycleState[]) => void;
+  /** A file was added to the folder: the map's draft can carry on from
+   * the folder's new revision. */
+  onFolderChanged?: (before: string, after: string) => void;
   onOpenWindow: () => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
+  // Adding something new from the menu's Add row (Paper ⑩).
+  const [adding, setAdding] = useState<{ kind: AddKind; name: string } | null>(null);
   const steps = container.transitions;
   const step = steps.find((t) => t.id === open.stepId);
   useEffect(() => {
@@ -116,7 +125,7 @@ export function CardMenu({
       if (!ref.current?.contains(e.target as Node)) onClose();
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", key);
@@ -133,20 +142,106 @@ export function CardMenu({
   const match = (text: string) =>
     !query.trim() || text.toLowerCase().includes(query.trim().toLowerCase());
   const search = (placeholder: string) => (
-    <label className="card-menu-search">
-      <Search aria-hidden="true" />
-      <input
-        autoFocus
-        placeholder={placeholder}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-    </label>
+    <>
+      <label className="card-menu-search">
+        <Search aria-hidden="true" />
+        <input
+          autoFocus
+          placeholder={placeholder}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </label>
+      {suggest}
+    </>
   );
   const people = brain.people.filter((p) => match(p.title));
   const areas = brain.groups.filter((g) => match(g.name));
   const who = whoOf(step);
   let body: ReactNode = null;
+  // What this menu can add, and how a new one is picked on the step.
+  const review = steps.find((t) => t.review && t.after === step.id);
+  const kinds: AddKind[] =
+    open.field === "doer"
+      ? who === "ai"
+        ? ["agent", "skill", "tool"]
+        : ["person", "area"]
+      : open.field === "owner"
+        ? ["area", "person"]
+        : open.field === "tools"
+          ? ["tool"]
+          : open.field === "in"
+            ? ["object"]
+            : open.field === "out"
+              ? ["state", "object"]
+              : [];
+  const pickNew = (kind: AddKind, id: string) => {
+    if (open.field === "doer") {
+      if (kind === "person" || kind === "area") change(setWho(step, "human", id));
+      else if (kind === "agent") change(setWho(step, "ai", id, "agent"));
+      else if (kind === "skill") change(setWho(step, "ai", id, "skill"));
+      else change({ ...setWho(step, "ai", id, "skill"), tools: [...(step.tools ?? []), id] });
+    } else if (open.field === "owner") change({ ...step, owner: id });
+    else if (open.field === "tools") change({ ...step, tools: [...(step.tools ?? []), id] }, false);
+    else if (open.field === "in") change({ ...step, inputs: [...(step.inputs ?? []), id] }, false);
+    else if (open.field === "out") change({ ...step, outputs: [...(step.outputs ?? []), { object: id }] }, false);
+  };
+  // A new status the work moves to: on the map, and on the object's list
+  // when its status is a fixed list.
+  const addState = async (name: string) => {
+    const target = review ?? step;
+    const found = container.states.find(
+      (s) => s.label.toLowerCase() === name.toLowerCase() || s.value.toLowerCase() === name.toLowerCase(),
+    );
+    let states = container.states;
+    if (!found) {
+      const listed = await addStatusOption(container.object, container.state_property, name);
+      if (listed) onFolderChanged?.(listed.before, listed.after);
+      const at = target.position;
+      states = [
+        ...states,
+        {
+          value: name,
+          label: name,
+          initial: false,
+          terminal: false,
+          ...(at ? { position: { x: at.x + 192, y: at.y + 48 } } : {}),
+        },
+      ];
+    }
+    const value = found?.value ?? name;
+    onChange(
+      steps.map((t) => (t.id === target.id ? { ...t, to: value } : t)),
+      found ? undefined : states,
+    );
+    onClose();
+  };
+  const saveNew = (kind: AddKind) => async (fields: AddFields) => {
+    if (kind === "state") return addState(fields.name);
+    const added = await addToWorkmap(kind, fields);
+    onFolderChanged?.(added.before, added.after);
+    setAdding(null);
+    setQuery("");
+    pickNew(kind, added.id);
+  };
+  const startAdding = (kind: AddKind) => setAdding({ kind, name: query.trim() });
+  // Typed a name that isn't there: offer to add it, top of the list.
+  const exact = (name: string) => name.toLowerCase() === query.trim().toLowerCase();
+  const known = [
+    ...brain.people.map((p) => p.title),
+    ...brain.groups.map((g) => g.name),
+    ...brain.tools.map((t) => t.title),
+    ...brain.objects.map((o) => o.name),
+    ...brain.agents.map((a) => a.title),
+    ...container.states.map((s) => s.label),
+  ];
+  const suggest =
+    query.trim() && !known.some(exact) ? (
+      <>
+        <AddSuggestions query={query} kinds={kinds.filter((k) => k !== "state")} onAdd={startAdding} />
+        <Divider />
+      </>
+    ) : null;
 
   if (open.field === "code") {
     body = (
@@ -225,6 +320,18 @@ export function CardMenu({
                   label={s.title}
                   checked={step.ai === s.id}
                   onClick={() => change(setWho(step, "ai", s.id, "skill"))}
+                />
+              ))}
+            {tools().some((t) => match(t.title)) && <Section title="Tools" />}
+            {tools()
+              .filter((t) => match(t.title))
+              .map((t) => (
+                <Item
+                  key={t.id}
+                  icon={<ToolMark title={t.title} />}
+                  label={t.title}
+                  checked={step.ai === t.id}
+                  onClick={() => change(setWho(step, "ai", t.id, "skill"))}
                 />
               ))}
             <Section title="AI apps" />
@@ -474,6 +581,24 @@ export function CardMenu({
       </>
     );
   }
+
+  if (adding)
+    body = (
+      <AddForm
+        kind={adding.kind}
+        initialName={adding.name}
+        initialArea={defaultArea(step.by ?? step.owner)}
+        onBack={() => setAdding(null)}
+        onSave={saveNew(adding.kind)}
+      />
+    );
+  else if (kinds.length)
+    body = (
+      <>
+        {body}
+        <AddRow kinds={kinds} onAdd={startAdding} />
+      </>
+    );
 
   return createPortal(
     <div
