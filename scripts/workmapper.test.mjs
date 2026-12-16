@@ -17,7 +17,7 @@ import {
   parseInput,
   changeSession,
   emptyInput,
-} from "../shared/business-mapper.ts";
+} from "../shared/workmapper.ts";
 import { publication, mapperPacket } from "../shared/mapper-publication.mjs";
 import { localMapper } from "./mapper-local.mjs";
 import { readBrain, sourceRoot } from "./compile-brain.mjs";
@@ -231,7 +231,7 @@ test("publication creates compiler-compatible Markdown, preserves unrelated cont
     after.actions.find((a) => a.id === "approve-service-job").effects[0].set,
     "approved",
   );
-  assert.ok(existsSync(join(root, `business-mapper/${s.run}/report.md`)));
+  assert.ok(existsSync(join(root, `workmapper/${s.run}/report.md`)));
   assert.throws(
     () =>
       localMapper(root, "test-company", "publish", {

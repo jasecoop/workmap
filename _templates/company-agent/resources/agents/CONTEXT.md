@@ -1,7 +1,7 @@
 # Agents — reusable responsibilities and instructions
 
 ## Inputs
-- Reference: `../../BUSINESS.md`, `../../_shared/agent-policy.md`.
+- Reference: `../../AGENTS.md`, `../../_shared/agent-policy.md`.
 - Working: a requested role, its department (if any), relevant process and tool IDs, and an instruction draft.
 
 ## Process
@@ -17,4 +17,4 @@ Canonical profiles, shown in Workmap's agent directory and on the process steps 
 Run `npx workmap check .` from the folder root. It validates IDs, references, owner and instructions. Marking a reviewed role active makes it available; it does not certify execution or grant tool permissions.
 
 ## Profiles in this folder
-[Process Mapper](profiles/process-mapper.md) clarifies and maps repeatable work for the owner to review. It follows [the Workmap handbook](../../_shared/business-md/CONTEXT.md).
+[Process Mapper](profiles/process-mapper.md) points to the Workmapper skill's New Workmap, which maps a piece of work with the owner for them to review, following [the Workmap handbook](../../_shared/workmap/CONTEXT.md).

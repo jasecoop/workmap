@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,4 +36,26 @@ test("link points a project at the folder's Workmaps, once", (t) => {
   const again = run("link", project, "--folder", folder);
   assert.match(again.stdout, /^Already linked/);
   assert.equal(run("link").status, 1);
+});
+
+test("init starts a Workmap folder from the starter, only where it's empty", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "workmap-cli-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const folder = join(dir, "kestrel-studio");
+  const made = run("init", folder, "--name", "Kestrel Studio");
+  assert.equal(made.status, 0, made.stderr);
+  assert.match(made.stdout, /^Created the Workmap folder "Kestrel Studio"/);
+  for (const file of ["AGENTS.md", "WORKMAP.md", "config.md", "_shared/workmap/processes.md"])
+    assert.ok(existsSync(join(folder, file)), file);
+  assert.match(readFileSync(join(folder, "config.md"), "utf8"), /^title: "Kestrel Studio"$/m);
+  assert.equal(run("check", folder).status, 0);
+  // Named after the folder when no name is given; never over files.
+  const plain = join(dir, "side-project");
+  assert.equal(run("init", plain).status, 0);
+  assert.match(readFileSync(join(plain, "config.md"), "utf8"), /^title: "side-project"$/m);
+  writeFileSync(join(dir, "notes.txt"), "keep");
+  const over = run("init", dir);
+  assert.equal(over.status, 1);
+  assert.match(over.stderr, /already a folder with files/);
+  assert.equal(run("init").status, 1);
 });

@@ -61,9 +61,11 @@ export function authoringGuide(root) {
   const brain = readBrain(root);
   const docs = brain.documents;
   // The company's own handbook copy, or the application's starter one.
+  // Folders made before ADR 0003 keep their handbook in _shared/business-md/.
   const read = (path) => {
     for (const file of [
       join(root, workspacePath(root, path)),
+      join(root, workspacePath(root, path.replace("_shared/workmap/", "_shared/business-md/"))),
       new URL(`../_templates/company-agent/${path}`, import.meta.url),
     ])
       if (existsSync(file)) return readFileSync(file, "utf8");
@@ -86,8 +88,8 @@ export function authoringGuide(root) {
       "Write one company map (`processes/company-map/process.md`, ID `process.company-map`) placing each main process as a reference, 640 apart on x, with handoffs between them in order.",
       "Space lifecycle maps so every step is readable: states 576 apart on x (x: 0, 576, 1152, …), each transition between its two states (x half-way minus 48, same y), branches and other containers 320 apart on y, and starts at x: -320. States are 128 wide and transitions 256 wide, so anything closer overlaps.",
     ],
-    processSchema: read("_shared/business-md/process-schema.md"),
-    processModelling: read("_shared/business-md/processes.md"),
+    processSchema: read("_shared/workmap/process-schema.md"),
+    processModelling: read("_shared/workmap/processes.md"),
     skeleton: {
       process: `---
 schema_version: 1

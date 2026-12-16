@@ -1,0 +1,49 @@
+# New Workmap — start here
+
+The person wants to map a piece of work. You find where it goes, map it with them, and open it in Workmap so they can see it. Five stages, one file each:
+
+1. **Find the workspace** (this file): check you can run Workmap, then find the Workmap folder.
+2. **[New workspace](2-new-workspace.md)**, only when there isn't one: set up the folder.
+3. **[Ask about the work](3-ask-about-the-work.md)**: name it, then a short quiz in their own words.
+4. **[Draft the map](4-draft-the-map.md)**: turn the answers into objects, actions and a full process, and check it.
+5. **[Refine it together](5-refine-it-together.md)**: open the map, ask 5 to 10 questions on the gaps, agree it's right.
+
+- Talk in plain English, one question at a time.
+- Never write outside the project folder without asking, except Workmap itself in `~/.workmap/app`.
+- In these files, `workmap` means `node ~/.workmap/app/bin/workmap.mjs`. Run it that way.
+
+## The prompt
+
+The person starts this by pasting, in Claude Code or Codex opened in their project:
+
+> Make me a new Workmap for this project. Get Workmap from https://github.com/jasecoop/workmap: clone it to ~/.workmap/app, or pull it if it's already there. Then follow skills/workmapper/new-workmap/1-find-the-workspace.md in it.
+
+With the Workmapper skill installed, "Make me a new Workmap" or "Map this process" is enough.
+
+## 1. Check you can run Workmap
+
+Workmap runs on the person's computer. You need to run commands there.
+
+- Works in Claude Code or Codex, in a terminal or the desktop app.
+- If you can't run commands (a chat window, a cloud sandbox), say: "Workmap runs on your computer. Open this project in Claude Code or Codex and paste the prompt again." Then stop.
+- Check Node.js 22.12 or later is installed (`node -v`). If not, tell them in one sentence how to update, and stop.
+
+## 2. Get Workmap
+
+- If `~/.workmap/app` doesn't exist, `git clone -q https://github.com/jasecoop/workmap.git ~/.workmap/app`. Otherwise `git -C ~/.workmap/app pull -q`.
+- If `~/.workmap/app/dist/` doesn't exist, run `npm ci --silent` in `~/.workmap/app`. It installs and builds Workmap.
+- Do this quietly: say "Getting Workmap ready" once, not each command.
+
+## 3. Look for a Workmap folder
+
+Search the current project folder, two levels deep, for a `WORKMAP.md`. It's the signpost every Workmap folder carries, and that `workmap link` writes into linked projects.
+
+- A `WORKMAP.md` next to `AGENTS.md` and `processes/` is a Workmap folder itself. A folder made before signposts existed has `config.md` and `processes/` next to `AGENTS.md` and no `WORKMAP.md`: it's a Workmap folder too.
+- Any other `WORKMAP.md` points to a Workmap folder elsewhere. Follow it.
+- Then read that folder's `AGENTS.md`: it's the folder's main instructions.
+
+Then:
+
+- **One found**: use it. Tell them its name and go to [Ask about the work](3-ask-about-the-work.md).
+- **More than one**: list them by name and ask which one.
+- **None**: this is a new workspace. Go to [New workspace](2-new-workspace.md), then [Ask about the work](3-ask-about-the-work.md).

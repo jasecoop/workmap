@@ -2,7 +2,7 @@
 
 A local, file-based map of how work runs: a business, a team, a project, an agent or a skill.
 
-Workmap reads a folder of Markdown files (a [Workmap folder](docs/business-md.md)) and shows its processes, the people, tools and agents those processes use, and where their data lives. You can zoom from the whole map down to one step and the file behind it. Agents follow the files; people read the map.
+Workmap reads a folder of Markdown files (a [Workmap folder](docs/workmap-folder.md)) and shows its processes, the people, tools and agents those processes use, and where their data lives. You can zoom from the whole map down to one step and the file behind it. Agents follow the files; people read the map.
 
 Workmap has no backend and no accounts. The files are the only store.
 
@@ -19,6 +19,12 @@ npx workmap check <folder>
 ```
 
 This validates every record, every link between records and the map layout, and prints the first problem it finds.
+
+```sh
+npx workmap init <folder> [--name <name>]
+```
+
+This starts a new Workmap folder (a workspace) from the starter: `AGENTS.md` (its main instructions), the `WORKMAP.md` signpost, `config.md`, `processes/`, `resources/`, `people/` and the Workmap handbook. The folder may exist only if it's empty; the name defaults to the folder's name. It runs from a checkout of this repository, where the starter lives.
 
 ```sh
 npx workmap link <project> [--folder <folder>]
@@ -61,7 +67,7 @@ The runtime behind `npx workmap` is [scripts/server.mjs](scripts/server.mjs): a 
 
 ## Folder layout
 
-The starter folder in [_templates/company-agent](_templates/company-agent/) is the current layout: `processes/`, `resources/`, `people/`, `intelligence/`, and agent entry files (`AGENTS.md`, `BUSINESS.md`, `CLAUDE.md`). Identity lives in `config.md`. See [folder configuration](docs/workspace-configuration.md).
+The starter folder in [_templates/company-agent](_templates/company-agent/) is the current layout: `processes/`, `resources/`, `people/`, `intelligence/`, and entry files (`AGENTS.md`, the main instructions; `CLAUDE.md`, which imports it; and `WORKMAP.md`, the signpost). Identity lives in `config.md`. See [folder configuration](docs/workspace-configuration.md).
 
 ## Workmap Cloud
 

@@ -1,6 +1,6 @@
 # Draft output contract
 
-The wizard packet includes the current JSON Schema, `company`, `revision`, `run`, selected inputs and existing definitions. That generated schema comes from `shared/business-mapper.ts`. Return the ontology object itself; do not include a second copy of the packet.
+The wizard packet includes the current JSON Schema, `company`, `revision`, `run`, selected inputs and existing definitions. That generated schema comes from `shared/workmapper.ts`. Return the ontology object itself; do not include a second copy of the packet.
 
 - `version: 1`, a plain-language `summary`.
 - `groups`: stable `id`, `title`, `summary`. Groups organize the map, not ownership silos.

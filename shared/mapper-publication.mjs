@@ -6,7 +6,7 @@ import {
   ontologySchema,
   validateOntology,
   propertyDefinitionId,
-} from "./business-mapper.ts";
+} from "./workmapper.ts";
 import { mapperMethod } from "./mapper-method.mjs";
 
 export function mapperPacket(session, brain) {
@@ -22,7 +22,7 @@ export function mapperPacket(session, brain) {
     schema: z.toJSONSchema(ontologySchema),
     existing: brain.documents.map(({ raw, source }) => ({ source, raw })),
     submission:
-      "Return the ontology JSON for import, or call submit_business_mapper_draft with company, revision, run and draft. Publication is a separate human review step in the wizard.",
+      "Return the ontology JSON for import, or call submit_workmapper_draft with company, revision, run and draft. Publication is a separate human review step in the wizard.",
   };
 }
 
@@ -95,7 +95,7 @@ export function publication(
       sources: [
         ...new Set([
           ...(old?.sources ?? []),
-          ...refs.map((id) => `business-mapper/${session.run}/report.md#${id}`),
+          ...refs.map((id) => `workmapper/${session.run}/report.md#${id}`),
         ]),
       ],
       ...fields,
@@ -228,7 +228,7 @@ export function publication(
       `${a.summary}\n\nPermission: ${a.permission}\n\nImplementation: ${a.implementation}\n\nDefinition only; no business action is executed by publication.`,
       a.evidence,
     );
-  const folder = `business-mapper/${session.run}`;
+  const folder = `workmapper/${session.run}`;
   files[`${folder}/report.md`] =
     `# Mapping review\n\n${d.summary}\n\nCompany: ${session.company}\n\nRun: ${session.run}\n\nReviewed definitions remain drafts until business governance activates them. External MCP citations are agent-supplied and require operator verification.\n\n## Value flow\n\n${d.workflows.map((w) => `### ${w.title}\n\n${w.objects.join(" → ")}\n\n${w.description}`).join("\n\n")}\n\n## Information architecture\n\n${d.navigation.map((n) => `### ${n.title}\n\n${n.purpose}\n\nObjects: ${n.objects.join(", ")}`).join("\n\n")}\n\n## Competency checks\n\n${d.competency.map((c) => `### ${c.question}\n\n${c.answer}\n\n${evidenceText(c.evidence)}`).join("\n\n")}\n\n## Open questions\n\n${d.questions.map((q) => `- ${q.question}`).join("\n") || "None recorded."}\n\n## Evidence ledger\n\n${d.evidence.map((e) => `### ${e.id}\n\nSource: ${e.sourceId}\n\nLocator: ${e.locator}\n\n> ${e.excerpt.replaceAll("\n", "\n> ")}`).join("\n\n")}\n`;
   files[`${folder}/sources.md`] =
@@ -265,7 +265,7 @@ export function publication(
     (brain.extraMarkdown ?? []).map((doc) => [doc.source, doc.raw]),
   );
   for (const [path, raw] of Object.entries(files))
-    if (path.startsWith("business-mapper/")) extra.set(path, raw);
+    if (path.startsWith("workmapper/")) extra.set(path, raw);
   return {
     files,
     changes,

@@ -372,7 +372,7 @@ export function Agents({ agentId }: { agentId: string | null }) {
   const hasCoordinator = profiles.some(
     (p) => p.role === "coordinator" && p.status === "active",
   );
-  const prompt = `Open the ${companyName} company workspace and read ${hasCoordinator ? "BUSINESS.md, then follow the Work Coordinator" : "AGENTS.md"}. Record or resume my task, read any matching process and keep the brief, outputs and review in its work item.`;
+  const prompt = `Open the ${companyName} company workspace and read ${hasCoordinator ? "AGENTS.md, then follow the Work Coordinator" : "AGENTS.md"}. Record or resume my task, read any matching process and keep the brief, outputs and review in its work item.`;
   return (
     <section className="blocks-page agents-page" aria-label="Agents">
       <BlocksHeader

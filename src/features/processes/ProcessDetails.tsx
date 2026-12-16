@@ -638,14 +638,14 @@ function OpenQuestions({
 }
 
 function DraftWithAi({ title }: { title: string }) {
-  const prompt = `Map the "${title.trim() || "new"}" workflow in this Workmap folder. Interview me, then write its process file.`;
+  const prompt = `Make a new Workmap called "${title.trim() || "New process"}" in this Workmap folder. Follow ~/.workmap/app/skills/workmapper/new-workmap/1-find-the-workspace.md.`;
   const [copied, setCopied] = useState(false);
   return (
     <section className="pd-ai">
       <h3>Rather have AI draft it?</h3>
       <p>
-        Copy this into Claude Code. It interviews you and fills in this page,
-        then you review it here.
+        Copy this into Claude Code or Codex. It asks you a few questions,
+        draws the map and fills in this page, then you review it here.
       </p>
       <code>{prompt}</code>
       <button

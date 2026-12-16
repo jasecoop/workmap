@@ -1,6 +1,6 @@
 # Mapping
 
-Mapping (formerly Mapping) is an optional company-scoped wizard at `#/business-map/mapper`. Users agree an ontology before creating Markdown. Selecting a company, connecting an app or uploading a file does not start analysis. An explicit **Prepare mapping run** creates a versioned brief; the user then sends it to their AI client. **Publish Markdown & Business Map** is a separate review action.
+Mapping is an optional company-scoped wizard at `#/business-map/mapper` that runs the Workmapper skill. Users agree an ontology before creating Markdown. Selecting a company, connecting an app or uploading a file does not start analysis. An explicit **Prepare mapping run** creates a versioned brief; the user then sends it to their AI client. **Publish Markdown & Business Map** is a separate review action.
 
 Onboarding (`#/onboarding`) can fill the brief. Its confirmed findings (records, the links marked right, and up to 10 competency questions) are saved with `operation=save`. An existing brief is merged into, never overwritten: the business text is appended under "From onboarding:", the existing purpose is kept, and questions are added without duplicates up to 10. A revision conflict is re-read and retried once. While an unpublished run or draft exists, onboarding leaves the brief alone, because saving would discard that draft. See `src/features/onboarding/onboarding-brief.ts`.
 
@@ -12,11 +12,11 @@ Onboarding (`#/onboarding`) can fill the brief. Its confirmed findings (records,
 
 [NVIDIA Auto Ontology](https://github.com/NVIDIA/auto-ontology) can accelerate SQL catalog discovery, concept/column mappings, joins, metrics and analytical competency checks. Its reviewed README describes database-driven semantic compilation and text-to-SQL, with a separate Python/Next.js/Postgres deployment. It cannot replace business discovery, action design, IA or operator review. It is an optional future evidence source, not a dependency of this feature. No upstream code was copied.
 
-The supplied videos were identified as *Ontology Governance | Building a Robust Ontology* (Palantir) and *Build with Us | Deep Dive: Your first Ontology* (Ontologize). Video metadata was checked; transcripts were not reviewed. Sources and exact integration boundaries are maintained in [the skill reference](../skills/business-mapper/references/integrations.md).
+The supplied videos were identified as *Ontology Governance | Building a Robust Ontology* (Palantir) and *Build with Us | Deep Dive: Your first Ontology* (Ontologize). Video metadata was checked; transcripts were not reviewed. Sources and exact integration boundaries are maintained in [the skill reference](../skills/workmapper/references/integrations.md).
 
 ## Agent skill and contract
 
-The maintained skill is [skills/business-mapper/SKILL.md](../skills/business-mapper/SKILL.md). Install it in a calling harness's skill directory or use the complete method embedded in the agent packet. `node scripts/build-mapper-skill.mjs` generates the copy served to MCP clients; dev/build run it automatically. [shared/business-mapper.ts](../shared/business-mapper.ts) defines the JSON Schema and semantic checks. The packet includes the schema, method, selected sources, existing definitions, company, run ID and revision.
+The maintained skill is [skills/workmapper/SKILL.md](../skills/workmapper/SKILL.md). Install it in a calling harness's skill directory or use the complete method embedded in the agent packet. `node scripts/build-mapper-skill.mjs` generates the copy served to MCP clients; dev/build run it automatically. [shared/workmapper.ts](../shared/workmapper.ts) defines the JSON Schema and semantic checks. The packet includes the schema, method, selected sources, existing definitions, company, run ID and revision.
 
 The agent models objects, property types/identity/source mappings, directed relationships/cardinality, actions/preconditions/effects/permissions, business owners, access policies, evidence, workflow walkthroughs, competency answers and IA. File evidence excerpts must match the submitted source; external MCP citations require human verification. Every brief question needs a walkthrough. Blocking questions prevent publication. No runtime action execution, automatic entity hydration, live operational records or interface inheritance is created.
 
@@ -40,7 +40,7 @@ Everything starts as a draft the person can change in Workmap.
 - **MCP server:** `scripts/onboarding-mcp.mjs` is a local stdio server over a running dev server. It provides:
   - `get_onboarding_context`;
   - `save_business_brief`, which merges into an existing brief and registers the tools read as citable `mcp` sources;
-  - `start_business_mapping`, `read_company_definition` and `submit_business_mapper_draft`;
+  - `start_business_mapping`, `read_company_definition` and `submit_workmapper_draft`;
   - `publish_business_map`;
   - `get_authoring_guide`, with paths, the process schema, skeletons and the IDs that exist;
   - `save_company_files`, which writes processes, people and tools only.
@@ -76,7 +76,7 @@ The profile lives in `.workmap/onboarding/profile.json` (`scripts/onboarding-pro
 
 1. **Business brief:** describe the business, the mapping purpose and up to ten questions.
 2. **Sources:** upload UTF-8 `.md`, `.txt`, `.csv` or `.json` files (150 KB/file, 600 KB/session, 30 sources), The user's brief is always evidence. Upload exported app or agent2kb Markdown; Workmap makes no app connections.
-3. **Map with an agent:** explicitly prepare a run, copy the instruction to the connected client or download its complete packet. The agent calls `start_business_mapping` on the workmap-onboarding MCP server and returns `submit_business_mapper_draft`, or returns JSON for import. No polling or automatic model run occurs. Use **Check for agent draft** to retrieve the result.
+3. **Map with an agent:** explicitly prepare a run, copy the instruction to the connected client or download its complete packet. The agent calls `start_business_mapping` on the workmap-onboarding MCP server and returns `submit_workmapper_draft`, or returns JSON for import. No polling or automatic model run occurs. Use **Check for agent draft** to retrieve the result.
 4. **Review & publish:** inspect primary concepts, every property/link/action, evidence, competency walkthroughs, IA and open questions. Revise JSON or have the agent resubmit. Validate the complete company and inspect exact proposed files. A checkbox records review of that exact draft before publication.
 
 Changing saved inputs clears the prior run/draft. Late agent results and concurrent edits fail revision checks. Publication also fails if company definitions have changed since the run started. Restart the run against the latest company rather than silently overwriting new work.
@@ -90,7 +90,7 @@ Publication creates or updates these existing Workmap shelves:
 - `business-map/properties/<object-id>.<property-id>.md` (underscores in the definition ID become hyphens; field IDs are retained, collisions rejected)
 - `business-map/relationships/<id>.md`
 - `business-map/actions/<id>.md`
-- `business-mapper/<run>/report.md` and `sources.md` for the agreed model, workflow/IA, evidence and limitations
+- `workmapper/<run>/report.md` and `sources.md` for the agreed model, workflow/IA, evidence and limitations
 - `.workmap/views/business-map.json` for presentation positions
 
 Existing IDs reuse canonical paths; different definition kinds cannot take over an ID. Unrelated documents and metadata remain intact. Properties use the existing shared-definition/binding format. Generated definitions retain `status: draft`; business owners are recorded separately from the compiler's existing owner-reference field. Actions always have `review: human`. Primary/supporting visibility is an object field, not a deletion of supporting definitions.
@@ -100,4 +100,4 @@ The portable [brain-model compiler](../scripts/brain-model.mjs) is extracted fro
 ## Verification
 
 
-Checks: `npm test`, `npm run build`, `npm run lint`; the skill validator checks `skills/business-mapper`. Drafts are bounded to 900 KB and 400 definitions (including properties); generated files are bounded to 4 MB. Feature tests cover canonical Markdown round trips and updates, identity/evidence/reference validation, source/run invalidation, explicit review and publication. Browser verification uses an isolated temporary company, never a real company workspace.
+Checks: `npm test`, `npm run build`, `npm run lint`; the skill validator checks `skills/workmapper`. Drafts are bounded to 900 KB and 400 definitions (including properties); generated files are bounded to 4 MB. Feature tests cover canonical Markdown round trips and updates, identity/evidence/reference validation, source/run invalidation, explicit review and publication. Browser verification uses an isolated temporary company, never a real company workspace.

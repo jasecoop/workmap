@@ -2,10 +2,11 @@
 // Workmap's command line.
 //   workmap [folder]          Open the map of a Workmap folder.
 //   workmap check [folder]    Check that a folder's files are valid.
+//   workmap init <folder>     Start a new Workmap folder from the starter.
 //   workmap link <project>    Point a project's AI at this folder's Workmaps.
 import { spawn } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const usage = `Usage:
@@ -15,6 +16,11 @@ const usage = `Usage:
       busy, the next free one is used, unless --strict-port.
   workmap check [folder]
       Check that a Workmap folder's files are valid.
+  workmap init <folder> [--name <name>]
+      Start a new Workmap folder (a workspace) from the starter: AGENTS.md,
+      the WORKMAP.md signpost, config.md, processes/, resources/, people/
+      and the Workmap handbook. The folder may exist only if it's empty.
+      The name defaults to the folder's name.
   workmap link <project> [--folder <folder>]
       Let the AI in another project find your Workmaps. Writes WORKMAP.md
       into the project, points CLAUDE.md and AGENTS.md at it, and lets
@@ -112,6 +118,22 @@ async function open(args) {
   process.once("SIGTERM", stop);
 }
 
+async function init(args) {
+  let folder;
+  let name;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--name") name = args[++i];
+    else if (args[i].startsWith("-")) throw new Error(`Unknown option ${args[i]}.\n\n${usage}`);
+    else if (folder === undefined) folder = args[i];
+    else throw new Error(`Give one folder.\n\n${usage}`);
+  }
+  if (!folder) throw new Error(`Give the folder to create.\n\n${usage}`);
+  const title = name?.trim() || basename(resolve(folder));
+  const { createCompany } = await load("onboarding-setup");
+  const { root } = createCompany(title, { folder });
+  return `Created the Workmap folder "${title}" at ${root}\nOpen it: workmap ${JSON.stringify(root)}`;
+}
+
 async function link(args) {
   let project;
   let folder;
@@ -136,6 +158,7 @@ const [command, ...args] = process.argv.slice(2);
 try {
   if (command === "check") console.log(await check(args[0]));
   else if (command === "link") console.log(await link(args));
+  else if (command === "init") console.log(await init(args));
   else if (command === "help" || command === "--help" || command === "-h")
     console.log(usage);
   else await open(command === undefined ? [] : [command, ...args]);

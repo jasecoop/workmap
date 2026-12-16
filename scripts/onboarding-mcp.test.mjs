@@ -113,7 +113,7 @@ test("mapping starts from the brief and lists existing definitions to read one b
   );
   // An invalid draft is refused with the reason, so the agent can fix it.
   await assert.rejects(
-    tools.submit_business_mapper_draft({
+    tools.submit_workmapper_draft({
       revision: packet.revision,
       run: packet.run,
       draft: { version: 1 },

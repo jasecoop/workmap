@@ -27,7 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // showing another folder, or something else.
 export async function probe(company, base = origin) {
   try {
-    const r = await fetch(`${base}/api/business-mapper?company=${encodeURIComponent(company)}&operation=get`, {
+    const r = await fetch(`${base}/api/workmapper?company=${encodeURIComponent(company)}&operation=get`, {
       signal: AbortSignal.timeout(3000),
     });
     const data = await r.json().catch(() => null);

@@ -40,7 +40,8 @@ test("with a folder, setup creates the business folder there, unregistered", (t)
   const { id, root } = createCompany("Larkspur Ceramics", { registry, folder });
   assert.equal(id, "larkspur-ceramics");
   assert.equal(root, folder);
-  assert.ok(existsSync(join(root, "BUSINESS.md")));
+  assert.ok(existsSync(join(root, "AGENTS.md")));
+  assert.ok(existsSync(join(root, "WORKMAP.md")));
   assert.ok(existsSync(join(root, ".workmap/views/business-map.json")));
   assert.ok(!existsSync(join(root, ".control-station")));
   assert.deepEqual(JSON.parse(readFileSync(registry, "utf8")).companies, {});

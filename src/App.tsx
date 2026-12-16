@@ -62,9 +62,9 @@ const Sources = lazy(() =>
   })),
 );
 // The optional Mapping wizard, opened from onboarding's Done screen.
-const BusinessMapper = lazy(() =>
-  import("@/features/business-mapper/BusinessMapper").then((m) => ({
-    default: m.BusinessMapper,
+const Workmapper = lazy(() =>
+  import("@/features/workmapper/Workmapper").then((m) => ({
+    default: m.Workmapper,
   })),
 );
 const Onboarding = lazy(() =>
@@ -376,7 +376,7 @@ export function App() {
             <CloudSlot name="activity" variant="page" />
           ) : path === "/business-map/mapper" ? (
             <Suspense fallback={<Loader label="Loading Mapping" />}>
-              <BusinessMapper />
+              <Workmapper />
             </Suspense>
           ) : directoryRoute ? (
             <Directory

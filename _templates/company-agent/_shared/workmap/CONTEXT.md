@@ -1,7 +1,7 @@
 # Workmap handbook — the system rules
 
 ## Inputs
-Read [configuration rules](../../CONFIGURATION.md) and the [folder guide](../../BUSINESS.md) for the selected workspace's entry contract. Load only the guide required for the task.
+Read [configuration rules](../../CONFIGURATION.md) and the [folder guide](../../AGENTS.md) for the selected workspace's entry contract. Load only the guide required for the task.
 
 ## Process
 Use the glossary to establish meaning, the process guide to model work, and the mapping guide to turn observed work into a reusable definition. These are shared system rules, not process instances. Workmap is a view and editor of these files; they can be read and maintained with any Markdown-capable AI tool or editor.

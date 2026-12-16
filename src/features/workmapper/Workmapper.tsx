@@ -16,8 +16,8 @@ import type {
   MapperInput,
   MapperSession,
   Ontology,
-} from "../../../shared/business-mapper";
-import "./business-mapper.css";
+} from "../../../shared/workmapper";
+import "./workmapper.css";
 
 type Preview = {
   files: Record<string, string>;
@@ -37,7 +37,7 @@ const steps = [
 ];
 async function api<T>(operation = "get", body?: unknown): Promise<T> {
   const response = await fetch(
-    `/api/business-mapper?company=${encodeURIComponent(companyId)}&operation=${operation}`,
+    `/api/workmapper?company=${encodeURIComponent(companyId)}&operation=${operation}`,
     body === undefined
       ? undefined
       : {
@@ -330,7 +330,7 @@ function DraftReview({ draft }: { draft: Ontology }) {
     </div>
   );
 }
-export function BusinessMapper() {
+export function Workmapper() {
   const [session, setSession] = useState<MapperSession | null>(null);
   const [input, setInput] = useState<MapperInput>(emptyInput);
   const [questions, setQuestions] = useState("");
@@ -444,7 +444,7 @@ export function BusinessMapper() {
       }));
     });
   }
-  const prompt = `Map ${companyName} only for the explicitly started Mapping run. Use the downloaded agent packet, or call start_business_mapping on the workmap-onboarding MCP server for company ${JSON.stringify(companyId)}. Follow its mapping method, use only the selected evidence, and return the ontology JSON for import, or submit it with submit_business_mapper_draft and the returned revision and run. Do not publish or execute business actions. Ask about blocking evidence gaps.`;
+  const prompt = `Map ${companyName} only for the explicitly started Mapping run. Use the downloaded agent packet, or call start_business_mapping on the workmap-onboarding MCP server for company ${JSON.stringify(companyId)}. Follow its mapping method, use only the selected evidence, and return the ontology JSON for import, or submit it with submit_workmapper_draft and the returned revision and run. Do not publish or execute business actions. Ask about blocking evidence gaps.`;
   const hasDraft = !!session?.draft;
   const blocked = session?.draft?.questions.some((q) => q.blocking);
   return (

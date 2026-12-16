@@ -9,7 +9,7 @@ Each record is one Markdown file with YAML frontmatter: a stable `id`, a `kind`,
 - Working: the one record the task is about, and only the records it links to.
 
 ## Process
-1. Find the record in its folder (see [BUSINESS.md](BUSINESS.md)). Search by title or ID; don't load whole folders.
+1. Find the record in its folder (see [AGENTS.md](AGENTS.md)). Search by title or ID; don't load whole folders.
 2. Follow links to related records only when the task needs them.
 3. Edit the canonical Markdown file, or use Workmap's editor. Keep stable IDs; change titles freely.
 4. Run `npx workmap check .` from this folder after saving.

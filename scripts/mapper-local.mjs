@@ -14,7 +14,7 @@ import {
   changeSession,
   emptyInput,
   mapperError,
-} from "../shared/business-mapper.ts";
+} from "../shared/workmapper.ts";
 import { mapperPacket, publication } from "../shared/mapper-publication.mjs";
 import { readableStatePath, statePath } from "./workspace-layout.mjs";
 
@@ -85,7 +85,8 @@ export function localMapper(root, company, operation = "get", body = {}) {
 }
 export function mapperMiddleware(req, res, next, resolveRoot = companyRoot) {
   const url = new URL(req.url ?? "/", "http://localhost");
-  if (url.pathname !== "/api/business-mapper") return next();
+  // /api/business-mapper is the name before ADR 0003; still answered.
+  if (url.pathname !== "/api/workmapper" && url.pathname !== "/api/business-mapper") return next();
   const send = (status, data) => {
     res.statusCode = status;
     res.setHeader("Content-Type", "application/json");

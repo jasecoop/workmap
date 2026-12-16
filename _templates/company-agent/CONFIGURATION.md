@@ -5,7 +5,7 @@
 | File | Responsibility |
 |---|---|
 | `config.md` | This workspace's identity and settings. Required YAML fields: `id` (stable registry key) and `title` (display name). Its body holds workspace-specific context and source evidence. |
-| `AGENTS.md`, `CLAUDE.md`, `BUSINESS.md` | Reusable entry and routing instructions. Read identity from `config.md`; never embed a particular business, project, customer, brand or user's name. |
+| `AGENTS.md`, `CLAUDE.md`, `WORKMAP.md` | Reusable entry instructions (`AGENTS.md`), the Claude Code import of it and the Workmap signpost. Read identity from `config.md`; never embed a particular business, project, customer, brand or user's name. |
 | `CONTEXT.md` and folder contracts | Reusable storage, input/output and workflow rules. They are not identity configuration. |
 | `resources/agents/profiles/` | Reusable responsibilities. Use role labels such as “Owner”; resolve the actual person from configuration and selected People records. |
 | Records | Actual facts, processes, people, brand guidance and evidence. These may contain real names. |

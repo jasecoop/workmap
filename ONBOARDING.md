@@ -32,7 +32,7 @@ The prompt usually carries their answers from the website: their business or wor
 
 Two folders, both on their computer:
 
-- **Their business folder**, named after the business: `<slug>`, the name in lower case with hyphens (Larkspur Ceramics → `larkspur-ceramics`). It holds their Workmap files, with `BUSINESS.md` at the top. This is the folder they keep, share and open Claude Code in.
+- **Their business folder**, named after the business: `<slug>`, the name in lower case with hyphens (Larkspur Ceramics → `larkspur-ceramics`). It holds their Workmap files, with `AGENTS.md` (its instructions) and `WORKMAP.md` (the signpost) at the top. This is the folder they keep, share and open Claude Code in.
 - **Workmap itself**, in `~/.workmap/app`. They never need to open it.
 
 If you haven't already, welcome them ("Welcome to Workmap! Map how your business runs, then automate it with AI.") and ask where to keep their business folder. Offer:

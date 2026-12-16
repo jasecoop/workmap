@@ -9,4 +9,4 @@ settings:
 ---
 # Workspace configuration
 
-Set the stable ID, display name and installation settings before registering this workspace. Keep the ID consistent with the application registry. Read BUSINESS.md for the workspace guide.
+Set the stable ID, display name and installation settings before registering this workspace. Keep the ID consistent with the application registry. Read AGENTS.md for the workspace guide.

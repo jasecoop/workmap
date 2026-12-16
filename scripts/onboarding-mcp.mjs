@@ -57,7 +57,7 @@ export function localStation(origin, company, fetcher = fetch) {
   }
   const q = `company=${encodeURIComponent(company)}`;
   const mapper = (operation, body) =>
-    call(`/api/business-mapper?${q}&operation=${operation}`, body);
+    call(`/api/workmapper?${q}&operation=${operation}`, body);
   return {
     company,
     session: () => mapper("get"),
@@ -254,7 +254,7 @@ export function onboardingMcpServer(station, reviewOrigin, root) {
       },
     },
     {
-      name: "submit_business_mapper_draft",
+      name: "submit_workmapper_draft",
       description:
         "Submit the ontology draft (matching the packet's schema). It is validated; fix any error and submit again. Then publish it with publish_business_map.",
       inputSchema: {
@@ -346,7 +346,7 @@ export function onboardingMcpServer(station, reviewOrigin, root) {
       if (!doc) throw Error("No definition with that source.");
       return doc.raw;
     },
-    async submit_business_mapper_draft({ revision, run, draft }) {
+    async submit_workmapper_draft({ revision, run, draft }) {
       const next = await station.draft(revision, run, draft);
       packet = null;
       return {

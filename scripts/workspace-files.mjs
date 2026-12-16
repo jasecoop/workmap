@@ -60,6 +60,7 @@ export function entrySources(root) {
     "company.md",
     "CONFIGURATION.md",
     "BUSINESS.md",
+    "WORKMAP.md",
     "AGENTS.md",
     "CLAUDE.md",
     "CONTEXT.md",

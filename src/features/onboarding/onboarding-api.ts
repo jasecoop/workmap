@@ -35,7 +35,7 @@ export async function json<T>(url: string, body?: unknown): Promise<T> {
   return value;
 }
 export const mapperUrl = (operation: string) =>
-  `/api/business-mapper?company=${encodeURIComponent(companyId)}&operation=${operation}`;
+  `/api/workmapper?company=${encodeURIComponent(companyId)}&operation=${operation}`;
 type Snapshot = { revision: string; tools: ToolRecord[] };
 const snapshot = () => json<Snapshot>(snapshotUrl());
 // Tools are plain files in the folder: listed from the compiled snapshot and

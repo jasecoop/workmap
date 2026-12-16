@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { companyRoot } from "./companies.mjs";
 import { readBrain } from "./compile-brain.mjs";
 import { cleanDraft, draftSchema } from "../src/features/processes/describe-step.mjs";
+import { stepMethod } from "../shared/step-method.mjs";
 
 const AIS = {
   claude: { id: "claude", name: "Claude Code", command: "claude" },
@@ -59,16 +60,8 @@ export function allowedStatuses(brain, container) {
   return property?.type === "enum" ? (property.options ?? []) : null;
 }
 
-const SYSTEM = `You add steps to a Workmap: a map of how a business does a piece of work.
-A step is an action someone (a person or an AI agent) does, which moves the work from one status to the next.
-A review is a step where a person checks the action just before it.
-Turn the person's description into steps. Use the fewest steps that say it: usually one. Add a review only when the words ask for someone to check or approve.
-Titles start with a verb and are short ("Email the customer", "Check the photos").
-Use only IDs from the lists you're given; leave a field null or empty when nothing fits. Never invent IDs.
-Words starting with @ name something from the lists.
-"instructions" is what happens, in the person's own words, tidied into one or two sentences.
-"status_after" is a short status name for the work after that step (e.g. "Customer told"). Reuse a status from the map when one fits.
-Reply only in the given JSON schema.`;
+// The prompt lives in the Workmapper skill: skills/workmapper/add-a-step.md.
+const SYSTEM = stepMethod;
 
 /** Where the new step goes, in words, with the statuses it must not reuse
  * (a step that ends where it started doesn't move the work on). */

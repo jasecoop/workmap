@@ -8,7 +8,7 @@
 // <folder> is the business folder's path (see onboarding-folder.mjs).
 //
 // Tools: get_onboarding_context, save_business_brief, start_business_mapping,
-// read_company_definition, submit_business_mapper_draft, publish_business_map,
+// read_company_definition, submit_workmapper_draft, publish_business_map,
 // get_authoring_guide, save_company_files. Prints JSON; exits 1 with the
 // error message on failure.
 import { readFileSync } from "node:fs";

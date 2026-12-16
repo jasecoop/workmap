@@ -1,0 +1,4 @@
+interface:
+  display_name: "Workmapper"
+  short_description: "Map a piece of work into a reviewed ontology"
+  default_prompt: "Use $workmapper to model this work's core objects, properties, relationships and actions from its selected evidence."

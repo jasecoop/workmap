@@ -62,7 +62,7 @@ Call `start_business_mapping`. Follow its `instructions` (the Mapping method) an
 - Cite evidence for every object, property, link and action. Use `business-brief` with an exact excerpt from the saved brief, or a source you registered, with a locator the person could recheck.
 - Unknown rules become open questions, not invented logic.
 
-Call `submit_business_mapper_draft` with the packet's `revision` and `run`, and fix any error it reports. Then call `publish_business_map`. This writes the departments, objects, properties, links and actions.
+Call `submit_workmapper_draft` with the packet's `revision` and `run`, and fix any error it reports. Then call `publish_business_map`. This writes the departments, objects, properties, links and actions.
 
 ## 6. Add processes, people and tools
 

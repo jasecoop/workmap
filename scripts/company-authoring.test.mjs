@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { allowedPath, authoringGuide, saveCompanyFiles } from "./company-authoring.mjs";
@@ -188,4 +188,11 @@ test("the company map skeleton places processes and hands off between them", (t)
   ]);
   const roles = authoringGuide(root).existing.processes.map((p) => p.id).sort();
   assert.deepEqual(roles, ["get-paid", "process.company-map", "win-a-job"]);
+});
+
+test("a folder made before the rename still gives its own handbook", (t) => {
+  const root = company(t);
+  renameSync(join(root, "_shared/workmap"), join(root, "_shared/business-md"));
+  writeFileSync(join(root, "_shared/business-md/processes.md"), "# This folder's own modelling guide\n");
+  assert.equal(authoringGuide(root).processModelling, "# This folder's own modelling guide\n");
 });
