@@ -10,7 +10,7 @@ Show them the draft, fill its gaps with a few questions, and agree it matches ho
 
 ## 2. Find the gaps
 
-Read the draft against everything in [Draft the map](4-draft-the-map.md) and list what it doesn't yet say. Look for:
+Read the draft against everything in [Draft the map](5-draft-the-map.md) and list what it doesn't yet say. Look for:
 
 - **Starts:** only a vague trigger; no `who` or `channels`; a schedule without its time.
 - **People:** a step with no `by`, `agent` or `owner`.
@@ -29,7 +29,7 @@ Pick the 5 to 10 gaps that would change the map most.
 
 - One question at a time, about a step they can see on the map.
 - Offer choices where you can ("Does Sam or the client approve this?").
-- After each answer, write it to the field it belongs in (see [Draft the map](4-draft-the-map.md)), so the map changes in front of them, and add it to `clarification.md`.
+- After each answer, write it to the field it belongs in (see [Draft the map](5-draft-the-map.md)), so the map changes in front of them, and add it to `clarification.md`.
 - Stop at 10 questions. List anything still unknown in the process's `open_questions`, with who can answer it.
 
 ## 4. Review it together

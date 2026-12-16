@@ -7,7 +7,7 @@ description: Map work in Workmap. Use when the person asks for a new Workmap or 
 
 The Workmapper turns a description of work into objects, properties, links and actions, then into processes. It has three ways in:
 
-- **New Workmap**: the person asks their own AI for a new Workmap, or to map one process. Follow [new-workmap/1-find-the-workspace.md](new-workmap/1-find-the-workspace.md): find or set up the workspace, ask the opening questions, draft the map, open it in Workmap, then ask follow-up questions.
+- **New Workmap**: the person asks their own AI for a new Workmap, or to map one process. Follow [new-workmap/1-find-the-workspace.md](new-workmap/1-find-the-workspace.md): find or set up the workspace, record the tools, skills and agents they use, ask the opening questions, draft the map, open it in Workmap, then ask follow-up questions.
 - **Add a step**: the person describes one step on a map in Workmap and their AI drafts it. Workmap sends the prompt in [add-a-step.md](add-a-step.md).
 
 Both New Workmap and Add a step record each step the same way: [Lay out the steps](lay-out-the-steps.md).

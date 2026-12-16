@@ -1,12 +1,13 @@
 # New Workmap — start here
 
-The person wants to map a piece of work. You find where it goes, map it with them, and open it in Workmap so they can see it. Five stages, one file each:
+The person wants to map a piece of work. You find where it goes, map it with them, and open it in Workmap so they can see it. Six stages, one file each:
 
 1. **Find the workspace** (this file): check you can run Workmap, then find the Workmap folder.
 2. **[New workspace](2-new-workspace.md)**, only when there isn't one: set up the folder.
-3. **[Ask about the work](3-ask-about-the-work.md)**: name it, then a short quiz in their own words.
-4. **[Draft the map](4-draft-the-map.md)**: turn the answers into objects, actions and a full process, and check it.
-5. **[Refine it together](5-refine-it-together.md)**: open the map, ask 5 to 10 questions on the gaps, agree it's right.
+3. **[Check ontology](3-check-ontology.md)**, when the workspace has no tools yet: the tools, skills and agents they use, what each is for, and the things those tools keep.
+4. **[Ask about the work](4-ask-about-the-work.md)**: name it, then a short quiz in their own words.
+5. **[Draft the map](5-draft-the-map.md)**: turn the answers into objects, actions and a full process, and check it.
+6. **[Refine it together](6-refine-it-together.md)**: open the map, ask 5 to 10 questions on the gaps, agree it's right.
 
 - Talk in plain English, one question at a time.
 - Never write outside the project folder without asking, except Workmap itself in `~/.workmap/app`.
@@ -44,6 +45,6 @@ Search the current project folder, two levels deep, for a `WORKMAP.md`. It's the
 
 Then:
 
-- **One found**: use it. Tell them its name and go to [Ask about the work](3-ask-about-the-work.md).
+- **One found**: use it. Tell them its name and go to [Check ontology](3-check-ontology.md). It moves straight on if the workspace already has tools.
 - **More than one**: list them by name and ask which one.
-- **None**: this is a new workspace. Go to [New workspace](2-new-workspace.md), then [Ask about the work](3-ask-about-the-work.md).
+- **None**: this is a new workspace. Go to [New workspace](2-new-workspace.md).

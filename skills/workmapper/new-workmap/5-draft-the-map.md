@@ -1,13 +1,13 @@
 # Draft the map
 
-Turn their answers into a first draft, in two parts, then check it. Next: [Refine it together](5-refine-it-together.md).
+Turn their answers into a first draft, in two parts, then check it. Next: [Refine it together](6-refine-it-together.md).
 
 - **Model the things (1–4):** objects, properties, links and actions.
 - **Design the process (5–10):** how it starts, every step, connections, details and where records live. Then write it and check it.
 
 Turn their description into the things the work changes, then into the process. Model the things before the steps, and use everything Workmap can record: a map that only has steps leaves out who asks, who checks, what's automated and how it connects to the rest of the work.
 
-Follow the handbook in the Workmap folder: the process modelling guide (`_shared/workmap/processes.md`) for the method and the process schema (`_shared/workmap/process-schema.md`) for every field named below. Read what the workspace already has first (`processes/objects/`, `processes/properties/`, `processes/actions/`, `processes/<id>/` and `people/`), and reuse it.
+Follow the handbook in the Workmap folder: the process modelling guide (`_shared/workmap/processes.md`) for the method and the process schema (`_shared/workmap/process-schema.md`) for every field named below. Read what the workspace already has first (`processes/objects/`, `processes/properties/`, `processes/actions/`, `processes/<id>/`, `people/`, `resources/tools/`, `resources/agents/profiles/` and `intelligence/sources/`), and reuse it. [Check ontology](3-check-ontology.md) may have started the objects and their sources.
 
 ## 1. Find what the work changes
 

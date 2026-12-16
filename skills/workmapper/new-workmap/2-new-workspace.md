@@ -21,4 +21,4 @@ A workspace is one context the person maps: a business, a project, a team. It is
 ## 4. Point the project's AI at it
 
 - If the folder is outside the project, run `workmap link <project> --folder <folder>`. It puts a `WORKMAP.md` signpost in the project, so the AI there (and anyone opening it) knows a Workmap exists.
-- Tell them the workspace is ready, then go to [Ask about the work](3-ask-about-the-work.md).
+- Tell them the workspace is ready, then go to [Check ontology](3-check-ontology.md).
