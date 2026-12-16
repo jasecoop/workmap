@@ -159,12 +159,25 @@ the map changes the list. **Save process** writes one `processes/<id>/process.md
 
 ## Action and decision windows, and prompt files
 
-The Action window is one column. Its main text is **What happens here?**: the step
-in the describer's own words. Saving the map writes it as
-`instructions/<process>/<step>.md` and sets the step's `file` to it (reopening reads
-it back). A step that follows another file shows that file instead. Then **Who does
-it?** as two cards, Person or AI, then tools and review; status change, owner and
-the rest are under Advanced.
+The Action window (Paper: "Workmap · action window review", ⑤) is the step's map
+card opened up, with how it's done beside it. A review, or a change in another tool,
+keeps the one-column window.
+
+- **Left, the card.** A header band in the card's colour: the code, Manual or
+  Automation (click to switch), Ready or To finish, and the name. Then In and Out as
+  two boxes with an arrow between, each ending in a dashed add row; the object's
+  status is a pill inside its chip. Then Runs on (or Done by), Tools and Owner, and
+  Review, a switch that shows the review as an item with Open. Every chip opens the
+  same menu as on the card (`CardMenu.tsx`). The arrow's settings (answer, default,
+  optional, business action, notes) sit folded at the bottom for now.
+- **Right, how it's done.** One FOLLOWS chip: its menu offers the step's own file,
+  what its agent or skill already follows, files other steps follow, or a pasted
+  path or link. Then Summary and File tabs, and a bar saying whether the summary
+  still matches the file. The step's own file is written in the window (the File tab
+  becomes Write) and saved as `instructions/<process>/<step>.md`; each line is a
+  point in its summary. A link can't be checked automatically. A step with nothing
+  shows "Write it" or "Link a file or page".
+- **Footer.** Remove step; "More: happens in another tool"; Cancel; Save.
 
 A decision asks **Who decides?**, Person or AI. A person: only who picks. AI has
 three places its instructions can come from (`source`): **Write them** (rules typed
@@ -342,7 +355,7 @@ Each step (a lifecycle transition) is **manual**, **With AI** (`assisted`) or **
 
 The logic is in [automation.mjs](../src/features/processes/automation.mjs).
 
-Each step can also carry `instructions`: short lines on how to do it well. The step window shows them in its right-hand column, one bullet per line; Enter starts the next line. An older separate instructions file (a `steps/*.md` linked by `step`) still opens from the window's Advanced section.
+Each step can also carry `instructions`: short lines on how to do it well. The step window shows them in its right-hand column, one bullet per line; Enter starts the next line. An older separate instructions file (a `steps/*.md` linked by `step`) still opens from the folded arrow settings at the bottom of the window.
 
 ### Decisions and optional extras
 
@@ -350,7 +363,7 @@ A fork says why it forks. A container's `decisions` place a dark card (a diamond
 
 ### A step that follows a file
 
-A step can instead name the one file it follows: `file: skills/<skill>/stages/01-research/CONTEXT.md` (a path inside the folder). When a skill keeps several steps in one file, a step follows one section: `file: skills/<skill>/SKILL.md#Phase 2` (the start of its heading). Its fingerprint covers that section only, so editing another phase doesn't mark this summary out of date. This is how a skill is mapped: each instruction file becomes one step. The step window then shows the file in place of the instruction list, with three tabs:
+A step can instead name the one file it follows: `file: skills/<skill>/stages/01-research/CONTEXT.md` (a path inside the folder). When a skill keeps several steps in one file, a step follows one section: `file: skills/<skill>/SKILL.md#Phase 2` (the start of its heading). Its fingerprint covers that section only, so editing another phase doesn't mark this summary out of date. This is how a skill is mapped: each instruction file becomes one step. The step window shows the file under How it's done, as Summary and File tabs. What Workmap reads from the file:
 
 - **Summary:** a plain-English `summary` (`text`, `points`) made from the file for people, stamped with `of`, the file's fingerprint, which `npx workmap check` prints for every step without a fresh summary. It can't be edited in Workmap; the file is the one source of truth. When the file changes, the summary dims under "The file changed after this summary was made" with a request to copy into an AI. With no summary, the file's numbered `## Process` steps show directly.
 - **File:** the file itself, read from the folder each time the map is built.

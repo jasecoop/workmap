@@ -1,0 +1,734 @@
+/* The Action window (Paper: "Workmap · action window review", ⑤): the map
+   card opened up on the left, how it's done on the right. Colours follow the
+   card: blue for a person, green for AI, only in the header band. */
+.element-window[data-size="action"] {
+  width: min(1100px, 100%);
+  overflow: hidden;
+}
+.element-overlay:has(.element-window[data-size="action"]) {
+  padding-top: 4vh;
+}
+.element-window .editor-fields:has(> .aw) {
+  padding: 0;
+}
+.element-window[data-size="action"] .element-window-footer {
+  border-top: 1px solid #efefef;
+}
+.element-window[data-size="action"] .window-button-quiet:first-child {
+  margin-right: 0;
+  color: #b42318;
+}
+.element-window[data-size="action"] .aw-more-link {
+  margin-right: auto;
+  color: #8a8f96;
+  font-weight: 400;
+}
+.element-window[data-size="action"] .aw-more-link:hover {
+  color: #0a0a0a;
+}
+
+.aw {
+  --aw-band: #e6e8eb;
+  --aw-ink: #5b6470;
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  min-height: 560px;
+  color: #1b2735;
+  font-size: 13px;
+}
+.aw[data-who="ai"] {
+  --aw-band: #dcebdd;
+  --aw-ink: #2f6b43;
+}
+.aw[data-who="human"] {
+  --aw-band: #dbe4f0;
+  --aw-ink: #2c4166;
+}
+
+/* Left: the card. */
+.aw-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid #efefef;
+}
+.aw-band {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 28px 20px;
+  background: var(--aw-band);
+}
+.aw-band-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.aw-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 7px;
+  color: var(--aw-ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.aw-kind:hover {
+  background: rgb(255 255 255 / 0.5);
+}
+.aw-kind > svg {
+  width: 13px;
+  height: 13px;
+}
+.aw-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff;
+  color: #8a6a12;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.aw-ready[data-ready] {
+  color: #2f6b43;
+}
+.aw-ready svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.6;
+}
+.aw-title {
+  margin-left: 0;
+}
+.element-window .aw-title input:not([type="checkbox"]),
+.element-window .aw-title [contenteditable="true"] {
+  background: transparent;
+  font-size: 21px;
+}
+.element-window .aw-title input:not([type="checkbox"]):hover,
+.element-window .aw-title [contenteditable="true"]:hover,
+.element-window .aw-title [contenteditable="true"]:focus {
+  border-color: rgb(27 39 53 / 0.18);
+  background: rgb(255 255 255 / 0.55);
+}
+
+.aw-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 28px 24px;
+}
+
+/* In → Out: two boxes with an arrow between, like the card. */
+.aw-io {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.aw-io-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  align-self: stretch;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f5f5f4;
+}
+.aw-io-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 2px;
+  color: #5b6470;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.aw-io-label svg {
+  width: 12px;
+  height: 12px;
+}
+.aw-io-arrow {
+  width: 16px;
+  height: 16px;
+  color: #1b2735;
+}
+.aw-chip-button {
+  max-width: 100%;
+  padding: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.aw-chip-button .node-object {
+  font-size: 12.5px;
+  line-height: 22px;
+}
+.aw-chip-button:hover .node-object {
+  box-shadow: 0 0 0 1.5px rgb(27 39 53 / 0.3);
+}
+.aw-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 2px;
+  padding: 5px 9px;
+  border: 1px dashed #d4d4d4;
+  border-radius: 8px;
+  color: #8a8f96;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.aw-add:hover {
+  border-color: #a3a3a3;
+  color: #1b2735;
+}
+.aw-add svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+/* Runs on, Tools, Owner. */
+.aw-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aw-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  min-height: 30px;
+}
+.aw-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #5b6470;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.aw-row-label svg {
+  width: 13px;
+  height: 13px;
+}
+.aw-row-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.aw-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid #ececec;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #1b2735;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.aw-pick:hover {
+  border-color: #d4d4d4;
+  background: #fff;
+}
+.aw-pick > svg {
+  width: 13px;
+  height: 13px;
+}
+.aw-pick .aw-caret {
+  width: 12px;
+  height: 12px;
+  color: #8a8f96;
+}
+.aw-pick .node-avatar {
+  width: 18px;
+  height: 18px;
+  font-size: 8px;
+}
+.aw-pick-add {
+  padding: 0 8px;
+  border-style: dashed;
+  background: none;
+  color: #8a8f96;
+}
+.aw-muted {
+  color: #8a8f96;
+  font-weight: 400;
+}
+.aw-area {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* Review: a switch, then the review as an item. */
+.aw-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f5f5f4;
+}
+.aw-review-switch {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.aw-review-switch > svg {
+  width: 14px;
+  height: 14px;
+  color: #5b6470;
+}
+.aw-review-switch strong {
+  display: block;
+  color: #5b6470;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.aw-review-switch small {
+  color: #8a8f96;
+  font-size: 12px;
+}
+.aw-review-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid #ececec;
+  border-radius: 10px;
+  background: #fff;
+}
+.aw-review-item .node-code {
+  background: #f6ecc4;
+  color: #8a6a12;
+}
+.aw-review-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.aw-review-text strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aw-review-text small {
+  overflow: hidden;
+  color: #737373;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aw-open,
+.aw-dark-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: #1b2735;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.aw-open:hover,
+.aw-dark-button:hover {
+  background: #0a0a0a;
+}
+.aw-open svg,
+.aw-dark-button svg {
+  width: 13px;
+  height: 13px;
+}
+.aw-review-new {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aw-review-new p {
+  color: #737373;
+  font-size: 12px;
+  line-height: 17px;
+}
+.aw-more {
+  margin-top: auto;
+}
+
+/* Right: how it's done. */
+.aw-how {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px 28px 24px;
+}
+.aw-how-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.aw-how-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.aw-how-head h3 svg {
+  width: 16px;
+  height: 16px;
+}
+.aw-follows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.aw-follows-label {
+  color: #5b6470;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.aw-follows-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 440px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #e5e5e5;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+}
+.aw-follows-chip:hover {
+  border-color: #c9c9c9;
+}
+.aw-follows-chip code {
+  overflow: hidden;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aw-follows-chip svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.aw-quiet-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid #e5e5e5;
+  border-radius: 7px;
+  background: #fff;
+  color: #1b2735;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.aw-quiet-button:hover {
+  background: #fafafa;
+}
+.aw-quiet-button svg {
+  width: 13px;
+  height: 13px;
+}
+.aw-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #f2f2f1;
+}
+.aw-tabs > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: #525252;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.aw-tabs > [aria-selected="true"] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(10 10 10 / 0.08);
+  color: #0a0a0a;
+  font-weight: 500;
+}
+.aw-tabs span {
+  color: #a3a3a3;
+}
+.aw-tabs svg {
+  width: 12px;
+  height: 12px;
+}
+.aw-summary {
+  padding: 20px 22px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+}
+.aw-summary[data-stale] {
+  opacity: 0.55;
+}
+.aw-summary-empty {
+  color: #737373;
+}
+.aw-summary-lede {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+}
+.aw-summary ul {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+}
+.aw-summary li {
+  position: relative;
+  padding: 9px 0 9px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  color: #262626;
+  line-height: 19px;
+}
+.aw-summary-lede + ul li:first-child,
+.aw-summary li:last-child {
+  border-bottom: 0;
+}
+.aw-summary-lede + ul li:first-child {
+  border-bottom: 1px solid #f0f0f0;
+}
+.aw-summary li::before {
+  position: absolute;
+  top: 17px;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: #a3a3a3;
+  content: "";
+}
+.aw-summary ul:first-child {
+  margin-top: 0;
+}
+.aw-fresh {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eaf3eb;
+  color: #2f6b43;
+  font-size: 12px;
+  line-height: 17px;
+}
+.aw-fresh[data-tone="none"] {
+  align-items: center;
+  justify-content: space-between;
+  background: #f5f5f4;
+  color: #525252;
+}
+.aw-fresh > svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  margin-top: 2px;
+}
+.aw-fresh strong {
+  font-weight: 600;
+}
+.aw-stale {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e8cf73;
+  border-radius: 10px;
+  background: #fdf6dc;
+  color: #5c470c;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.aw-stale > svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 1px;
+  color: #8a6a12;
+}
+.aw-stale p {
+  margin: 4px 0 8px;
+  color: #6b5414;
+}
+.aw-copy {
+  height: 26px;
+  font-size: 12px;
+}
+.aw-file {
+  max-height: 440px;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.aw-write {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aw-write textarea {
+  width: 100%;
+  min-height: 260px;
+  padding: 14px 16px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  resize: vertical;
+}
+.aw-write textarea:focus {
+  border-color: #a3a3a3;
+  outline: none;
+}
+.aw-note {
+  color: #737373;
+  font-size: 12px;
+  line-height: 17px;
+}
+.aw-note code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+}
+.aw-pending {
+  padding: 14px;
+  border-radius: 10px;
+  background: #f5f5f4;
+}
+.aw-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px dashed #d4d4d4;
+  border-radius: 12px;
+  color: #404040;
+}
+.aw-empty > div {
+  display: flex;
+  gap: 8px;
+}
+.aw-empty .aw-quiet-button {
+  margin-left: 0;
+}
+
+/* The FOLLOWS menu, in the card menu's style. */
+.aw-menu {
+  width: 330px;
+  max-height: 420px;
+}
+.aw-menu-item .card-menu-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.aw-menu-item code {
+  overflow: hidden;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aw-menu-item small {
+  color: #8a8f96;
+  font-size: 11px;
+}
+.aw-menu .card-menu-search button {
+  display: inline-flex;
+  color: #8a8f96;
+}
+.aw-menu .card-menu-search button svg {
+  width: 12px;
+  height: 12px;
+}
+
+@media (max-width: 860px) {
+  .aw {
+    grid-template-columns: 1fr;
+  }
+  .aw-card {
+    border-right: 0;
+    border-bottom: 1px solid #efefef;
+  }
+  .aw-io {
+    grid-template-columns: 1fr;
+  }
+  .aw-io-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+}
+
+/* Long names: the state pill wraps inside its chip rather than running out
+   of the box, and the FOLLOWS path shortens before Open in folder wraps. */
+.aw-chip-button .node-object {
+  flex-wrap: wrap;
+  row-gap: 3px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  text-align: left;
+}
+.aw-chip-button .node-object-state {
+  max-width: 100%;
+}
+.aw-follows {
+  flex-wrap: nowrap;
+}
+.aw-follows-chip {
+  flex: 0 1 auto;
+}
+.aw-follows .aw-quiet-button {
+  flex: none;
+}

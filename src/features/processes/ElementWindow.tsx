@@ -119,6 +119,7 @@ export function ElementWindow({
   size,
   eyebrow,
   heading,
+  bare,
 }: {
   tone: ElementTone;
   icon: LucideIcon;
@@ -130,7 +131,10 @@ export function ElementWindow({
   wide?: boolean;
   /** "step": the large two-column step window. "focus": one column, for
    * actions and decisions, whose main text is in the window itself. */
-  size?: "step" | "focus";
+  size?: "step" | "focus" | "action";
+  /** "action": the Action window (Paper: "Workmap · action window review",
+   * ⑤), which draws its own header on each side, so `bare` is set too. */
+  bare?: boolean;
   /** A small line above the heading, for example "Action · Get paid". */
   eyebrow?: string;
   /** Replaces the title and help, for example with an editable name. */
@@ -144,7 +148,9 @@ export function ElementWindow({
     close.current = onClose;
   }, [onClose]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    // A menu open inside the window closes first.
+    const key = (e: KeyboardEvent) =>
+      e.key === "Escape" && !document.querySelector(".card-menu, .aw-menu") && close.current();
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
@@ -155,7 +161,7 @@ export function ElementWindow({
   useEffect(() => {
     const body = panel.current?.querySelector(":scope > :not(header)");
     const field =
-      panel.current?.dataset.size === "step"
+      panel.current?.dataset.size === "step" || panel.current?.dataset.size === "action"
         ? null
         : body?.querySelector<HTMLElement>(
             "input:not([type=hidden]):not([type=time]):not([aria-hidden=true]), textarea, [contenteditable=true]",
@@ -177,6 +183,7 @@ export function ElementWindow({
         aria-modal="true"
         aria-label={title}
       >
+        {!bare && (
         <header className="element-window-header">
           <span className="element-tile" data-tone={tone} aria-hidden="true">
             <Icon />
@@ -199,6 +206,7 @@ export function ElementWindow({
             <X aria-hidden="true" />
           </button>
         </header>
+        )}
         {children}
         {footer && <footer className="element-window-footer">{footer}</footer>}
       </div>

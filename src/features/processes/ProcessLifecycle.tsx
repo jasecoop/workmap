@@ -130,6 +130,7 @@ import {
   type StepCardInfo,
 } from "./StepCard";
 import { CardMenu, type CardMenuOpen } from "./CardMenu";
+import { ActionWindow } from "./ActionWindow";
 import { assignCodes, codesOf } from "./node-codes.mjs";
 import {
   CodeTag,
@@ -2348,9 +2349,29 @@ export function ProcessLifecycle({
       "Connect a state to an action, or an action to a different state. Subprocesses have their own map.",
     );
   }
-  function apply(event: React.FormEvent) {
-    event.preventDefault();
-    if (!selection) return;
+  // An action (not a review, not a change in another tool) opens as its map
+  // card opened up (Paper: "Workmap · action window review", ⑤).
+  const actionLayout =
+    selection?.kind === "transition" &&
+    !selection.value.review &&
+    selection.value.trigger !== "external";
+  /** Who reviews the step in the window: as changed here, or as on the map. */
+  function reviewerOf(sel: Extract<Selection, { kind: "transition" }>) {
+    if (sel.reviewer !== undefined) return sel.reviewer;
+    const existing = sel.original ? reviewOf(c.transitions, sel.original) : undefined;
+    if (existing) return existing.by ?? "";
+    return sel.value.approval ?? null;
+  }
+  /** Saves the step to the map, then opens its review. */
+  function openReview(sel: Extract<Selection, { kind: "transition" }>) {
+    const review = reviewOf(c.transitions, sel.value.id);
+    if (!review || !apply()) return;
+    const by = sel.reviewer !== undefined ? sel.reviewer || null : review.by;
+    setSelection({ kind: "transition", original: review.id, value: { ...review, by } });
+  }
+  function apply(event?: React.FormEvent): boolean {
+    event?.preventDefault();
+    if (!selection) return false;
     if (selection.kind === "start") {
       patch({
         starts: selection.original
@@ -2367,7 +2388,7 @@ export function ProcessLifecycle({
       };
       if (!s.value || !s.label) {
         setError("Give the state a name and value.");
-        return;
+        return false;
       }
       if (
         c.states.some(
@@ -2375,7 +2396,7 @@ export function ProcessLifecycle({
         )
       ) {
         setError("This state value is already on the map.");
-        return;
+        return false;
       }
       if (
         s.terminal &&
@@ -2384,7 +2405,7 @@ export function ProcessLifecycle({
         setError(
           "Remove outgoing connections before marking this a completion state.",
         );
-        return;
+        return false;
       }
       patch({
         states:
@@ -2414,7 +2435,7 @@ export function ProcessLifecycle({
       else delete t.instructions;
       if (t.from && t.from === t.to) {
         setError("Choose different input and output states.");
-        return;
+        return false;
       }
       const action = brain.actions.find((a) => a.id === t.action);
       if (
@@ -2432,7 +2453,7 @@ export function ProcessLifecycle({
         setError(
           "The linked action does not match these states. Choose a compatible action or leave it unlinked while drafting.",
         );
-        return;
+        return false;
       }
       // An older sign-off (`approval`) becomes a review step once the step
       // is saved here.
@@ -2484,7 +2505,7 @@ export function ProcessLifecycle({
               references: (c.references ?? []).map(along),
             });
             setSelection(null);
-            return;
+            return true;
           }
         }
       }
@@ -2495,7 +2516,7 @@ export function ProcessLifecycle({
         referenceWouldCycle(selection.value.process, process.id)
       ) {
         setError("Choose a process that does not create a circular hierarchy.");
-        return;
+        return false;
       }
       patch({
         references: selection.original
@@ -2508,7 +2529,7 @@ export function ProcessLifecycle({
       const d = { ...selection.value, question: selection.value.question.trim() };
       if (!d.question) {
         setError("Write the question this decision asks.");
-        return;
+        return false;
       }
       if (!d.from?.trim()) delete d.from;
       // A person picks: nothing about AI's instructions is kept.
@@ -2525,7 +2546,7 @@ export function ProcessLifecycle({
       const labels = (d.answers ?? []).map((a) => a.trim()).filter(Boolean);
       if (new Set(labels).size !== labels.length) {
         setError("Give each answer a different name.");
-        return;
+        return false;
       }
       if (labels.length) d.answers = labels;
       else delete d.answers;
@@ -2564,7 +2585,7 @@ export function ProcessLifecycle({
         setError(
           "Existing states do not match this property's values. Update the states or choose a compatible property.",
         );
-        return;
+        return false;
       }
       if (
         (value.object !==
@@ -2577,7 +2598,7 @@ export function ProcessLifecycle({
         setError(
           "Unlink existing ontology actions before changing the object binding.",
         );
-        return;
+        return false;
       }
       update({
         ...model,
@@ -2592,6 +2613,186 @@ export function ProcessLifecycle({
     setSelection(null);
     if (isNew)
       window.setTimeout(() => void flow.current?.fitView(fitOptions), 60);
+    return true;
+  }
+  /** The settings that belong to a step's arrow (Paper: they move to the
+   * connector later): its answer, default or optional, the business action,
+   * an older instructions file, and notes. */
+  function arrowFields(sel: Extract<Selection, { kind: "transition" }>) {
+    return (
+      <>
+                          <WindowField
+                            label="Business action"
+                            optional
+                            hint="The action defined in Building blocks that records this change, like Record payment setting an invoice to Paid. It's a definition only; nothing runs."
+                          >
+                            <ChoiceSelect
+                              label="Business action"
+                              disabled={
+                                sel.value.trigger === "external" ||
+                                !c.state_property
+                              }
+                              value={sel.value.action ?? ""}
+                              onChange={(action) =>
+                                setSelection({
+                                  ...sel,
+                                  value: {
+                                    ...sel.value,
+                                    action: action || null,
+                                  },
+                                })
+                              }
+                              options={[
+                                { value: "", label: "Not linked yet" },
+                                ...brain.actions
+                                  .filter(
+                                    (a) =>
+                                      a.object === c.object &&
+                                      a.effects.some(
+                                        (e) => e.property === c.state_property,
+                                      ),
+                                  )
+                                  .map((a) => ({
+                                    value: a.id,
+                                    label: a.name,
+                                    icon: <ArrowRight />,
+                                  })),
+                              ]}
+                            />
+                          </WindowField>
+                          <WindowField
+                            label="Answer"
+                            optional
+                            hint="When a decision comes before this step: the answer that leads here, like Yes or No. Shown on the line."
+                          >
+                            <input
+                              aria-label="Answer"
+                              placeholder="Yes"
+                              value={sel.value.when ?? ""}
+                              onChange={(e) => {
+                                const next = { ...sel.value };
+                                if (e.target.value) next.when = e.target.value;
+                                else delete next.when;
+                                setSelection({ ...sel, value: next });
+                              }}
+                            />
+                          </WindowField>
+                          <div className="window-checks">
+                            {(
+                              [
+                                ["default", "The default path", "Taken when no other answer applies."],
+                                ["optional", "Optional extra", "May not happen at all; the arrow is dashed."],
+                              ] as const
+                            ).map(([key, label, hint]) => (
+                              <label key={key}>
+                                <input
+                                  type="checkbox"
+                                  checked={!!sel.value[key]}
+                                  onChange={(e) => {
+                                    const next = { ...sel.value };
+                                    if (e.target.checked) {
+                                      next[key] = true;
+                                      delete next[key === "default" ? "optional" : "default"];
+                                    } else delete next[key];
+                                    setSelection({ ...sel, value: next });
+                                  }}
+                                />
+                                <span>
+                                  {label}
+                                  <small>{hint}</small>
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                          <WindowField
+                            label="File this step follows"
+                            optional
+                            hint="A path inside the folder, such as a skill's stage file. The step shows that file and its summary instead of typed instructions."
+                          >
+                            <input
+                              aria-label="File this step follows"
+                              placeholder="skills/my-skill/stages/01-research/CONTEXT.md"
+                              value={sel.value.file ?? ""}
+                              onChange={(e) => {
+                                const file = e.target.value.trim();
+                                const next = { ...sel.value };
+                                if (file) next.file = file;
+                                else {
+                                  delete next.file;
+                                  delete next.summary;
+                                }
+                                setSelection({ ...sel, value: next });
+                              }}
+                            />
+                          </WindowField>
+                          {process.steps.length > 0 && (
+                            <WindowField
+                              label="Instructions file"
+                              optional
+                              hint="An older, separate instructions file for this step. New instructions go in the list on the right."
+                            >
+                              <ChoiceSelect
+                                label="Instructions file"
+                                value={sel.value.step ?? ""}
+                                onChange={(step) =>
+                                  setSelection({
+                                    ...sel,
+                                    value: {
+                                      ...sel.value,
+                                      step: step || null,
+                                    },
+                                  })
+                                }
+                                options={[
+                                  { value: "", label: "No file linked" },
+                                  ...process.steps.map((s) => ({
+                                    value: s.id,
+                                    label: referenceText(s.title),
+                                    icon: <FileText />,
+                                  })),
+                                ]}
+                              />
+                            </WindowField>
+                          )}
+                          <WindowField label="Conditions and notes" optional>
+                            <ReferenceInput
+                              label="Notes"
+                              multiline
+                              value={sel.value.notes}
+                              onChange={(notes) =>
+                                setSelection({
+                                  ...sel,
+                                  value: { ...sel.value, notes },
+                                })
+                              }
+                            />
+                          </WindowField>
+                          {(sel.value.step || sel.value.action) && (
+                            <div className="window-chips">
+                              {sel.value.step && (
+                                <button
+                                  type="button"
+                                  className="window-chip-add"
+                                  onClick={() => {
+                                    const step = sel.value.step!;
+                                    setSelection(null);
+                                    onOpenStep(step);
+                                  }}
+                                >
+                                  Open instructions file
+                                </button>
+                              )}
+                              {sel.value.action && (
+                                <EditorButton
+                                  kind="action"
+                                  id={sel.value.action}
+                                  label="Edit business action"
+                                />
+                              )}
+                            </div>
+                          )}
+      </>
+    );
   }
   function remove() {
     if (!selection?.original) return;
@@ -3300,6 +3501,7 @@ export function ProcessLifecycle({
                   ),
                 }
               : {})}
+            {...(actionLayout ? { size: "action" as const, bare: true } : {})}
             onClose={() => {
               setSelection(null);
               setError("");
@@ -3420,7 +3622,30 @@ export function ProcessLifecycle({
                     )}
                   </>
                 )}
-                {selection.kind === "transition" && (
+                {selection.kind === "transition" && actionLayout && (
+                  <ActionWindow
+                    processId={process.id}
+                    container={c}
+                    value={selection.value}
+                    onChange={(value) => setSelection({ ...selection, value })}
+                    code={stepCode(selection.value.id)}
+                    review={reviewOf(c.transitions, selection.value.id)}
+                    reviewCode={stepCode(reviewOf(c.transitions, selection.value.id)?.id)}
+                    reviewer={reviewerOf(selection)}
+                    onReviewer={(reviewer) => setSelection({ ...selection, reviewer })}
+                    onMapChange={patch}
+                    onFolderChanged={carryOn}
+                    onOpenReview={
+                      selection.reviewer === null ? undefined : () => openReview(selection)
+                    }
+                    onClose={() => {
+                      setSelection(null);
+                      setError("");
+                    }}
+                    more={arrowFields(selection)}
+                  />
+                )}
+                {selection.kind === "transition" && !actionLayout && (
                   <div className="focus-layout">
                     {display.checklist &&
                       selection.value.trigger !== "external" && (
@@ -3555,176 +3780,7 @@ export function ProcessLifecycle({
                               />
                             </WindowField>
                           )}
-                          <WindowField
-                            label="Business action"
-                            optional
-                            hint="The action defined in Building blocks that records this change, like Record payment setting an invoice to Paid. It's a definition only; nothing runs."
-                          >
-                            <ChoiceSelect
-                              label="Business action"
-                              disabled={
-                                selection.value.trigger === "external" ||
-                                !c.state_property
-                              }
-                              value={selection.value.action ?? ""}
-                              onChange={(action) =>
-                                setSelection({
-                                  ...selection,
-                                  value: {
-                                    ...selection.value,
-                                    action: action || null,
-                                  },
-                                })
-                              }
-                              options={[
-                                { value: "", label: "Not linked yet" },
-                                ...brain.actions
-                                  .filter(
-                                    (a) =>
-                                      a.object === c.object &&
-                                      a.effects.some(
-                                        (e) => e.property === c.state_property,
-                                      ),
-                                  )
-                                  .map((a) => ({
-                                    value: a.id,
-                                    label: a.name,
-                                    icon: <ArrowRight />,
-                                  })),
-                              ]}
-                            />
-                          </WindowField>
-                          <WindowField
-                            label="Answer"
-                            optional
-                            hint="When a decision comes before this step: the answer that leads here, like Yes or No. Shown on the line."
-                          >
-                            <input
-                              aria-label="Answer"
-                              placeholder="Yes"
-                              value={selection.value.when ?? ""}
-                              onChange={(e) => {
-                                const next = { ...selection.value };
-                                if (e.target.value) next.when = e.target.value;
-                                else delete next.when;
-                                setSelection({ ...selection, value: next });
-                              }}
-                            />
-                          </WindowField>
-                          <div className="window-checks">
-                            {(
-                              [
-                                ["default", "The default path", "Taken when no other answer applies."],
-                                ["optional", "Optional extra", "May not happen at all; the arrow is dashed."],
-                              ] as const
-                            ).map(([key, label, hint]) => (
-                              <label key={key}>
-                                <input
-                                  type="checkbox"
-                                  checked={!!selection.value[key]}
-                                  onChange={(e) => {
-                                    const next = { ...selection.value };
-                                    if (e.target.checked) {
-                                      next[key] = true;
-                                      delete next[key === "default" ? "optional" : "default"];
-                                    } else delete next[key];
-                                    setSelection({ ...selection, value: next });
-                                  }}
-                                />
-                                <span>
-                                  {label}
-                                  <small>{hint}</small>
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                          <WindowField
-                            label="File this step follows"
-                            optional
-                            hint="A path inside the folder, such as a skill's stage file. The step shows that file and its summary instead of typed instructions."
-                          >
-                            <input
-                              aria-label="File this step follows"
-                              placeholder="skills/my-skill/stages/01-research/CONTEXT.md"
-                              value={selection.value.file ?? ""}
-                              onChange={(e) => {
-                                const file = e.target.value.trim();
-                                const next = { ...selection.value };
-                                if (file) next.file = file;
-                                else {
-                                  delete next.file;
-                                  delete next.summary;
-                                }
-                                setSelection({ ...selection, value: next });
-                              }}
-                            />
-                          </WindowField>
-                          {process.steps.length > 0 && (
-                            <WindowField
-                              label="Instructions file"
-                              optional
-                              hint="An older, separate instructions file for this step. New instructions go in the list on the right."
-                            >
-                              <ChoiceSelect
-                                label="Instructions file"
-                                value={selection.value.step ?? ""}
-                                onChange={(step) =>
-                                  setSelection({
-                                    ...selection,
-                                    value: {
-                                      ...selection.value,
-                                      step: step || null,
-                                    },
-                                  })
-                                }
-                                options={[
-                                  { value: "", label: "No file linked" },
-                                  ...process.steps.map((s) => ({
-                                    value: s.id,
-                                    label: referenceText(s.title),
-                                    icon: <FileText />,
-                                  })),
-                                ]}
-                              />
-                            </WindowField>
-                          )}
-                          <WindowField label="Conditions and notes" optional>
-                            <ReferenceInput
-                              label="Notes"
-                              multiline
-                              value={selection.value.notes}
-                              onChange={(notes) =>
-                                setSelection({
-                                  ...selection,
-                                  value: { ...selection.value, notes },
-                                })
-                              }
-                            />
-                          </WindowField>
-                          {(selection.value.step || selection.value.action) && (
-                            <div className="window-chips">
-                              {selection.value.step && (
-                                <button
-                                  type="button"
-                                  className="window-chip-add"
-                                  onClick={() => {
-                                    const step = selection.value.step!;
-                                    setSelection(null);
-                                    onOpenStep(step);
-                                  }}
-                                >
-                                  Open instructions file
-                                </button>
-                              )}
-                              {selection.value.action && (
-                                <EditorButton
-                                  kind="action"
-                                  id={selection.value.action}
-                                  label="Edit business action"
-                                />
-                              )}
-                            </div>
-                          )}
+                          {arrowFields(selection)}
                         </div>
                       </details>
                   </div>
@@ -3982,9 +4038,24 @@ export function ProcessLifecycle({
                       onClick={remove}
                     >
                       <Trash2 aria-hidden="true" />
-                      Remove
+                      {actionLayout ? "Remove step" : "Remove"}
                     </button>
                   )}
+                {actionLayout && selection.kind === "transition" && (
+                  <button
+                    type="button"
+                    className="window-button window-button-quiet aw-more-link"
+                    title="It changes in another tool: Workmap notes it, nobody does it here"
+                    onClick={() =>
+                      setSelection({
+                        ...selection,
+                        value: { ...selection.value, trigger: "external", action: null },
+                      })
+                    }
+                  >
+                    More: happens in another tool
+                  </button>
+                )}
                 <button
                   type="button"
                   className="window-button"

@@ -70,6 +70,29 @@ function CopyLine({ text, label }: { text: string; label: string }) {
   );
 }
 
+/** The file Workmap read for a step, when it's the step's current file. */
+export function stepFileInfo(
+  processId: string,
+  containerId: string,
+  transition: FileFollower,
+): StepFile | undefined {
+  const saved = brain.stepFiles?.[processId]?.[`${containerId}/${transition.id}`];
+  return saved && saved.file === transition.file
+    ? {
+        ...saved,
+        background: (saved.background ?? []).map((b) => ({ ...b, from: b.from ?? [] })),
+        outputs: saved.outputs ?? [],
+      }
+    : undefined;
+}
+
+/** A step's text as summary lines: one per line, list markers dropped. */
+export const summaryLines = (text: string) =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*]|\d+[.)])\s+/, "").trim())
+    .filter(Boolean);
+
 export function StepFilePanel({
   processId,
   containerId,

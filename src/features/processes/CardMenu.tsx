@@ -111,7 +111,8 @@ export function CardMenu({
   /** A file was added to the folder: the map's draft can carry on from
    * the folder's new revision. */
   onFolderChanged?: (before: string, after: string) => void;
-  onOpenWindow: () => void;
+  /** "Open details": left out inside the step window itself. */
+  onOpenWindow?: () => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -278,15 +279,19 @@ export function CardMenu({
             />
           </>
         )}
-        <Divider />
-        <Item
-          icon={<SquarePen aria-hidden="true" />}
-          label="Open details"
-          onClick={() => {
-            onClose();
-            onOpenWindow();
-          }}
-        />
+        {onOpenWindow && (
+          <>
+            <Divider />
+            <Item
+              icon={<SquarePen aria-hidden="true" />}
+              label="Open details"
+              onClick={() => {
+                onClose();
+                onOpenWindow();
+              }}
+            />
+          </>
+        )}
       </>
     );
   }
