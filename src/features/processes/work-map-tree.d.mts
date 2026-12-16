@@ -1,5 +1,7 @@
 export type WorkMapNode = {
   key: string;
+  processId: string;
+  containerId?: string;
   kind: "map" | "sub" | "step";
   title: string;
   href: string;
@@ -11,6 +13,7 @@ type TreeContainer = {
   title: string;
   parent: string | null;
   position?: { x: number; y: number };
+  references?: { id: string; process: string }[];
   transitions?: {
     id: string;
     title: string;
@@ -20,6 +23,7 @@ type TreeContainer = {
 export type TreeProcess = {
   id: string;
   title: string;
+  source?: string;
   steps?: { id: string; title: string }[];
   lifecycle?: { containers: TreeContainer[] };
 };
@@ -39,3 +43,15 @@ export function countChildren(node: WorkMapNode): {
 };
 export function countLabel(node: WorkMapNode): string;
 export function pathTo(tree: WorkMapNode[], hash: string): string[];
+export function homeOf(
+  process: TreeProcess,
+  processes: TreeProcess[],
+): { process: string; container: string | null } | null;
+export type UsedInPlace = {
+  process: string;
+  container: string | null;
+  map: string;
+  title: string;
+  href: string;
+};
+export function usedIn(processId: string, processes: TreeProcess[]): UsedInPlace[];

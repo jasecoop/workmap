@@ -1416,3 +1416,57 @@
   background: #fdf0b4;
   color: #5c4a0a;
 }
+
+/* Action and decision windows open as a drawer from the right: full height,
+   about half the page, rounded on the side that faces the map, which stays
+   in view behind a light veil. */
+.element-overlay[data-drawer] {
+  align-items: stretch;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 0;
+  background: rgb(10 10 10 / 0.08);
+}
+.element-overlay[data-drawer] .element-window {
+  width: max(50vw, min(560px, 100vw));
+  max-width: 100vw;
+  height: 100%;
+  overflow-y: auto;
+  border-right: 0;
+  border-radius: 20px 0 0 20px;
+  box-shadow: -16px 0 48px rgb(10 10 10 / 0.14);
+  animation: element-drawer-in 180ms ease-out;
+}
+.element-overlay[data-drawer] .element-window-footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  background: #fff;
+}
+@keyframes element-drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .element-overlay[data-drawer] .element-window {
+    animation: none;
+  }
+}
+/* Wins over the centred windows' top padding (action, step, focus). */
+.element-overlay.element-overlay[data-drawer]:has(.element-window) {
+  padding: 0;
+}
+/* The buttons sit at the foot of the drawer, however short the window. */
+.element-overlay[data-drawer] .element-window > form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.element-overlay[data-drawer] .element-window > form > .element-window-footer {
+  margin-top: auto;
+}
+.element-overlay[data-drawer] .element-window[data-size] > .editor-form {
+  max-height: none;
+}

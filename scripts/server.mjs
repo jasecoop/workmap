@@ -109,6 +109,13 @@ export function startServer({ port = 4747, host = "127.0.0.1", app } = {}) {
         types[extname(file)] ?? "application/octet-stream",
       );
       res.setHeader("x-content-type-options", "nosniff");
+      // The page is fetched fresh each time, so after an update it never
+      // points at scripts a new build has replaced; those are named by
+      // their content and never change.
+      res.setHeader(
+        "cache-control",
+        file.includes(`${sep}assets${sep}`) ? "public, max-age=31536000, immutable" : "no-cache",
+      );
       res.end(req.method === "HEAD" ? undefined : readFileSync(file));
     };
     next();

@@ -2,6 +2,8 @@ import { logoSlug, ToolLogo } from "@/lib/tool-logo";
 import { ReferenceContext } from "../references/reference-context";
 import { ReferenceInput } from "../references/ReferenceInput";
 import { ReferenceText } from "../references/ReferenceText";
+import { usedIn } from "./work-map-tree.mjs";
+import { EntityPicker } from "../references/EntityPicker";
 import { referenceText } from "../../lib/entity-references.mjs";
 import {
   useEffect,
@@ -50,6 +52,7 @@ import {
   ShieldCheck,
   UserPlus,
   CornerDownRight,
+  ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -171,6 +174,10 @@ type ElementKind =
 type GraphData = {
   kind: ElementKind;
   group?: { name: string; color: string };
+  /** How many places use this Workmap (reference cards only). */
+  usedIn?: number;
+  /** A sub-process with no area: "+ Area" on its card picks one. */
+  pickArea?: (id: string) => void;
   title: string;
   subtitle: string;
   open: () => void;
@@ -618,6 +625,7 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
       }
       data-group-assigned={data.group ? "true" : undefined}
       data-state-kind={data.stateKind}
+      data-used-in={data.usedIn && data.usedIn > 1 ? "true" : undefined}
     >
       {[Position.Top, Position.Right, Position.Bottom, Position.Left].map(
         (side) => (
@@ -633,14 +641,43 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
       )}
       <div className="diagram-card-surface process-card-surface">
         {data.kind === "reference" || data.kind === "subprocess" ? (
+          // Icon and title on the left, the area tag top right.
           <div className="process-card-heading">
-            <span className="process-department-tag">
-              {data.group?.name ?? "Unassigned"}
-            </span>
-            <span className="process-map-kind">
-              <Icon size={13} />
-              Process
-            </span>
+            <div className="process-map-title process-card-title nodrag nopan">
+              <Icon size={15} aria-hidden="true" className="process-card-icon" />
+              <EntityName
+                title={data.title}
+                mentions={data.mentions}
+                onEdit={data.enter ?? data.open}
+              />
+            </div>
+            {data.group ? (
+              <span className="process-department-tag">{data.group.name}</span>
+            ) : data.pickArea ? (
+              // Clicks in its menu stay in the menu, not on the card.
+              <span
+                className="process-area-picker nodrag nopan"
+                onClick={(e) => e.stopPropagation()}
+                onDoubleClick={(e) => e.stopPropagation()}
+              >
+                <EntityPicker
+                  kind="department"
+                  onPick={data.pickArea}
+                  newLabel="New area"
+                  onNew={() => (window.location.hash = "/business-map/departments")}
+                  trigger={(open) => (
+                    <button
+                      type="button"
+                      className="process-department-tag process-area-add"
+                      onClick={open}
+                    >
+                      <Plus aria-hidden="true" />
+                      Area
+                    </button>
+                  )}
+                />
+              </span>
+            ) : null}
           </div>
         ) : (
           <span className="process-map-kind node-head">
@@ -674,20 +711,14 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
             )}
           </span>
         )}
-        <div className="process-map-title nodrag nopan">
-          {data.kind === "state" && data.object && (
-            <ObjectChip id={data.object} name={resolveName(data.object)} />
-          )}
-          <EntityName
-            title={data.title}
-            mentions={data.mentions}
-            onEdit={
-              data.kind === "reference" || data.kind === "subprocess"
-                ? (data.enter ?? data.open)
-                : data.open
-            }
-          />
-        </div>
+        {data.kind !== "reference" && data.kind !== "subprocess" && (
+          <div className="process-map-title nodrag nopan">
+            {data.kind === "state" && data.object && (
+              <ObjectChip id={data.object} name={resolveName(data.object)} />
+            )}
+            <EntityName title={data.title} mentions={data.mentions} onEdit={data.open} />
+          </div>
+        )}
         {/* Always shown, at every zoom, so a subprocess reads as one. */}
         {data.preview && (
           <svg
@@ -1138,6 +1169,7 @@ export function ProcessLifecycle({
   const dragStart = useRef<Lifecycle | null>(null);
   const model = draft.model;
   const trail = processTrail();
+  const placesUsed = usedIn(process.id, brain.processes);
   const openReferenced = (id: string) => {
     window.location.assign(processHref(id, [...trail, process.id]));
   };
@@ -1718,7 +1750,13 @@ export function ProcessLifecycle({
           kind: "reference",
           group: brain.groups.find((g) => g.id === target?.group),
           title: target?.title ?? ref.process,
+          usedIn: usedIn(ref.process, brain.processes).length,
+          // Used in more than one place: say so, so an edit there isn't a
+          // surprise here.
           subtitle:
+            (usedIn(ref.process, brain.processes).length > 1
+              ? `Used in ${usedIn(ref.process, brain.processes).length} Workmaps`
+              : "") ||
             target?.cadence ||
             (root?.references?.length
               ? `${root.references.length} processes`
@@ -1744,7 +1782,15 @@ export function ProcessLifecycle({
       position: child.position ?? { x: i * 320, y: 320 },
       data: {
         kind: "subprocess",
-        group: brain.groups.find((g) => g.id === process.group),
+        // Its own area, else its process's.
+        group: brain.groups.find((g) => g.id === (child.group ?? process.group)),
+        pickArea: (group) =>
+          update({
+            ...model,
+            containers: model.containers.map((item) =>
+              item.id === child.id ? { ...item, group } : item,
+            ),
+          }),
         title: child.title,
         subtitle: `${child.states.length} states · ${child.transitions.length} actions`,
         open: () =>
@@ -3394,6 +3440,30 @@ export function ProcessLifecycle({
               ))}
             </nav>
           </div>
+          {/* A Workmap other Workmaps point at: where, with links back. */}
+          {!embedded && path.length <= 1 && placesUsed.length > 0 && (
+            <div className="process-map-used-in nodrag nopan">
+              <span>Used in</span>
+              {placesUsed.map((place) => (
+                <a key={`${place.process}/${place.container ?? ""}`} href={place.href}>
+                  {place.container && (
+                    <span className="process-map-used-in-map">
+                      <ReferenceText text={place.map} links={false} /> ›{" "}
+                    </span>
+                  )}
+                  <ReferenceText text={place.title} links={false} />
+                  <ArrowUpRight size={12} aria-hidden="true" />
+                </a>
+              ))}
+              {placesUsed.length > 1 && (
+                <small>
+                  {placesUsed.length === 2
+                    ? "Changes here show in both."
+                    : `Changes here show in all ${placesUsed.length}.`}
+                </small>
+              )}
+            </div>
+          )}
           {(dirty || stale) && !embedded && (
             <SaveBar
               placement="canvas"
@@ -3502,6 +3572,7 @@ export function ProcessLifecycle({
                 }
               : {})}
             {...(actionLayout ? { size: "action" as const, bare: true } : {})}
+            drawer={selection.kind === "transition" || selection.kind === "decision"}
             onClose={() => {
               setSelection(null);
               setError("");

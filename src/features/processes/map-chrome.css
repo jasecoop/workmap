@@ -373,3 +373,51 @@
   background: transparent;
   cursor: pointer;
 }
+
+/* "Used in": a Workmap other Workmaps point at, with links back. */
+.process-map-used-in {
+  position: absolute;
+  z-index: 10;
+  top: 60px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(50% - 32px);
+  padding: 6px 10px 6px 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 0 0 1px rgb(0 0 0 / 4%);
+  font-size: 13px;
+  color: #737373;
+}
+.process-map-used-in > span {
+  font-size: 12px;
+  font-weight: 500;
+}
+.process-map-used-in a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f5f5f5;
+  color: #262626;
+  text-decoration: none;
+}
+.process-map-used-in a:hover {
+  background: #ebebeb;
+}
+.process-map-used-in a svg {
+  color: #737373;
+}
+.process-map-used-in-map {
+  color: #737373;
+}
+.process-map-used-in small {
+  padding-left: 4px;
+  font-size: 12px;
+}

@@ -120,6 +120,7 @@ export function ElementWindow({
   eyebrow,
   heading,
   bare,
+  drawer,
 }: {
   tone: ElementTone;
   icon: LucideIcon;
@@ -135,6 +136,9 @@ export function ElementWindow({
   /** "action": the Action window (Paper: "Workmap · action window review",
    * ⑤), which draws its own header on each side, so `bare` is set too. */
   bare?: boolean;
+  /** Opens as a drawer from the right, full height, over half the page,
+   * so the map stays in view beside it. */
+  drawer?: boolean;
   /** A small line above the heading, for example "Action · Get paid". */
   eyebrow?: string;
   /** Replaces the title and help, for example with an editable name. */
@@ -171,6 +175,7 @@ export function ElementWindow({
   return (
     <div
       className="element-overlay"
+      data-drawer={drawer || undefined}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

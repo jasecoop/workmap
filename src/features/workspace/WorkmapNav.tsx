@@ -296,6 +296,37 @@ function MapsPanel() {
         referenceText(node.title).toLowerCase().includes(needle),
       )
     : tree;
+  // Dragging a Workmap onto another (or one of its sub-processes) moves its
+  // folder there; dropping it on "Top level" moves it back out.
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState("");
+  const dragged = dragging ? findNode(tree, dragging) : undefined;
+  const drag: TreeDrag = {
+    dragging,
+    blocked: dragged ? keysIn(dragged) : new Set(),
+    start: (id) => {
+      setMoveError("");
+      setDragging(id);
+    },
+    end: () => setDragging(null),
+    drop: async (to) => {
+      const id = dragging;
+      setDragging(null);
+      if (!id) return;
+      try {
+        const response = await fetch("/api/brain/move", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ company: companyId, revision: brain.revision, id, to }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "Couldn't move it.");
+        if (result.moved) window.location.reload();
+      } catch (error) {
+        setMoveError(error instanceof Error ? error.message : String(error));
+      }
+    },
+  };
   return (
     <>
       <div className="workmap-panel-header">
@@ -354,9 +385,27 @@ function MapsPanel() {
             current={current}
             isOpen={isOpen}
             toggle={toggle}
+            drag={drag}
           />
         ))}
       </ul>
+      {dragging && !tree.some((n) => n.key === dragging) && !needle && (
+        <div
+          className="workmap-tree-top"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void drag.drop(null);
+          }}
+        >
+          Move to the top level
+        </div>
+      )}
+      {moveError && (
+        <p className="workmap-panel-empty" role="alert">
+          {moveError}
+        </p>
+      )}
       {needle && !shown.length && (
         <p className="workmap-panel-empty">No matching work maps.</p>
       )}
@@ -364,21 +413,55 @@ function MapsPanel() {
   );
 }
 
+type TreeDrag = {
+  dragging: string | null;
+  /** Where the dragged Workmap can't go: itself and what's inside it. */
+  blocked: Set<string>;
+  start: (id: string) => void;
+  end: () => void;
+  drop: (to: { process: string; container?: string } | null) => Promise<void>;
+};
+
+/** The keys of a node and everything inside it. */
+const keysIn = (node: WorkMapNode, out = new Set<string>()) => {
+  out.add(node.key);
+  for (const child of node.children) keysIn(child, out);
+  return out;
+};
+const findNode = (nodes: WorkMapNode[], key: string): WorkMapNode | undefined => {
+  for (const node of nodes) {
+    if (node.key === key) return node;
+    const found = findNode(node.children, key);
+    if (found) return found;
+  }
+  return undefined;
+};
+
 function TreeRow({
   node,
   current,
   isOpen,
   toggle,
+  drag,
 }: {
   node: WorkMapNode;
   current: string | undefined;
   isOpen: (key: string) => boolean;
   toggle: (key: string) => void;
+  drag: TreeDrag;
 }) {
-  // The tree lists maps and their sub-processes only; steps stay on the map.
-  const subs = node.children.filter((child) => child.kind === "sub");
+  // The tree lists maps, their sub-processes and the Workmaps whose folders
+  // sit inside theirs; steps stay on the map.
+  const subs = node.children.filter(
+    (child) => child.kind === "sub" || child.kind === "map",
+  );
   const expandable = subs.length > 0;
   const expanded = expandable && isOpen(node.key);
+  const [over, setOver] = useState(false);
+  // A Workmap can be dropped on any map or sub-process, except itself and
+  // what's already inside it.
+  const target = drag.dragging !== null && node.kind !== "step";
+  const allowed = target && !drag.blocked.has(node.key);
   return (
     <li
       role="treeitem"
@@ -388,6 +471,37 @@ function TreeRow({
       <div
         className="workmap-tree-row"
         data-current={current === node.key ? "true" : undefined}
+        data-drop={over ? "true" : undefined}
+        draggable={node.kind === "map"}
+        onDragStart={(e) => {
+          if (node.kind !== "map") return;
+          e.stopPropagation();
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", node.processId);
+          drag.start(node.processId);
+        }}
+        onDragEnd={() => {
+          setOver(false);
+          drag.end();
+        }}
+        onDragOver={(e) => {
+          if (!allowed) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          if (!allowed) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setOver(false);
+          void drag.drop(
+            node.kind === "sub"
+              ? { process: node.processId, container: node.containerId }
+              : { process: node.processId },
+          );
+        }}
       >
         {expandable ? (
           <button
@@ -422,6 +536,7 @@ function TreeRow({
               current={current}
               isOpen={isOpen}
               toggle={toggle}
+              drag={drag}
             />
           ))}
         </ul>

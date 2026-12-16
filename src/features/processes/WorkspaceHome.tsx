@@ -117,7 +117,12 @@ export function WorkspaceHome() {
             {!empty && <span>{maps.length}</span>}
           </h2>
           <div className="wh-grid" data-tour="work-maps">
-            {(empty ? [exampleMap] : brain.processes)
+            {/* The top-level Workmaps, like folders: ones nested in another's
+                folder show inside it, in the tree. */}
+            {(empty
+              ? [exampleMap]
+              : brain.processes.filter((p) => maps.some((m) => m.key === p.id))
+            )
               .map((process) => ({
                 process,
                 node: empty

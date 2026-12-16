@@ -9,6 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { moveWorkmap } from "./move-workmap.mjs";
 import { dirname, join, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { parseDocument, stringify } from "yaml";
@@ -502,7 +503,7 @@ export function brainMiddleware(req, res, next) {
       return send(400, { error: error.message });
     }
   }
-  if (path !== "/api/brain/save" || req.method !== "POST")
+  if (!["/api/brain/save", "/api/brain/move"].includes(path) || req.method !== "POST")
     return send(404, { error: "Not found." });
   let origin;
   try {
@@ -530,7 +531,11 @@ export function brainMiddleware(req, res, next) {
     try {
       const request = JSON.parse(body);
       const root = companyRoot(request.company);
-      const result = saveCompanyDefinition(request);
+      // Dragging a Workmap in the tree moves its folder.
+      const result =
+        path === "/api/brain/move"
+          ? moveWorkmap(request, root)
+          : saveCompanyDefinition(request);
       // Each folder keeps its own compiled copy. The app's bundled example
       // (src/generated) is rebuilt by `npm run content:build`, never by a save,
       // so the dev server keeps serving one consistent copy of it.
