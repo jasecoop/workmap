@@ -1,8 +1,8 @@
-# Business.md entry files and agent profiles
+# Workmap folder entry files and agent profiles
 
 `BUSINESS.md` is the guide at a folder's root. `AGENTS.md` is a small router to it for AI tools that look for that name; `CLAUDE.md` imports `AGENTS.md`. Identity lives in `config.md`; see [folder configuration](workspace-configuration.md). `CONTEXT.md` describes reusable storage rules, not settings.
 
-The Business.md conventions themselves (folders, frontmatter fields, the solo and company versions) belong in their own versioned spec. Workmap reads them; it does not define them.
+Workmap defines these conventions (ADR 0003). The starter in `_templates/company-agent/` is the reference copy; the bundled examples in `content/` follow it.
 
 ## Agent profile schema
 

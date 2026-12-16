@@ -1,8 +1,8 @@
 # Workmap
 
-A local, file-based map of how a business runs.
+A local, file-based map of how work runs: a business, a team, a project, an agent or a skill.
 
-Workmap reads a [Business.md](docs/business-md.md) folder of Markdown files and shows the business's processes, the people, tools and agents those processes use, and where their data lives. You can zoom from the whole business down to one step and the file behind it. Agents follow the files; people read the map.
+Workmap reads a folder of Markdown files (a [Workmap folder](docs/business-md.md)) and shows its processes, the people, tools and agents those processes use, and where their data lives. You can zoom from the whole map down to one step and the file behind it. Agents follow the files; people read the map.
 
 Workmap has no backend and no accounts. The files are the only store.
 
@@ -12,7 +12,7 @@ Workmap has no backend and no accounts. The files are the only store.
 npx workmap <folder>
 ```
 
-This opens the map of a Business.md folder in your browser, with no account, keys or database. It watches the folder: when a file changes, the map refreshes, and if a file stops compiling the page says which one while it keeps showing the last valid map. A folder needs only Markdown: Workmap lays out a map that has no saved positions yet. Options: `--port <n>` (default 4747, or the next free port) and `--no-open`.
+This opens the map of a Workmap folder in your browser, with no account, keys or database. It watches the folder: when a file changes, the map refreshes, and if a file stops compiling the page says which one while it keeps showing the last valid map. A folder needs only Markdown: Workmap lays out a map that has no saved positions yet. Options: `--port <n>` (default 4747, or the next free port) and `--no-open`.
 
 ```sh
 npx workmap check <folder>

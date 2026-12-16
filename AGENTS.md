@@ -1,6 +1,6 @@
 # Workmap — agent entry
 
-Workmap is a local, file-based map of a Business.md folder. This repository is the app. Keep these instructions independent of any business, brand or user.
+Workmap is a local, file-based map of a Workmap folder: Markdown files describing how a piece of work runs. This repository is the app. Keep these instructions independent of any business, brand or user.
 
 ## Scope
 

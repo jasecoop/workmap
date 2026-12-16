@@ -15,16 +15,16 @@ import {
 } from "./company-identity.mjs";
 
 const config = `---
-id: business-md
-title: Business.md
+id: sample-workspace
+title: Sample workspace
 type: company-workspace
 status: active
 layout_version: 2
 settings:
-  brand_name: Business.md
+  brand_name: Sample workspace
   locale: en-GB
 ---
-# Business.md
+# Sample workspace
 
 The body stays as it is.
 `;
@@ -38,17 +38,17 @@ test("renaming changes only the title line of config.md", () => {
   const dir = copy();
   try {
     const before = readFileSync(join(dir, "config.md"), "utf8");
-    assert.deepEqual(renameCompany(dir, "business-md", "  Ferry Yard  "), {
-      id: "business-md",
+    assert.deepEqual(renameCompany(dir, "sample-workspace", "  Ferry Yard  "), {
+      id: "sample-workspace",
       name: "Ferry Yard",
     });
     const after = readFileSync(join(dir, "config.md"), "utf8");
     assert.equal(
       after,
-      before.replace("title: Business.md", "title: Ferry Yard"),
+      before.replace("title: Sample workspace", "title: Ferry Yard"),
     );
     // Names YAML would misread are quoted and read back exactly.
-    renameCompany(dir, "business-md", "Ferry: Yard #1");
+    renameCompany(dir, "sample-workspace", "Ferry: Yard #1");
     assert.match(
       readFileSync(join(dir, "config.md"), "utf8"),
       /^title: "Ferry: Yard #1"$/m,
@@ -77,8 +77,8 @@ test("empty names, other companies and unregistered IDs are refused", async () =
   const dir = copy();
   try {
     const before = readFileSync(join(dir, "config.md"), "utf8");
-    assert.throws(() => renameCompany(dir, "business-md", "   "), /Enter a name/);
-    assert.throws(() => renameCompany(dir, "business-md", "a\nb"), /line breaks/);
+    assert.throws(() => renameCompany(dir, "sample-workspace", "   "), /Enter a name/);
+    assert.throws(() => renameCompany(dir, "sample-workspace", "a\nb"), /line breaks/);
     assert.throws(
       () => renameCompany(dir, "someone-else", "Ferry Yard"),
       /another company/,
@@ -105,24 +105,24 @@ test("empty names, other companies and unregistered IDs are refused", async () =
           },
         };
         companyIdentityMiddleware(req, res, () => resolve(null), (id) => {
-          if (id !== "business-md") throw new Error("Choose a registered company.");
+          if (id !== "sample-workspace") throw new Error("Choose a registered company.");
           return dir;
         });
         req.emit("data", Buffer.from(JSON.stringify(body)));
         req.emit("end");
       });
     assert.equal((await call("nope", { title: "X" })).status, 404);
-    assert.equal((await call("business-md", { title: "" })).status, 400);
+    assert.equal((await call("sample-workspace", { title: "" })).status, 400);
     assert.equal(
-      (await call("business-md", { title: "X" }, { origin: "https://evil.example" }))
+      (await call("sample-workspace", { title: "X" }, { origin: "https://evil.example" }))
         .status,
       403,
     );
     assert.equal(readFileSync(join(dir, "config.md"), "utf8"), before);
-    const ok = await call("business-md", { title: "Ferry Yard" });
+    const ok = await call("sample-workspace", { title: "Ferry Yard" });
     assert.deepEqual(ok, {
       status: 200,
-      body: { id: "business-md", name: "Ferry Yard" },
+      body: { id: "sample-workspace", name: "Ferry Yard" },
     });
   } finally {
     rmSync(dir, { recursive: true, force: true });

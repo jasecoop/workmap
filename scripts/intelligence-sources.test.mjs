@@ -158,6 +158,6 @@ test("company entry files direct agents to Intelligence", () => {
     const agents = readFileSync(new URL(`${dir}/AGENTS.md`, import.meta.url), "utf8");
     assert.match(agents, /\(intelligence\/README\.md\)/);
     const readme = readFileSync(new URL(`${dir}/intelligence/README.md`, import.meta.url), "utf8");
-    assert.match(readme, /Answer a business data question/);
+    assert.match(readme, /Answer a data question/);
   }
 });

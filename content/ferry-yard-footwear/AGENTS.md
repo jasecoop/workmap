@@ -1,4 +1,4 @@
-# Business.md — agent entry
+# Workmap folder — agent entry
 
 This folder is illustrative example content for Workmap: a map of how a business runs, as linked Markdown files. It is not live company data.
 

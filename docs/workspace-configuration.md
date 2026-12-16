@@ -1,12 +1,12 @@
 # Folder configuration
 
-A Business.md folder keeps reusable instructions, its identity and its records apart.
+A Workmap folder keeps reusable instructions, its identity and its records apart.
 
 ## Where values live
 
-- `config.md` at the folder root is the identity file. Required YAML fields are `id` and `title`. Its body and linked documents hold that business's context. Older folders use `company.md`; Workmap reads either.
+- `config.md` at the folder root is the identity file. Required YAML fields are `id` and `title`. Its body and linked documents hold that workspace's context. Older folders use `company.md`; Workmap reads either.
 - `CONFIGURATION.md` at the folder root explains the contract. The reusable version is in `_templates/company-agent/CONFIGURATION.md`.
-- `AGENTS.md`, `CLAUDE.md`, `BUSINESS.md`, folder `CONTEXT.md` files and agent profiles describe how to work. They read values from configuration; they never contain business names, usernames, brand names or paths.
+- `AGENTS.md`, `CLAUDE.md`, `BUSINESS.md`, folder `CONTEXT.md` files and agent profiles describe how to work. They read values from configuration; they never contain business or project names, usernames, brand names or paths.
 - `config/companies.json` in this application is the development registry: stable IDs mapped to folders relative to the JSON file. It lists only the bundled examples. `npx workmap <folder>` opens one folder without it.
 
 ## Example identity configuration

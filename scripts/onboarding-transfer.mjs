@@ -1,4 +1,4 @@
-// Move a Business.md workspace built in one place (for example an AI agent's
+// Move a Workmap workspace built in one place (for example an AI agent's
 // cloud workspace) to the person's own computer, where Workmap can
 // open it in their browser.
 //
@@ -33,10 +33,10 @@ const idPattern = /^[a-z][a-z0-9-]{0,79}$/;
 
 function identity(root) {
   const file = join(root, configurationPath(root));
-  if (!existsSync(file)) throw Error("This isn't a Business.md workspace.");
+  if (!existsSync(file)) throw Error("This isn't a Workmap workspace.");
   const raw = readFileSync(file, "utf8");
   const meta = parse(raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "");
-  if (!idPattern.test(meta?.id ?? "")) throw Error("This isn't a Business.md workspace.");
+  if (!idPattern.test(meta?.id ?? "")) throw Error("This isn't a Workmap workspace.");
   return { id: meta.id, title: String(meta.title ?? meta.id) };
 }
 
@@ -73,7 +73,7 @@ export function importCompany(
   try {
     execFileSync("tar", ["-xzf", resolve(archive), "-C", stage]);
     const folders = readdirSync(stage).filter((f) => statSync(join(stage, f)).isDirectory());
-    if (folders.length !== 1) throw Error("This file doesn't contain one Business.md workspace.");
+    if (folders.length !== 1) throw Error("This file doesn't contain one Workmap workspace.");
     const unpacked = join(stage, folders[0]);
     const { id, title } = identity(unpacked);
     const root = target ?? join(parent, id);

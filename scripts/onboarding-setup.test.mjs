@@ -74,5 +74,5 @@ test("the command-line tools find a folder by its path", async (t) => {
   createCompany("Kiln Studio", { registry, folder });
   const { resolveFolder } = await import("./onboarding-folder.mjs");
   assert.deepEqual(await resolveFolder(folder), { id: "kiln-studio", root: folder });
-  await assert.rejects(resolveFolder(join(parent, "missing")), /No Business\.md folder/);
+  await assert.rejects(resolveFolder(join(parent, "missing")), /No Workmap folder/);
 });

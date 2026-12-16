@@ -1009,17 +1009,16 @@ export function BusinessMapper() {
               this business work.
             </p>
             <ol>
-              <li>Objects describe real business concepts.</li>
+              <li>Objects describe the real things the work deals with.</li>
               <li>Properties capture the facts that matter.</li>
               <li>Links explain how the concepts relate.</li>
               <li>Actions describe decisions and changes.</li>
             </ol>
             <p>
-              Agree the ontology first. Then create the Markdown files, the
-              Business.md way.
+              Agree the ontology first. Then create the Markdown files.
             </p>
             <p className="mapper-muted">
-              Saved in this Business.md folder. Uploaded files stay in the
+              Saved in this Workmap folder. Uploaded files stay in the
               draft until publication.
             </p>
           </aside>

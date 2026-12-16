@@ -1,8 +1,8 @@
 # Intelligence
 
-Where to find this company's business data. Nothing here is company data. These are instructions: AI reads the connected tools live, through their MCP servers, within each person's tool access.
+Where to find the data this work uses. Nothing here is data itself. These are instructions: AI reads the connected tools live, through their MCP servers, within each person's tool access.
 
-## Answer a business data question
+## Answer a data question
 
 1. **Name the object.** Work out which object the question is about (an order, a customer, a supplier). The objects are in `processes/objects/`.
 2. **Open its source file:** `sources/<object ID>.md`.

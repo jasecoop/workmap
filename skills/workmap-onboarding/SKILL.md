@@ -1,6 +1,6 @@
 ---
 name: workmap-onboarding
-description: Onboard a business into Workmap from this AI harness. Set up their business folder (in Business.md format), learn from their connected tools and website, hand over to Workmap for the last questions, then build Workmap from the answers — departments, objects, properties, links, actions, processes, people, tools and where AI finds each record — and hand back the filled-in workspace. Use when the person asks to onboard, set up or map their business in Workmap.
+description: Onboard a business into Workmap from this AI harness. Set up their Workmap folder, learn from their connected tools and website, hand over to Workmap for the last questions, then build Workmap from the answers — departments, objects, properties, links, actions, processes, people, tools and where AI finds each record — and hand back the filled-in workspace. Use when the person asks to onboard, set up or map their business in Workmap.
 ---
 
 # Workmap onboarding

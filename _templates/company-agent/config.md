@@ -1,6 +1,6 @@
 ---
 id: example-company
-title: Your company
+title: Your workspace
 layout_version: 2
 settings:
   locale: null

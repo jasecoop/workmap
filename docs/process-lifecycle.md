@@ -219,7 +219,7 @@ processes/<id>/steps/<step>.md         task instructions, responsibility, eviden
 ```
 
 Do not add README or schema files inside scanned definition shelves. This guide
-lives in application docs; portable Business MD system rules belong in `_shared/business-md/`; company-specific modelling decisions remain in `_meta/`.
+lives in application docs; portable Workmap system rules belong in `_shared/business-md/`; company-specific modelling decisions remain in `_meta/`.
 
 The process frontmatter keeps `schema_version: 1` and gains an optional,
 independently versioned `lifecycle` mapping. Missing lifecycle data yields an

@@ -4,7 +4,7 @@
 //   npm run onboard:setup -- "Larkspur Ceramics"
 //
 // With --folder (the onboarding layout), the folder is created at that path:
-// a folder named after the business, in Business.md format, that Workmap
+// a folder named after the business, in Workmap's folder format, that Workmap
 // opens by path. The folder may exist only if it is empty. Without --folder
 // (a development checkout), it is created next to this application folder and
 // registered in config/companies.json. Prints the company ID. See

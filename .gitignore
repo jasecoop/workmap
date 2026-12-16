@@ -9,5 +9,5 @@ dist-server/
 **/.control-station/mapper/
 **/.workmap/mapper/
 
-# A local Business.md workspace created inside this folder by onboarding.
+# A local Workmap workspace created inside this folder by onboarding.
 /business.md/

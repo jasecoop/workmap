@@ -1,10 +1,10 @@
-# Business MD handbook — the system rules
+# Workmap handbook — the system rules
 
 ## Inputs
-Read [configuration rules](../../CONFIGURATION.md) and [Business MD](../../BUSINESS.md) for the selected company's entry contract. Load only the guide required for the task.
+Read [configuration rules](../../CONFIGURATION.md) and the [folder guide](../../BUSINESS.md) for the selected workspace's entry contract. Load only the guide required for the task.
 
 ## Process
-Use the glossary to establish meaning, the process guide to model work, and the mapping guide to turn observed work into a reusable definition. These are shared system rules, not company process instances. Workmap is a view and editor of these files; Business MD can be read and maintained using any Markdown-capable AI tool or editor.
+Use the glossary to establish meaning, the process guide to model work, and the mapping guide to turn observed work into a reusable definition. These are shared system rules, not process instances. Workmap is a view and editor of these files; they can be read and maintained with any Markdown-capable AI tool or editor.
 
 | Task | Read |
 |---|---|
@@ -19,4 +19,4 @@ Write every instruction, guidance item and note as short bullet points, one idea
 Linked definitions in their existing homes. Agent profiles live in [the agent shelf](../../resources/agents/CONTEXT.md).
 
 ## Check
-Preserve stable IDs and sources. Keep proposals distinct from confirmed business practice. Follow links from this handbook to a selected definition and its evidence; do not load the whole business or create a second ontology.
+Preserve stable IDs and sources. Keep proposals distinct from confirmed practice. Follow links from this handbook to a selected definition and its evidence; do not load the whole folder or create a second ontology.

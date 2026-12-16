@@ -17,4 +17,4 @@ Canonical profiles, shown in Workmap's agent directory and on the process steps 
 Run `npx workmap check .` from the folder root. It validates IDs, references, owner and instructions. Marking a reviewed role active makes it available; it does not certify execution or grant tool permissions.
 
 ## Profiles in this folder
-[Process Mapper](profiles/process-mapper.md) clarifies and maps repeatable work for the owner to review. It follows [the Business MD handbook](../../_shared/business-md/CONTEXT.md).
+[Process Mapper](profiles/process-mapper.md) clarifies and maps repeatable work for the owner to review. It follows [the Workmap handbook](../../_shared/business-md/CONTEXT.md).

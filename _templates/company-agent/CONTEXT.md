@@ -1,6 +1,6 @@
 # Folder contract — linked records, one meaning each
 
-Identity and settings come from [config.md](config.md); [CONFIGURATION.md](CONFIGURATION.md) defines the separation. Keep this file reusable: business, user and brand values belong in configuration or linked records, not in these instructions.
+Identity and settings come from [config.md](config.md); [CONFIGURATION.md](CONFIGURATION.md) defines the separation. Keep this file reusable: names of the business or project, users and brands belong in configuration or linked records, not in these instructions.
 
 Each record is one Markdown file with YAML frontmatter: a stable `id`, a `kind`, a `title` and a `summary`, then the record's instructions or description in the body. Records link to each other by ID.
 

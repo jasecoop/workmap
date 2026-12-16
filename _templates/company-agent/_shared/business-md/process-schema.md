@@ -1,9 +1,9 @@
 # Process graph schema — authoring contract
 
-This is the portable Business MD authoring guide for the currently supported lifecycle version. Workmap validates it; reading and editing these Markdown files does not require the interface. IDs reference definitions in the selected company. The full process retains its standard frontmatter; `lifecycle` is an independently versioned field inside it.
+This is the portable Workmap authoring guide for the currently supported lifecycle version. Workmap validates it; reading and editing these Markdown files does not require the interface. IDs reference definitions in the selected workspace. The full process retains its standard frontmatter; `lifecycle` is an independently versioned field inside it.
 
 ## Minimal candidate graph
-The following is an illustrative unbound draft, not evidence of an actual business process. Place this `lifecycle` field in the process's `process.md` frontmatter. Bind its object/property/action IDs when known.
+The following is an illustrative unbound draft, not evidence of an actual process. Place this `lifecycle` field in the process's `process.md` frontmatter. Bind its object/property/action IDs when known.
 
 ```yaml
 lifecycle:

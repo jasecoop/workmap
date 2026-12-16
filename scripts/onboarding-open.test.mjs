@@ -30,5 +30,5 @@ test("another app on the port is told apart from Workmap", async (t) => {
 
 test("an unknown folder or company is refused before anything starts", async () => {
   await assert.rejects(openFolder("no-such-company-here", { browser: false }), /registered company/);
-  await assert.rejects(openFolder("/no/such/folder", { browser: false }), /No Business\.md folder/);
+  await assert.rejects(openFolder("/no/such/folder", { browser: false }), /No Workmap folder/);
 });

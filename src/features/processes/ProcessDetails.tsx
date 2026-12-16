@@ -638,7 +638,7 @@ function OpenQuestions({
 }
 
 function DraftWithAi({ title }: { title: string }) {
-  const prompt = `Map the "${title.trim() || "new"}" workflow in this Business.md folder. Interview me, then write its process file.`;
+  const prompt = `Map the "${title.trim() || "new"}" workflow in this Workmap folder. Interview me, then write its process file.`;
   const [copied, setCopied] = useState(false);
   return (
     <section className="pd-ai">

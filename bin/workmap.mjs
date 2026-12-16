@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Workmap's command line.
-//   workmap [folder]          Open the map of a Business.md folder.
+//   workmap [folder]          Open the map of a Workmap folder.
 //   workmap check [folder]    Check that a folder's files are valid.
 //   workmap link <project>    Point a project's AI at this folder's Workmaps.
 import { spawn } from "node:child_process";
@@ -10,11 +10,11 @@ import { pathToFileURL } from "node:url";
 
 const usage = `Usage:
   workmap [folder] [--port <n>] [--strict-port] [--no-open]
-      Open the map of a Business.md folder (default: this folder).
+      Open the map of a Workmap folder (default: this folder).
       The map refreshes when a file in the folder changes. If the port is
       busy, the next free one is used, unless --strict-port.
   workmap check [folder]
-      Check that a Business.md folder's files are valid.
+      Check that a Workmap folder's files are valid.
   workmap link <project> [--folder <folder>]
       Let the AI in another project find your Workmaps. Writes WORKMAP.md
       into the project, points CLAUDE.md and AGENTS.md at it, and lets

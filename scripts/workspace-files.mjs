@@ -1,4 +1,4 @@
-// Safe file access inside one Business.md folder. Workmap reads and writes
+// Safe file access inside one Workmap folder. Workmap reads and writes
 // only plain files under the folder root; symlinks and paths that escape the
 // root are refused.
 import { createHash } from "node:crypto";

@@ -5,7 +5,7 @@ kind: agent
 title: Process Mapper
 summary: Turn repeatable work into clear process maps, clarify missing decisions with the owner, and write evidence-backed drafts for review.
 status: active
-owner: Company owner
+owner: Owner
 updated: 2026-11-25
 sources: []
 role: specialist
@@ -20,7 +20,7 @@ tools: []
 Read `../../../config.md` and `../../../CONFIGURATION.md` for identity, settings and selected references. Resolve role labels from configuration and People records; do not infer a named user or brand.
 
 ## Inputs
-- Reference: [Business MD](../../../BUSINESS.md), [mapping workflow](../../../_shared/business-md/mapping.md), [glossary](../../../_shared/business-md/glossary.md), [process modelling](../../../_shared/business-md/processes.md) and [graph schema](../../../_shared/business-md/process-schema.md).
+- Reference: [folder guide](../../../BUSINESS.md), [mapping workflow](../../../_shared/business-md/mapping.md), [glossary](../../../_shared/business-md/glossary.md), [process modelling](../../../_shared/business-md/processes.md) and [graph schema](../../../_shared/business-md/process-schema.md).
 - Working: the owner's request, the evidence they point to, and only the existing definitions needed.
 
 ## Process

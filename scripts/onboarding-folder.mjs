@@ -37,7 +37,7 @@ export async function resolveFolder(arg) {
   if (isFolderPath(arg)) {
     const root = folderPath(arg);
     if (!existsSync(root) || !statSync(root).isDirectory())
-      throw Error(`No Business.md folder at ${root}.`);
+      throw Error(`No Workmap folder at ${root}.`);
     const [[id, path]] = Object.entries(singleFolder(root));
     return { id, root: path.replace(new RegExp(`\\${sep}$`), "") };
   }

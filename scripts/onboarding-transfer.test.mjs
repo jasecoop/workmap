@@ -63,6 +63,6 @@ test("other files are refused", (t) => {
   mkdirSync(junk);
   writeFileSync(join(junk, "notes.md"), "hello");
   execFileSync("tar", ["-czf", join(mac.parent, "junk.tar.gz"), "-C", mac.parent, "junk"]);
-  assert.throws(() => importCompany(join(mac.parent, "junk.tar.gz"), mac), /isn't a Business\.md workspace/);
+  assert.throws(() => importCompany(join(mac.parent, "junk.tar.gz"), mac), /isn't a Workmap workspace/);
   assert.deepEqual(readdirSync(mac.parent).filter((f) => f.startsWith(".cs-import-")), []);
 });

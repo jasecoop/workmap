@@ -1,5 +1,5 @@
 // The Workmap runtime behind `npx workmap <folder>`: serves the built app and
-// the local file API for one Business.md folder, and tells open pages to
+// the local file API for one Workmap folder, and tells open pages to
 // reload when a file in the folder changes. No backend, accounts or keys.
 //
 // WORKMAP_FOLDER must be set before this module loads: the registry reads it.
