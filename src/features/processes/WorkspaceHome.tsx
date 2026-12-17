@@ -108,6 +108,12 @@ export function WorkspaceHome() {
           )}
         </div>
         <div className="wh-actions">
+          {info?.cloud && (
+            // A copy of the files, to keep or open locally (no sync).
+            <a className="pd-button" href={api("/download")} download>
+              Download folder
+            </a>
+          )}
           {info && !info.cloud && (
             <button type="button" className="pd-button" onClick={openFolder}>
               Open folder
