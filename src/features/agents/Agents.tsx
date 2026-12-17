@@ -434,9 +434,6 @@ export function Agents({ agentId }: { agentId: string | null }) {
               <Copy data-icon="inline-start" />
               {copyState === "copied" ? "Copied" : "Copy starting prompt"}
             </Button>
-            <a href="#/activity">
-              View activity <ArrowRight size={14} aria-hidden="true" />
-            </a>
           </div>
           {copyState === "failed" && (
             <p role="status">

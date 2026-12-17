@@ -38,8 +38,7 @@ import { Agents } from "@/features/processes/ProcessDirectories";
 import { ObjectContext } from "@/features/objects/ObjectContext";
 import { objectContextBackground } from "@/features/objects/object-context";
 import { Directory } from "@/features/directory/Directory";
-import { Dashboard } from "@/features/overview/Dashboard";
-import { CloudSlot, cloudUrl } from "@/extensions/CloudSlot";
+import { cloudUrl } from "@/extensions/CloudSlot";
 import { Tour } from "@/features/tour/Tour";
 import { MagicLayer } from "@/features/magic/MagicLayer";
 import {
@@ -68,11 +67,6 @@ const Workmapper = lazy(() =>
     default: m.Workmapper,
   })),
 );
-const Onboarding = lazy(() =>
-  import("@/features/onboarding/Onboarding").then((m) => ({
-    default: m.Onboarding,
-  })),
-);
 
 const businessMapItems = [
   { label: "Objects", path: "/business-map/objects" },
@@ -88,12 +82,11 @@ const mainItems = [
   { label: "Assets", path: "/assets" },
   { label: "People", path: "/people" },
 ];
-const overviewItems = [{ label: "Dashboard", path: "/dashboard" }];
 const processItems = [{ label: "Agents", path: "/processes/agents" }];
 
+// Dashboard, Activity and Onboarding are hidden: their links go to the
+// Workmaps page. The screens stay in the code for now.
 const validPaths = new Set([
-  "/onboarding",
-  "/activity",
   "/intelligence/sources",
   "/business-map",
   "/business-map/map",
@@ -102,7 +95,6 @@ const validPaths = new Set([
   ...businessMapItems.map((item) => item.path),
   ...mainItems.map((item) => item.path),
   ...processItems.map((item) => item.path),
-  ...overviewItems.map((item) => item.path),
 ]);
 
 // One map page stays mounted while its Details open and close (the sheet
@@ -270,12 +262,10 @@ export function App() {
           : "Workspace";
   const breadcrumb = isSources
     ? "Sources"
-    : path === "/activity"
-      ? "Activity"
-      : (pageLabel ??
-        (directoryRoute
-          ? directoryRoute[1]
-          : (path.split("/").filter(Boolean).at(-1) ?? "Dashboard")));
+    : (pageLabel ??
+      (directoryRoute
+        ? directoryRoute[1]
+        : (path.split("/").filter(Boolean).at(-1) ?? "Workmaps")));
   // A Workmap link shows its Workmap and the processes inside it, nothing
   // else: no workspace menu, panel or editing (ADR 0002).
   if (viewOnly) {
@@ -306,13 +296,6 @@ export function App() {
       </TooltipProvider>
     );
   }
-  // Onboarding is full screen, outside the workspace shell.
-  if (path === "/onboarding")
-    return (
-      <Suspense fallback={<Loader screen label="Getting set up" />}>
-        <Onboarding />
-      </Suspense>
-    );
   return (
     <TooltipProvider>
       <MagicLayer />
@@ -400,10 +383,6 @@ export function App() {
             <Suspense fallback={<Loader label="Loading sources" />}>
               <Sources />
             </Suspense>
-          ) : path === "/dashboard" ? (
-            <Dashboard />
-          ) : path === "/activity" ? (
-            <CloudSlot name="activity" variant="page" />
           ) : path === "/business-map/mapper" ? (
             <Suspense fallback={<Loader label="Loading Mapping" />}>
               <Workmapper />

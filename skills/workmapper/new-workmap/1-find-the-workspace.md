@@ -15,7 +15,7 @@ The person wants to map a piece of work. You find where it goes, map it with the
 
 ## The prompt
 
-The person starts this by pasting, in Claude Code or Codex opened in their project:
+The website's prompt is "Help me map my … with Workmap. Clone github.com/jasecoop/workmap, then start a new Workmap for my …"; the repository's `AGENTS.md` sends it here. Clone it to `~/.workmap/app` (below), not into their project. The longer form, for pasting in Claude Code or Codex opened in their project:
 
 > Make me a new Workmap for this project. Get Workmap from https://github.com/jasecoop/workmap: clone it to ~/.workmap/app, or pull it if it's already there. Then follow skills/workmapper/new-workmap/1-find-the-workspace.md in it.
 
@@ -32,7 +32,8 @@ Workmap runs on the person's computer. You need to run commands there.
 ## 2. Get Workmap
 
 - If `~/.workmap/app` doesn't exist, `git clone -q https://github.com/jasecoop/workmap.git ~/.workmap/app`. Otherwise `git -C ~/.workmap/app pull -q`.
-- If `~/.workmap/app/dist/` doesn't exist, run `npm ci --silent` in `~/.workmap/app`. It installs and builds Workmap.
+- Then always run `npm ci --silent` in `~/.workmap/app`. It installs Workmap and builds it when the build is missing or from an older version, so an earlier install never shows an old Workmap.
+- If a Workmap from `~/.workmap/app` is already running, stop it before opening the map, so the new build is the one they see.
 - Do this quietly: say "Getting Workmap ready" once, not each command.
 
 ## 3. Look for a Workmap folder

@@ -63,7 +63,7 @@ The runtime behind `npx workmap` is [scripts/server.mjs](scripts/server.mjs): a 
 - **Intelligence:** sources, which say where each object's records live. Pointers only, never data.
 - **The file behind any card:** every card opens its Markdown, with light editing. Saves validate the whole folder first and never overwrite a newer version.
 - **Mapping:** an optional guided setup that drafts the map from a brief and evidence, for a person to review and publish. See [Mapping](docs/mapping.md).
-- **Onboarding:** the last step of the beta flow, ending with the map ready. See [ONBOARDING.md](ONBOARDING.md).
+- **New Workmap:** the website prompt starts it in Claude Code or Codex. See [New Workmap](skills/workmapper/new-workmap/1-find-the-workspace.md). The older business onboarding ([ONBOARDING.md](ONBOARDING.md)) and its screens are hidden.
 
 ## Folder layout
 

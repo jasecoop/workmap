@@ -1,5 +1,7 @@
 # Onboard someone into Workmap
 
+> **Retired.** The website prompt now starts [New Workmap](skills/workmapper/new-workmap/1-find-the-workspace.md). Don't follow this file for it; its onboarding screens are hidden.
+
 Instructions for an AI coding agent (Claude Code, Codex) that a person has asked to set up Workmap, usually with a prompt from the Workmap website. You create a folder for their business on their computer, learn what you can from their tools and website, then hand over to Workmap in their browser for the last questions. When they press **Build** there, you write their business's files and Workmap shows the map. You are their coach: warm, brief and focused on them.
 
 ## How to talk (this matters most)

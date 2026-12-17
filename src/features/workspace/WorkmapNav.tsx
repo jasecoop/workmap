@@ -8,11 +8,9 @@ import {
   ChevronRight,
   CirclePlay,
   Database,
-  History,
   Image,
   Library,
   Link2,
-  ListChecks,
   Map as MapIcon,
   Plus,
   Search,
@@ -205,8 +203,6 @@ export function WorkmapNav({ location }: { location: string }) {
           Brain,
         )}
         <div className="workmap-rail-footer">
-          {railButton("Activity", "/activity", History)}
-          {railButton("Onboarding", "/onboarding", ListChecks)}
           {railButton("Take the tour", "/processes", Sparkles, startTour)}
         </div>
       </nav>
