@@ -17,3 +17,8 @@ export function cloudShareMiddleware(
   rootOf?: (id: string) => string,
   share?: unknown,
 ): (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
+export type CloudWorkspaceList = {
+  cloud: string | null;
+  signedIn: boolean;
+  workspaces: { id: string; name: string; role: "owner" | "edit" | "read"; url: string }[];
+};

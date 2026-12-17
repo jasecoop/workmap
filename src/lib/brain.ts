@@ -183,7 +183,7 @@ export async function loadCompany() {
   if (selected) companyId = selected.id;
   if (!selected)
     throw new Error(
-      "Company not found. Choose a registered company using the company URL.",
+      "Workspace not found. Choose one from the workspace menu, or check the link.",
     );
   companyName = selected.name;
   const snapshot = await fetch(snapshotUrl());
@@ -194,7 +194,7 @@ export async function loadCompany() {
   const next = await snapshot.json();
   if (next.company !== companyId)
     throw new Error(
-      "The returned workspace does not match the selected company.",
+      "The returned workspace doesn't match the one you chose. Reload to try again.",
     );
   brain = next as Brain;
 }

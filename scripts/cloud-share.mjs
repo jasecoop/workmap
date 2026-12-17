@@ -218,6 +218,21 @@ export function cloudShare({ env = process.env, fetchImpl = fetch } = {}) {
       saveCredentials({ cloud: address, token: data.access_token, email: me.data.email ?? null }, env);
       return { signedIn: true, email: me.data.email ?? null };
     },
+    /** The person's cloud workspaces, for the switcher (#44). Empty when
+     * Workmap Cloud isn't set up or they aren't signed in. */
+    async workspaces() {
+      const address = cloudAddress(env);
+      const saved = address ? readCredentials(address, env) : null;
+      if (!saved) return { cloud: address, signedIn: false, workspaces: [] };
+      const result = await cloudCall(address, "/api/workspaces", { token: saved.token, fetchImpl }).catch(() => null);
+      if (!result?.ok || !Array.isArray(result.data))
+        return { cloud: address, signedIn: result?.status !== 401, workspaces: [] };
+      return {
+        cloud: address,
+        signedIn: true,
+        workspaces: result.data.map((w) => ({ ...w, url: `${address}/?company=${encodeURIComponent(w.id)}#/processes` })),
+      };
+    },
     signOut() {
       rmSync(credentialsFile(env), { force: true });
       return { signedIn: false };
@@ -298,6 +313,8 @@ export function cloudShareMiddleware(rootOf = companyRoot, share = cloudShare())
       switch (`${req.method} ${url.pathname}`) {
         case "GET /api/share":
           return share.status(root(), workmap);
+        case "GET /api/share/workspaces":
+          return share.workspaces();
         case "POST /api/share/connect":
           return share.connect();
         case "POST /api/share/connect/poll":

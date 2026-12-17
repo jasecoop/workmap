@@ -393,9 +393,7 @@ export function App() {
                 {viewKind.label}
               </span>
             )}
-            <div className="station-breadcrumb-actions">
-              <CloudSlot name="share" />
-            </div>
+            {/* Share is on each map (ShareActions): it shares one Workmap. */}
           </header>
           )}
           {isSources ? (

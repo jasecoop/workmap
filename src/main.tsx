@@ -9,7 +9,7 @@ async function start() {
   root.render(
     <BootMark
       label="Opening Workmap"
-      detail="Reading your company’s files."
+      detail="Reading your workspace’s files."
     />,
   );
   try {
@@ -31,7 +31,7 @@ async function start() {
   } catch (error) {
     root.render(
       <main style={{ padding: 40, fontFamily: "sans-serif", maxWidth: 700 }}>
-        <h1>Could not load this company</h1>
+        <h1>Could not open this workspace</h1>
         <p role="alert">
           {error instanceof Error ? error.message : String(error)}
         </p>

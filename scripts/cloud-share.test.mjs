@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cloudAddress, cloudShareMiddleware } from "./cloud-share.mjs";
+import { cloudAddress, cloudShare, cloudShareMiddleware } from "./cloud-share.mjs";
 
 function call(middleware, { method = "GET", url, headers = {}, body }) {
   return new Promise((resolve) => {
@@ -50,4 +50,10 @@ test("the share API is local and same-origin only", async () => {
   assert.deepEqual(ok, { status: 200, body: { id: "x" } });
   assert.deepEqual(calls, [["/folders/co", "returns"]]);
   assert.equal((await call(middleware, { method: "POST", url: "/api/share/nope", headers: json })).status, 404);
+});
+
+test("without Workmap Cloud, the switcher lists no cloud workspaces", async () => {
+  assert.deepEqual(await cloudShare({ env: {} }).workspaces(), { cloud: null, signedIn: false, workspaces: [] });
+  const signedOut = cloudShare({ env: { WORKMAP_CLOUD_URL: "https://cloud.example.com", WORKMAP_CREDENTIALS: "/nonexistent/credentials.json" } });
+  assert.deepEqual(await signedOut.workspaces(), { cloud: "https://cloud.example.com", signedIn: false, workspaces: [] });
 });

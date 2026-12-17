@@ -25,12 +25,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useSidebar } from "@/components/ui/sidebar";
-import brain, {
-  companies,
-  companyId,
-  companyName,
-  switchCompany,
-} from "@/lib/brain";
+import brain, { companyId } from "@/lib/brain";
 import { referenceText } from "@/lib/entity-references.mjs";
 import { startTour } from "@/features/tour/tour-store";
 import { SubprocessIcon } from "@/features/processes/SubprocessIcon";
@@ -40,6 +35,7 @@ import {
   workMapTree,
   type WorkMapNode,
 } from "@/features/processes/work-map-tree.mjs";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import "./workmap-nav.css";
 
 // The name for the departments, objects, properties, links and actions that
@@ -191,22 +187,7 @@ export function WorkmapNav({ location }: { location: string }) {
   return (
     <div className="workmap-nav" data-panel={panelOpen ? "true" : undefined}>
       <nav className="workmap-rail" aria-label="Main navigation">
-        <label className="workmap-rail-company" title={companyName}>
-          <Building2 aria-hidden="true" />
-          <span className="sr-only">Company</span>
-          {companies.length > 1 && (
-            <select
-              value={companyId}
-              onChange={(e) => switchCompany(e.target.value)}
-            >
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </label>
+        <WorkspaceSwitcher />
         {railItem("maps", "Workmaps", "/processes", MapIcon)}
         <span className="workmap-rail-divider" aria-hidden="true" />
         {railItem(
