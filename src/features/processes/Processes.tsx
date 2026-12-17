@@ -25,7 +25,6 @@ import { ChooseEntity, ProcessDetails } from "./ProcessDetails";
 import { DefinitionText, Source } from "../catalogue/DefinitionContent";
 import brain from "../../lib/brain.ts";
 import {
-  processes,
   automationRoute,
   kindLabel,
   type Process,
@@ -54,12 +53,12 @@ export function ProcessWorkspace({
   create?: boolean;
   processOverride?: Process;
 }) {
-  const process = processOverride ?? processes.find((p) => p.id === id);
+  const process = processOverride ?? brain.processes.find((p) => p.id === id);
   // A link can open a step's window straight away (?step=).
   const [selected, setSelected] = useState<string | null>(() => {
     const { step } = mapParams();
     const found = (
-      processOverride ?? processes.find((p) => p.id === id)
+      processOverride ?? brain.processes.find((p) => p.id === id)
     )?.steps.find((s) => s.id === step);
     return found ? found.id : null;
   });

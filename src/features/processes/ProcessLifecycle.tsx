@@ -83,7 +83,13 @@ import {
 import { withPromptFiles } from "./prompt-files.mjs";
 import { applyDraft, insertionFor, type StepDraft } from "./describe-step.mjs";
 import { DescribeStepCard, NewStepBar, type DescribePhase } from "./DescribeStepCard";
-import brain, { companyId, companyName, scopedKey, viewOnly } from "../../lib/brain";
+import brain, {
+  companyId,
+  companyName,
+  refreshCompanySnapshot,
+  scopedKey,
+  viewOnly,
+} from "../../lib/brain";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
 import { VeroniGrid } from "../diagram/VeroniGrid";
 import { SaveBar } from "../workspace/SaveBar";
@@ -613,10 +619,11 @@ function ElementNode({ data, selected }: NodeProps<GraphNode>) {
   if (data.kind === "state" && data.stateKind === "pill")
     return (
       <div className={`process-map-element element-state state-pill ${selected ? "is-selected" : ""}`}>
-        {[Position.Top, Position.Right, Position.Bottom, Position.Left].map((side) => (
-          <Handle key={side} type="source" position={side} id={side} />
-        ))}
+        {/* The connectors sit on the pill itself, not on its taller slot. */}
         <span className="node-pill">
+          {[Position.Top, Position.Right, Position.Bottom, Position.Left].map((side) => (
+            <Handle key={side} type="source" position={side} id={side} />
+          ))}
           <CodeTag code={data.code} kind="state" />
           {data.object && <strong>{resolveName(data.object)}</strong>}
           <span>{data.object ? "· " : ""}{referenceText(data.title)}</span>
@@ -1175,6 +1182,8 @@ export function ProcessLifecycle({
     // Only when Details opens or closes.
   }, [peek]);
   const dragStart = useRef<Lifecycle | null>(null);
+  // Where cards were dragged to during the current drag.
+  const dragMoves = useRef(new Map<string, { x: number; y: number }>());
   const model = draft.model;
   const trail = processTrail();
   const placesUsed = usedIn(process.id, brain.processes);
@@ -2173,52 +2182,60 @@ export function ProcessLifecycle({
         : []),
       ...moves,
     ]);
-    update(
-      {
-        ...model,
-        containers: model.containers.map((item) => ({
-          ...item,
-          ...(positions.has(cid(item.id))
-            ? { position: positions.get(cid(item.id)) }
-            : {}),
-          ...(item.id === c.id
-            ? {
-                starts: (item.starts ?? []).map((start) =>
-                  positions.has(startId(start.id))
-                    ? { ...start, position: positions.get(startId(start.id)) }
-                    : start,
-                ),
-                decisions: item.decisions?.map((d) =>
-                  positions.has(did(d.id))
-                    ? { ...d, position: positions.get(did(d.id)) }
-                    : d,
-                ),
-                stickies: item.stickies?.map((note) =>
-                  positions.has(kid(note.id))
-                    ? { ...note, position: positions.get(kid(note.id)) }
-                    : note,
-                ),
-                references: (item.references ?? []).map((r) =>
-                  positions.has(rid(r.id))
-                    ? { ...r, position: positions.get(rid(r.id)) }
-                    : r,
-                ),
-                states: item.states.map((s) =>
-                  positions.has(sid(s.value))
-                    ? { ...s, position: positions.get(sid(s.value)) }
-                    : s,
-                ),
-                transitions: item.transitions.map((t) =>
-                  positions.has(tid(t.id))
-                    ? { ...t, position: positions.get(tid(t.id)) }
-                    : t,
-                ),
-              }
-            : {}),
-        })),
-      },
-      false,
-    );
+    // Moves made while dragging are saved when the card is dropped.
+    if (dragStart.current)
+      for (const [id, point] of positions) dragMoves.current.set(id, point);
+    update(placeNodes(model, positions), false);
+  }
+  // A map with these cards moved to these places (cards in the open process
+  // and the processes shown on it).
+  function placeNodes(
+    m: Lifecycle,
+    positions: Map<string, { x: number; y: number }>,
+  ): Lifecycle {
+    return {
+      ...m,
+      containers: m.containers.map((item) => ({
+        ...item,
+        ...(positions.has(cid(item.id))
+          ? { position: positions.get(cid(item.id)) }
+          : {}),
+        ...(item.id === c.id
+          ? {
+              starts: (item.starts ?? []).map((start) =>
+                positions.has(startId(start.id))
+                  ? { ...start, position: positions.get(startId(start.id)) }
+                  : start,
+              ),
+              decisions: item.decisions?.map((d) =>
+                positions.has(did(d.id))
+                  ? { ...d, position: positions.get(did(d.id)) }
+                  : d,
+              ),
+              stickies: item.stickies?.map((note) =>
+                positions.has(kid(note.id))
+                  ? { ...note, position: positions.get(kid(note.id)) }
+                  : note,
+              ),
+              references: (item.references ?? []).map((r) =>
+                positions.has(rid(r.id))
+                  ? { ...r, position: positions.get(rid(r.id)) }
+                  : r,
+              ),
+              states: item.states.map((s) =>
+                positions.has(sid(s.value))
+                  ? { ...s, position: positions.get(sid(s.value)) }
+                  : s,
+              ),
+              transitions: item.transitions.map((t) =>
+                positions.has(tid(t.id))
+                  ? { ...t, position: positions.get(tid(t.id)) }
+                  : t,
+              ),
+            }
+          : {}),
+      })),
+    };
   }
   function connect(connection: Connection) {
     // Decisions: a state connects into one (where it's asked), and an
@@ -2953,51 +2970,94 @@ export function ProcessLifecycle({
     } catch {
       /* Canonical reset still works in memory. */
     }
-    setDraft({ model: canonical, revision: brain.revision });
-    setBaseline(canonical);
+    // Back to the map as last saved, including dropped cards.
+    setDraft({ model: saved.current.model, revision: brain.revision });
+    setBaseline(saved.current.model);
     setHistory([]);
     setSelection(null);
     setError("");
   }
-  async function save() {
-    setSaving(true);
-    setError("");
+  // Writes this map to the process's file and returns the new revision.
+  async function writeMap(m: Lifecycle, revision: string) {
     // Rules and descriptions written in windows are saved as their own files.
     // Every node gets its code (A4, S2…) the first time it's saved.
-    const coded = clean(model);
+    const coded = clean(m);
     const prompted = withPromptFiles(process.id, {
       ...coded,
       containers: coded.containers.map(assignCodes),
     });
+    const response = await fetch("/api/brain/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        company: companyId,
+        revision,
+        kind: "process",
+        mode: create ? "create" : "edit",
+        id: process.id,
+        fields: {
+          ...(create
+            ? {
+                title: process.title,
+                summary: process.summary,
+                purpose: process.purpose,
+                trigger: process.trigger,
+                process_role: "company-root",
+                body: "Company process map. References existing process definitions; no execution is implied.",
+              }
+            : {}),
+          lifecycle: prompted.lifecycle,
+        },
+        files: prompted.files,
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok)
+      throw new Error(result.error ?? "Could not save the process.");
+    return result.revision as string;
+  }
+  // Dropping a card saves where it now sits, straight away and without
+  // reloading. Only the moves are written, on top of the saved map: other
+  // changes still wait for Save. Drops save one after another.
+  const placesSaving = useRef<Promise<void>>(Promise.resolve());
+  const saved = useRef({ model: baseline, revision: draft.revision });
+  useEffect(() => {
+    saved.current = { model: baseline, revision: draft.revision };
+  }, [baseline, draft.revision]);
+  function savePlaces(positions: Map<string, { x: number; y: number }>) {
+    if (create || embedded || viewOnly || stale || !positions.size) return;
+    placesSaving.current = placesSaving.current.then(async () => {
+      const before = saved.current;
+      const next = placeNodes(before.model, positions);
+      if (JSON.stringify(next) === JSON.stringify(before.model)) return;
+      // Shown as saved straight away, so the save bar doesn't flash.
+      setBaseline(next);
+      let revision: string;
+      try {
+        revision = await writeMap(next, before.revision);
+      } catch (e) {
+        // The move stays in the draft, so Save can still keep it.
+        saved.current = before;
+        setBaseline(before.model);
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      // The app's copy of the workspace now matches the files, so the map
+      // isn't shown as changed on disk and other pages show the new places.
+      // If that fails, the map says it changed on disk and offers a reload.
+      await refreshCompanySnapshot().catch(() => {});
+      saved.current = { model: next, revision };
+      setDraft((d) => ({ ...d, revision }));
+      setError("");
+    });
+  }
+  async function save() {
+    setSaving(true);
+    setError("");
     try {
-      const response = await fetch("/api/brain/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          company: companyId,
-          revision: draft.revision,
-          kind: "process",
-          mode: create ? "create" : "edit",
-          id: process.id,
-          fields: {
-            ...(create
-              ? {
-                  title: process.title,
-                  summary: process.summary,
-                  purpose: process.purpose,
-                  trigger: process.trigger,
-                  process_role: "company-root",
-                  body: "Company process map. References existing process definitions; no execution is implied.",
-                }
-              : {}),
-            lifecycle: prompted.lifecycle,
-          },
-          files: prompted.files,
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error ?? "Could not save the process.");
+      // A drop still being saved goes first, so the revision is current.
+      await placesSaving.current;
+      await writeMap(model, saved.current.revision);
       // Reload the compiled snapshot so ontology references and revision checks stay authoritative.
       try {
         sessionStorage.removeItem(key);
@@ -3180,6 +3240,8 @@ export function ProcessLifecycle({
               if (before) setHistory((h) => [...h.slice(-29), before]);
               dragStart.current = null;
               motion.end();
+              savePlaces(new Map(dragMoves.current));
+              dragMoves.current.clear();
             }}
             onNodeClick={(_, node) => {
               setError("");

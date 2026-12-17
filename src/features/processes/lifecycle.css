@@ -706,6 +706,50 @@
   color: color-mix(in srgb, currentColor 62%, #000);
 }
 
+/* A card shows the drag hand anywhere it can be picked up. Its title only
+   covers its words, so the space beside it drags too. Over something that
+   opens (the title, Open, a chip or link), the pointer shows and a ring fades
+   in around the card. */
+.process-map-stage .react-flow__node.draggable .process-card-surface {
+  cursor: grab;
+}
+.process-map-stage .react-flow__node.draggable.dragging .process-card-surface {
+  cursor: grabbing;
+}
+.process-map-element .process-map-title {
+  width: fit-content;
+  max-width: 100%;
+}
+.process-map-element :is(.process-map-title, button, a) {
+  cursor: pointer;
+}
+/* A title opens its step or process: a soft background shows it's a link,
+   even where the browser is slow to change the cursor (Safari). The padding
+   is taken back by the margin, so nothing moves. */
+.process-map-element .process-map-title {
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  transition:
+    background-color 140ms ease,
+    color 120ms ease;
+}
+.process-map-element .process-map-title:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.process-map-element {
+  outline: 1.5px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color 160ms ease;
+}
+.process-map-element:not(.is-selected):has(
+    .process-map-title:hover,
+    button:hover,
+    a:hover
+  ) {
+  outline-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
 /* Narrow screens: the actions stay top right, the path drops below them. */
 @media (max-width: 767px) {
   .process-map-toolbar {
@@ -2321,7 +2365,15 @@ textarea.process-sticky-text:focus {
   justify-content: center;
   padding: 0;
 }
+/* The slot keeps the line through a pill straight; only the pill itself is
+   picked up, hovered or connected to. */
+.process-map-stage .react-flow__node:has(> .state-pill),
+.process-map-element.state-pill {
+  pointer-events: none !important;
+}
 .node-pill {
+  position: relative;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
