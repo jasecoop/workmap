@@ -29,6 +29,7 @@ export class ProfileError extends Error {
 const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : undefined);
 const list = (v, max, each) =>
   Array.isArray(v) ? v.slice(0, max).map(each).filter((x) => x !== undefined) : undefined;
+const SESSION = /^[A-Za-z0-9_-]{16,64}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,63}$/;
 
 // Keep only known fields, with sane sizes. Unknown fields are dropped.
@@ -57,6 +58,14 @@ export function cleanPatch(patch) {
     out.email = email;
   }
   if (patch.folder !== undefined) set("folder", text(patch.folder, 500));
+  // The Workmap session ID from the website's sign-up ("My Workmap session: …"
+  // in the prompt). Kept so a later Share or cloud sign-up can link this
+  // workspace to that email. Nothing sends it anywhere.
+  if (patch.session !== undefined) {
+    const session = text(patch.session, 64) ?? "";
+    if (session && !SESSION.test(session)) throw new ProfileError("session is the ID from the Workmap prompt.");
+    out.session = session;
+  }
   if (patch.learnt !== undefined) {
     const l = patch.learnt ?? {};
     out.learnt = {

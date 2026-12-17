@@ -16,7 +16,7 @@ Workmap is a local, file-based map of a Workmap folder: Markdown files describin
 | Understand the folder layout and identity | [Folder configuration](docs/workspace-configuration.md) |
 | Understand process definitions and the canvas | [Process definitions](docs/process-lifecycle.md) |
 | Understand guided setup | [Mapping](docs/mapping.md) |
-| Set someone up with Workmap | [Onboarding](ONBOARDING.md) |
+| Set someone up with Workmap, or "start a new Workmap for my …" (a prompt from the website) | [Onboarding](ONBOARDING.md) |
 | Inspect the starter folder's agent instructions | [Starter](_templates/company-agent/AGENTS.md) |
 
 Checks before finishing: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.

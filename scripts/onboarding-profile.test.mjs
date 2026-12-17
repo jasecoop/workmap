@@ -43,6 +43,8 @@ test("patches keep known fields only, trimmed and checked", () => {
   });
   assert.throws(() => cleanPatch({ usingFor: "fun" }), /business, department, work, project/);
   assert.throws(() => cleanPatch({ email: "not-an-email" }), /valid email/);
+  assert.deepEqual(cleanPatch({ session: " k7Qm2xVb9TfLr4Hn_ab-12 " }), { session: "k7Qm2xVb9TfLr4Hn_ab-12" });
+  assert.throws(() => cleanPatch({ session: "not a session id" }), /Workmap prompt/);
   assert.throws(() => cleanPatch({ status: "done" }), /status is one of/);
 });
 

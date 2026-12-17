@@ -26,6 +26,8 @@ Then stop.
 
 The prompt usually carries their answers from the website: their business or workspace name, what they're mapping (their business, a department, their own work or a project), their roles, their website or what they do, and whether their AI is connected to their tools. Use them; don't ask again. If the name is missing, ask for it.
 
+If the prompt ends with **`My Workmap session: <id>`**, keep that ID and save it in step 3. It links this workspace to the email they gave on the website, for when they later share or move to the cloud. Never show it, ask about it or send it anywhere; Workmap on their computer doesn't use it yet.
+
 **In this chat, ask only two things:** where to keep their business folder, and (if they have business tools connected) whether you may look at them. Don't ask about their business, customers, work, tasks or tools here, even to fill gaps: Workmap asks all of that next, with answers they can click. Make your best guess from what you have and let them correct it there.
 
 ## 2. Where it lives
@@ -54,7 +56,7 @@ From here on, `<folder>` means the full path of their business folder (for examp
 
 1. Install Workmap: if `~/.workmap/app` doesn't exist, `git clone -q https://github.com/jasecoop/workmap.git ~/.workmap/app`; otherwise `git -C ~/.workmap/app pull -q`. Check `node -v` is 22.12 or newer (if not, tell them in one sentence how to update, then stop). Then, in `~/.workmap/app`, run `npm ci --silent` (it also builds Workmap the first time). Run the commands below from `~/.workmap/app`.
 2. Create their business folder: `npm run -s onboard:setup -- --folder="<folder>" "<name>"`. If the folder already has files from an earlier try, ask in one line whether to carry on with it or start again somewhere else.
-3. Save what you know so far: `save_onboarding_profile` with `usingFor`, `name`, `roles`, `website` or `description`, `aiConnectsTools`, `folder` (the folder as they'd recognise it, such as `Documents/larkspur-ceramics`) and `status: "collecting"`.
+3. Save what you know so far: `save_onboarding_profile` with `usingFor`, `name`, `roles`, `website` or `description`, `aiConnectsTools`, `folder` (the folder as they'd recognise it, such as `Documents/larkspur-ceramics`), `session` (the ID from the prompt, if there was one) and `status: "collecting"`.
 
 Tell them once, in one line, that next time they work on their business they should open Claude Code in their business folder.
 
