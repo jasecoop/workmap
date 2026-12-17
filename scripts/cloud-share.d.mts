@@ -1,0 +1,17 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+export type ShareLink = { id: string; url: string; published: string };
+export type ShareStatus = {
+  cloud: string | null;
+  signedIn: boolean;
+  email: string | null;
+  link: ShareLink | null;
+  title?: string;
+  workmaps?: number;
+  records?: number;
+};
+export type ShareConnect = { attempt: string; userCode: string; verifyUrl: string; interval: number };
+export function cloudAddress(env?: Record<string, string | undefined>): string | null;
+export function cloudShareMiddleware(
+  rootOf?: (id: string) => string,
+  share?: unknown,
+): (req: IncomingMessage, res: ServerResponse, next: () => void) => void;

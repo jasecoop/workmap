@@ -1,11 +1,11 @@
-import { Cloud, Eye, Laptop, Share } from "lucide-react";
+import { Cloud, Eye, Laptop } from "lucide-react";
 import { viewOnly } from "@/lib/brain";
 import { extensions, hooks } from "@workmap/extensions";
-import { cloudUrl } from "@/extensions/CloudSlot";
+import { LocalShare } from "./LocalShare";
 
 // Top right of a map: where this workspace lives (on this computer, or in
-// Workmap Cloud) and the Share button. Sharing is a Cloud feature, so in the
-// free build the button explains where to get it.
+// Workmap Cloud) and the Share button. Any Workmap can be shared as a
+// view-only link (ADR 0002); a local one is published from this computer.
 export function ShareActions() {
   const CloudShare = extensions.share;
   // Someone opening a shared link can look, not change or share.
@@ -33,20 +33,9 @@ export function ShareActions() {
         {hosted ? <Cloud aria-hidden="true" /> : <Laptop aria-hidden="true" />}
         {hosted ? "Cloud" : "Local"}
       </span>
-      {CloudShare ? (
-        <CloudShare />
-      ) : (
-        <a
-          className="share-actions-button"
-          href={cloudUrl}
-          target="_blank"
-          rel="noreferrer"
-          title="Share: available in Workmap Cloud"
-        >
-          <Share aria-hidden="true" />
-          Share
-        </a>
-      )}
+      {/* A cloud workspace shares through Workmap Cloud's Share; a local
+          one publishes a link from this computer (#49). */}
+      {CloudShare && hosted ? <CloudShare /> : <LocalShare />}
     </div>
   );
 }

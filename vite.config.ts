@@ -12,6 +12,7 @@ import { toolLogoMiddleware } from "./scripts/tool-logo.mjs";
 import { revealMiddleware } from "./scripts/step-files.mjs";
 import { workspaceHomeMiddleware } from "./scripts/workspace-home.mjs";
 import { describeStepMiddleware } from "./scripts/describe-step.mjs";
+import { cloudShareMiddleware } from "./scripts/cloud-share.mjs";
 import { companyRoot } from "./scripts/companies.mjs";
 import { inStateFolder, statePath } from "./scripts/workspace-layout.mjs";
 
@@ -46,6 +47,7 @@ export default defineConfig({
         server.middlewares.use(revealMiddleware(companyRoot));
         server.middlewares.use(workspaceHomeMiddleware(companyRoot));
         server.middlewares.use(describeStepMiddleware());
+        server.middlewares.use(cloudShareMiddleware(companyRoot));
         const roots = Object.values(companyRoots);
         server.watcher.add(roots);
         let refreshTimer: ReturnType<typeof setTimeout>;
@@ -64,6 +66,8 @@ export default defineConfig({
             // Onboarding saves its progress here as people answer; the page
             // reads it itself, so a reload would only restart the screen.
             inStateFolder(path, "onboarding") ||
+            // A Workmap's published links aren't part of the map.
+            inStateFolder(path, "share") ||
             !/\.(md|json)$/.test(path)
           )
             return;

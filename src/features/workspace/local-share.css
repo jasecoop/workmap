@@ -1,0 +1,110 @@
+.ls-share {
+  position: relative;
+}
+.ls-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: min(380px, calc(100vw - 32px));
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover, var(--background));
+  color: var(--foreground);
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.25);
+}
+.ls-panel h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ls-panel p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.ls-panel p strong {
+  color: var(--foreground);
+}
+.ls-warning {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: calc(var(--radius) - 2px);
+  /* Amber: something is about to be public. */
+  background: color-mix(in oklch, oklch(0.83 0.16 84) 22%, transparent);
+}
+.ls-warning svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+}
+.ls-warning p {
+  color: var(--foreground);
+}
+.ls-warning code {
+  font-size: 12px;
+}
+.ls-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+}
+.ls-link > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+.ls-link input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.ls-row {
+  display: flex;
+  gap: 8px;
+}
+.ls-code {
+  font: 600 22px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  letter-spacing: 0.12em;
+  color: var(--foreground) !important;
+}
+.ls-connect {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.ls-note {
+  font-size: 12px !important;
+}
+.ls-account {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px !important;
+}
+.ls-text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ls-error {
+  color: var(--destructive) !important;
+}

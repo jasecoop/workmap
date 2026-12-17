@@ -11,6 +11,7 @@ import { companyRoot, companyRoots, listCompanies } from "./companies.mjs";
 import { revealMiddleware } from "./step-files.mjs";
 import { workspaceHomeMiddleware } from "./workspace-home.mjs";
 import { describeStepMiddleware } from "./describe-step.mjs";
+import { cloudShareMiddleware } from "./cloud-share.mjs";
 import { readBrain } from "./compile-brain.mjs";
 import { brainMiddleware, isRecentSourceSave } from "./write-brain.mjs";
 import { mapperMiddleware } from "./mapper-local.mjs";
@@ -51,6 +52,8 @@ export function isSourceChange(root, file) {
     // Onboarding's progress (profile.json) is saved on every answer and read
     // by the page itself: reloading for it would loop.
     !inStateFolder(relative, "onboarding") &&
+    // A Workmap's published links aren't part of the map.
+    !inStateFolder(relative, "share") &&
     !isRecentSourceSave(file)
   );
 }
@@ -77,6 +80,7 @@ export function startServer({ port = 4747, host = "127.0.0.1", app } = {}) {
     revealMiddleware(companyRoot),
     workspaceHomeMiddleware(companyRoot),
     describeStepMiddleware(),
+    cloudShareMiddleware(companyRoot),
   ];
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://localhost").pathname;
