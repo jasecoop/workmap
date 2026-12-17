@@ -20,7 +20,7 @@ lifecycle:
         - id: requested
           event: { kind: manual }
           target: state:requested
-          position: { x: -256, y: 0 }
+          position: { x: -416, y: 0 }
       states:
         - value: requested
           label: Requested
@@ -31,7 +31,7 @@ lifecycle:
           label: Ready
           initial: false
           terminal: true
-          position: { x: 512, y: 0 }
+          position: { x: 768, y: 0 }
       transitions:
         - id: prepare
           title: Prepare output
@@ -41,7 +41,7 @@ lifecycle:
           action: null
           step: null
           notes: Replace with the evidenced action and completion checks.
-          position: { x: 256, y: 0 }
+          position: { x: 352, y: 0 }
       references: []
       handoffs: []
 ```
@@ -74,7 +74,7 @@ lifecycle:
 - Optional container `decisions`: forks, each `{ id, at, question, answers, decided_by, who, from, file, summary, position }`. `at` is the (non-terminal) state where the question is asked (`null` while it isn't connected yet); the steps leaving that state are its answers. `answers` lists the answers in order (`["Yes", "No"]`); each step's `when` names the answer that leads to it. `decided_by` is `agent` (it works the answer out) or `person` (they choose), `who` the agent or person ID, and `from` what the answer is worked out from in plain words (for example `the fact sheet`). Like a step, a decision can name the `file` (or `#Heading` section) its question comes from, with a `summary` made from it. One decision per state.
 - Optional transition `when`: the short answer that leads to this step (`Yes`, `No`), shown on the line; for an optional step, what sets it off. `default: true` marks the path taken when no other answer applies (at most one per decision); `optional: true` marks an extra that may not happen at all (its line is dashed, and it doesn't answer the decision). Write conditions as plain words; Workmap never runs them.
 - Object/state-property pairs occur at most once per process. Nested container `parent` references must form an acyclic hierarchy.
-- Optional `position: { x, y }` uses finite coordinates within ±1,000,000; arrange on the 32-pixel grid. State cards are 4 × 4 cells, subprocess windows 10 × 6 cells. Layout is presentation, not business meaning.
+- Optional `position: { x, y }` uses finite coordinates within ±1,000,000; arrange on the 32-pixel grid. A position is a card's top-left corner. Cards are drawn at: state 260 × 128 px; step 320 × about 224 px, start 320 × 96 px, decision 320 × about 176 px (steps and decisions grow with their rows); subprocess window 320 × 192 px; sticky note 320 × 160 px. Leave at least 96 px between cards. Left to right, put the next card 416 px after a step, start or decision, and 352 px after a state. Stack branches at least 320 px apart. Give every card its own position. Workmap spreads cards that still overlap, but don't rely on it. Layout is presentation, not business meaning.
 
 ## Starts
 Each start has `id`, `event`, `target`, optional `label` (its name on the map) and optional `position`. Its target is null or one of `state:<value>`, `transition:<id>`, `reference:<id>`, `container:<id>` in its containing map. A start has no incoming connection and at most one outgoing target; multiple starts are alternative entry points.

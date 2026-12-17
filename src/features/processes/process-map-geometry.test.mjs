@@ -171,9 +171,56 @@ test("crowded maps are spread evenly so nothing overlaps, and roomy maps are lef
   assert.ok(x("state:Draft") < x("transition:send") && x("transition:send") < x("state:Sent"));
   assert.ok(n.find((m) => m.id === "transition:chase").y > n.find((m) => m.id === "transition:pay").y);
 
-  const roomy = { ...crowded, states: crowded.states.map((s, i) => ({ ...s, position: { x: i * 576, y: 0 } })),
-    transitions: crowded.transitions.slice(0, 2).map((t, i) => ({ ...t, position: { x: 288 + i * 576 - 48, y: 0 } })) };
+  // Room for the cards as drawn: 260-wide states, 320-wide steps.
+  const roomy = { ...crowded, states: crowded.states.map((s, i) => ({ ...s, position: { x: i * 832, y: 0 } })),
+    transitions: crowded.transitions.slice(0, 2).map((t, i) => ({ ...t, position: { x: 352 + i * 832, y: 0 } })) };
   const plain = graphLayout(roomy, [roomy]);
   assert.equal(plain.spread, false);
-  assert.deepEqual(plain.nodes.map((m) => [m.x, m.y]), [[0, 0], [576, 0], [1152, 0], [240, 0], [816, 0]]);
+  assert.deepEqual(plain.nodes.map((m) => [m.x, m.y]), [[0, 0], [832, 0], [1664, 0], [352, 0], [1184, 0]]);
+});
+
+const clearOf = (nodes, gap = 80) => {
+  for (let i = 0; i < nodes.length; i++)
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      const clear =
+        a.x + a.width + gap <= b.x || b.x + b.width + gap <= a.x ||
+        a.y + a.height + gap <= b.y || b.y + b.height + gap <= a.y;
+      assert.ok(clear, `${a.id} and ${b.id} are too close`);
+    }
+};
+
+test("spreading uses each card's real size, so a tall card pushes the row below", () => {
+  const c = {
+    id: "m", parent: null,
+    states: [
+      { value: "a", position: { x: 0, y: 0 } },
+      { value: "b", position: { x: 0, y: 224 } },
+    ],
+    transitions: [],
+  };
+  // At the default height the two states have room.
+  assert.equal(graphLayout(c, [c]).spread, false);
+  // Measured on screen, the first has grown to 320 tall.
+  const graph = graphLayout(c, [c], { "state:a": { width: 260, height: 320 } });
+  assert.equal(graph.spread, true);
+  clearOf(graph.nodes);
+});
+
+test("decisions and sticky notes are spread with the cards, and stacked cards are parted", () => {
+  const c = {
+    id: "m", parent: null,
+    states: [{ value: "asked", position: { x: 0, y: 0 } }],
+    transitions: [
+      // Written without places: both land on the same spot.
+      { id: "yes", from: "asked", to: null, trigger: "manual", position: { x: 448, y: 0 } },
+      { id: "no", from: "asked", to: null, trigger: "manual", position: { x: 448, y: 0 } },
+    ],
+    decisions: [{ id: "fork", at: "asked", question: "Approved?" }],
+    stickies: [{ id: "note", text: "Check this", position: { x: 32, y: 32 } }],
+  };
+  const graph = graphLayout(c, [c]);
+  assert.ok(graph.nodes.some((n) => n.id === "decision:fork"));
+  assert.ok(graph.nodes.some((n) => n.id === "sticky:note"));
+  clearOf(graph.nodes);
 });

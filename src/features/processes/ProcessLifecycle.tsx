@@ -1611,7 +1611,18 @@ export function ProcessLifecycle({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [placing]);
-  const layout = graphLayout(c, model.containers);
+  const layout = graphLayout(c, model.containers, measurements);
+  // Cards are spaced by their measured size, so a crowded map can widen once
+  // they're drawn. Fit it again then, unless the person has a saved view.
+  const refitted = useRef<string | null>(null);
+  const allMeasured = layout.nodes.every((n) => measurements[n.id]);
+  useEffect(() => {
+    if (refitted.current === c.id || !allMeasured || cameras[c.id]) return;
+    refitted.current = c.id;
+    if (layout.spread) void flow.current?.fitView(fitOptions);
+    // Once per map, when its cards are first measured.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.id, allMeasured]);
   const codes = codesOf(c);
   const stepCode = (id?: string | null) => (id ? codes.get(tid(id)) : undefined);
   const stateCode = (value?: string | null) =>

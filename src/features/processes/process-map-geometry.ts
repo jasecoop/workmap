@@ -10,16 +10,43 @@ export type MiniNode = {
   y: number;
   width: number;
   height: number;
-  kind: "state" | "action" | "automation" | "subprocess" | "start";
+  kind:
+    | "state"
+    | "action"
+    | "automation"
+    | "subprocess"
+    | "start"
+    | "decision"
+    | "sticky";
 };
+/** Each card's size as drawn, used until the card is measured on screen. */
+export const CARD_SIZE = {
+  state: { width: 260, height: 128 },
+  action: { width: 320, height: 224 },
+  start: { width: 320, height: 96 },
+  decision: { width: 320, height: 176 },
+  sticky: { width: 320, height: 160 },
+};
+/** Measured card sizes by node ID; cards grow to fit their rows. */
+export type CardSizes = Record<
+  string,
+  { width?: number; height?: number } | undefined
+>;
 export type Camera = { x: number; y: number; zoom: number };
 export const WINDOW_SIZE = { width: 320, height: 192 };
-export function graphLayout(c: ProcessContainer, all: ProcessContainer[]) {
+export function graphLayout(
+  c: ProcessContainer,
+  all: ProcessContainer[],
+  sizes: CardSizes = {},
+) {
+  const sized = (id: string, card: { width: number; height: number }) => ({
+    width: sizes[id]?.width || card.width,
+    height: sizes[id]?.height || card.height,
+  });
   const nodes: MiniNode[] = c.states.map((s, i) => ({
     id: `state:${s.value}`,
     ...(s.position ?? { x: i * 576, y: 0 }),
-    width: 128,
-    height: 128,
+    ...sized(`state:${s.value}`, CARD_SIZE.state),
     kind: "state",
   }));
   c.transitions.forEach((t, i) => {
@@ -35,8 +62,7 @@ export function graphLayout(c: ProcessContainer, all: ProcessContainer[]) {
         x: a && b ? (a.x + b.x) / 2 : 288,
         y: a && b ? (a.y + b.y) / 2 : 224 + i * 160,
       }),
-      width: 256,
-      height: 128,
+      ...sized(`transition:${t.id}`, CARD_SIZE.action),
       kind: t.trigger === "automatic" ? "automation" : "action",
     });
   });
@@ -61,10 +87,30 @@ export function graphLayout(c: ProcessContainer, all: ProcessContainer[]) {
   (c.starts ?? []).forEach((start, i) =>
     nodes.push({
       id: `start:${start.id}`,
-      ...(start.position ?? { x: -320, y: i * 192 }),
-      width: 224,
-      height: 128,
+      ...(start.position ?? { x: -416, y: i * 192 }),
+      ...sized(`start:${start.id}`, CARD_SIZE.start),
       kind: "start",
+    }),
+  );
+  // A decision sits beside the state where it's asked, unless it was placed.
+  (c.decisions ?? []).forEach((d) => {
+    const at = nodes.find((n) => n.id === `state:${d.at}`);
+    nodes.push({
+      id: `decision:${d.id}`,
+      ...(d.position ?? {
+        x: (at?.x ?? 0) + (at?.width ?? 0) + NODE_GAP,
+        y: at?.y ?? 0,
+      }),
+      ...sized(`decision:${d.id}`, CARD_SIZE.decision),
+      kind: "decision",
+    });
+  });
+  (c.stickies ?? []).forEach((note) =>
+    nodes.push({
+      id: `sticky:${note.id}`,
+      ...(note.position ?? { x: 0, y: 0 }),
+      ...sized(`sticky:${note.id}`, CARD_SIZE.sticky),
+      kind: "sticky",
     }),
   );
   const edges = c.transitions.flatMap((t) => [
@@ -94,7 +140,7 @@ export function graphLayout(c: ProcessContainer, all: ProcessContainer[]) {
 }
 
 /** The clear space every pair of map elements keeps between them. */
-export const NODE_GAP = 64;
+export const NODE_GAP = 80;
 
 type Axis = "x" | "y";
 const size = { x: "width", y: "height" } as const;
@@ -129,17 +175,30 @@ function widen(nodes: MiniNode[], axis: Axis, gap: number) {
 }
 
 /**
+ * Elements drawn exactly on top of each other (often ones written without a
+ * place of their own) are stacked downwards first, so spreading can part them.
+ */
+function unstack(nodes: MiniNode[], gap: number) {
+  const taken = new Map<string, number>();
+  return nodes.map((n) => {
+    const key = `${n.x},${n.y}`;
+    const below = taken.get(key);
+    taken.set(key, (below ?? n.y) + n.height + gap);
+    return below === undefined ? n : { ...n, y: below };
+  });
+}
+
+/**
  * Make a crowded map legible: widen columns, then rows, until no two
  * elements overlap or sit closer than `gap`. Maps that already have room come
- * back unchanged. Two elements drawn exactly on top of each other stay put
- * for the person to move.
+ * back unchanged.
  */
 export function spreadNodes<N extends MiniNode>(
   nodes: N[],
   gap = NODE_GAP,
 ): { nodes: N[]; spread: boolean } {
   if (nodes.length < 2) return { nodes, spread: false };
-  const out = widen(widen(nodes, "x", gap), "y", gap) as N[];
+  const out = widen(widen(unstack(nodes, gap), "x", gap), "y", gap) as N[];
   const spread = out.some((n, i) => n.x !== nodes[i].x || n.y !== nodes[i].y);
   return { nodes: spread ? out : nodes, spread };
 }

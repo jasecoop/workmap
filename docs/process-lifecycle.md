@@ -290,11 +290,14 @@ This shortened example contains two states. A complete definition would also hav
   surface as review items. Structural/reference errors reject the entire save.
 - Containers, states and transitions may each carry `position: { x, y }`. Coordinates
   must be finite and within ±1,000,000; canvas movement snaps to a 32px grid.
-  The canvas keeps every element legible: when saved positions put two elements
-  closer than 64px (for example a map written by an agent with states 256 apart),
+  The canvas keeps every element legible: when saved positions put two cards
+  closer than 80px (for example a map written by an agent with states 256 apart),
   it widens the crowded columns and rows for display, keeping their order, and
   moving any element saves the widened layout (`spreadNodes` in
-  `src/features/processes/process-map-geometry.ts`). Maps with room are unchanged.
+  `src/features/processes/process-map-geometry.ts`). Spacing uses each card's
+  size as measured on screen (cards grow with their rows), falling back to
+  `CARD_SIZE`. Decisions and sticky notes are included, and cards written at
+  the same spot are stacked apart first. Maps with room are unchanged.
 - Compiled `issues` are derived and are not authored in Markdown.
 
 ## Editing and creating

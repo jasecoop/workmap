@@ -72,7 +72,7 @@ For each step they described, follow [Lay out the steps](../lay-out-the-steps.md
 
 ## 10. Write it and check it
 
-- Write `processes/<id>/process.md` with `status: draft` and `definition_stage: discovery`. Lay it out left to right on the 32-pixel grid so nothing overlaps.
+- Write `processes/<id>/process.md` with `status: draft` and `definition_stage: discovery`. Lay it out left to right on the 32-pixel grid with room for each card's real size, so nothing overlaps. Steps are 320 px wide, so place cards about 416 px apart and branches 320 px apart (see the card sizes in `process-schema.md`).
 - Mark anything you guessed in the step's `notes`. Don't invent steps they didn't describe.
 - Run `workmap check` and fix what it reports. Repeat until it passes.
 
