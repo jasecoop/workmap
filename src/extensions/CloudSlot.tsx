@@ -13,6 +13,7 @@ const labels: Record<SlotName, string> = {
   activity: "Activity",
   approvals: "Team approvals",
   members: "Members & access",
+  connectAi: "Use it with your AI",
 };
 
 // What a full-page slot would show, in one line.
@@ -22,6 +23,7 @@ const descriptions: Record<SlotName, string> = {
     "See what ran: each step's last run, who or which agent ran it, and what failed.",
   approvals: "Approve or reject the steps that are waiting for someone.",
   members: "Invite people and choose who can read or edit.",
+  connectAi: "Connect Claude Code or another AI tool to this workspace.",
 };
 
 type SlotProps<N extends SlotName> = ComponentProps<

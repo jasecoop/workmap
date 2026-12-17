@@ -193,9 +193,9 @@ export function WorkspaceHome() {
           </div>
         </section>
 
-        {/* A cloud workspace's AI access comes with MCP (#50). */}
         {info?.cloud && (
           <aside className="wh-side">
+            <CloudSlot name="connectAi" />
             <CloudSlot name="members" />
           </aside>
         )}

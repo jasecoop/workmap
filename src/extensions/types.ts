@@ -15,6 +15,9 @@ export type WorkmapExtensions = {
   /** A cloud workspace's members and their access, on the workspace home
    * (ADR 0002). Only a hosted workspace shows it. */
   members?: ComponentType;
+  /** How a cloud workspace's members connect their AI tools (its MCP
+   * address), on the workspace home. Only a hosted workspace shows it. */
+  connectAi?: ComponentType;
 };
 
 export type SlotName = keyof WorkmapExtensions;
