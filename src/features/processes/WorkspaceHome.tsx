@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import brain, { companyId, companyName } from "@/lib/brain";
 import { referenceText } from "@/lib/entity-references.mjs";
-import { CloudSlot, cloudUrl } from "@/extensions/CloudSlot";
+import { CloudSlot } from "@/extensions/CloudSlot";
+import { MoveToCloud } from "../workspace/MoveToCloud";
 import { exampleMap } from "./example-map";
 import { mapNode, workMapTree } from "./work-map-tree.mjs";
 import {
@@ -435,19 +436,7 @@ function Members() {
             To work on these Workmaps with others, move this workspace to the
             cloud.
           </p>
-          <CloudSlot
-            name="moveToCloud"
-            fallback={
-              <a
-                className="pd-button pd-button-primary wh-small"
-                href={cloudUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Cloud aria-hidden="true" /> Move to cloud
-              </a>
-            }
-          />
+          <MoveToCloud />
         </div>
       </div>
     </section>

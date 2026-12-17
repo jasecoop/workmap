@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Copy, Globe, Link2, Share } from "lucide-react";
 import { companyId } from "@/lib/brain";
 import { cloudUrl } from "@/extensions/CloudSlot";
-import type { ShareConnect, ShareLink, ShareStatus } from "../../../scripts/cloud-share.mjs";
+import type { ShareLink, ShareStatus } from "../../../scripts/cloud-share.mjs";
+import { shareCall as call, useCloudSignIn } from "./cloud-account";
 import "./local-share.css";
 
 // Share from the local app (#49, ADR 0002): publish one Workmap to a public
@@ -18,25 +19,12 @@ const currentWorkmap = () => window.location.hash.match(/^#\/processes\/([^/?]+)
 const query = (workmap: string) =>
   `?company=${encodeURIComponent(companyId)}&workmap=${encodeURIComponent(workmap)}`;
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`/api/share${path}`, {
-    method: body === undefined ? "GET" : "POST",
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "Something went wrong.");
-  return data as T;
-}
-
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function LocalShare() {
   const workmap = useSyncExternalStore(subscribe, currentWorkmap);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<ShareStatus | null>(null);
-  const [connecting, setConnecting] = useState<ShareConnect | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -58,23 +46,10 @@ export function LocalShare() {
     };
   }, [open, workmap]);
 
-  // While the person approves the sign-in in their browser, ask now and then.
-  useEffect(() => {
-    if (!connecting || !workmap) return;
-    const timer = window.setInterval(() => {
-      call<{ pending?: boolean; signedIn?: boolean }>("/connect/poll", { attempt: connecting.attempt })
-        .then((r) => {
-          if (r.pending) return;
-          setConnecting(null);
-          void load(workmap);
-        })
-        .catch((e: Error) => {
-          setConnecting(null);
-          setError(e.message);
-        });
-    }, Math.max(connecting.interval, 2) * 1000);
-    return () => window.clearInterval(timer);
-  }, [connecting, workmap]);
+  const refresh = useCallback(() => {
+    if (workmap) void load(workmap);
+  }, [workmap]);
+  const { connecting, start } = useCloudSignIn(refresh, setError);
 
   useEffect(() => {
     if (!open) return;
@@ -222,13 +197,7 @@ export function LocalShare() {
                     type="button"
                     className="pd-button pd-button-primary"
                     disabled={busy}
-                    onClick={() =>
-                      run(() => call<ShareConnect>("/connect", {})).then((started) => {
-                        if (!started) return;
-                        setConnecting(started);
-                        window.open(started.verifyUrl, "_blank", "noopener");
-                      })
-                    }
+                    onClick={() => run(start)}
                   >
                     Sign in to share
                   </button>

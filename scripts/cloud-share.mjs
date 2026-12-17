@@ -17,11 +17,62 @@ import { referenceText } from "../src/lib/entity-references.mjs";
 import { companyRoot } from "./companies.mjs";
 import { readWorkspace } from "./read-brain.mjs";
 import { linkSnapshot } from "./workmap-link.mjs";
-import { readableStatePath, statePath } from "./workspace-layout.mjs";
-import { storeOf } from "./workspace-store.mjs";
+import { folderIdentity } from "./workspace-files.mjs";
+import { inStateFolder, readableStatePath, statePath } from "./workspace-layout.mjs";
+import { storeOf, walk } from "./workspace-store.mjs";
 
 export const clientId = "workmap-local";
 const linksPath = "share/links.json";
+const movedPath = "cloud.json";
+
+/** Where this folder went, if it was moved to Workmap Cloud (#45). */
+export function readMoved(root) {
+  const store = storeOf(root);
+  const path = readableStatePath(store, movedPath);
+  try {
+    return store.isFile(path) ? JSON.parse(store.read(path)) : null;
+  } catch {
+    return null;
+  }
+}
+
+// What moves: the folder's text files and Workmap's saved layout. Not
+// Workmap's own working files (the compiled map, links, Mapping sessions),
+// git, packages or other hidden folders.
+function movable(path, entry) {
+  const name = path.split("/").at(-1);
+  if (name === "node_modules" || name === "MOVED.md") return false;
+  if (name.startsWith(".") && ![".workmap", ".control-station", ".gitkeep"].includes(name)) return false;
+  return !["generated", "share", "mapper", "onboarding"].some((sub) => inStateFolder(`${path}${entry.directory ? "/" : ""}`, sub)) &&
+    !/^\.(workmap|control-station)\/cloud\.json$/.test(path);
+}
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
+/** The folder's files to move, and the ones that can't (not text). */
+export function folderFiles(root) {
+  const store = storeOf(root);
+  const files = {};
+  const skipped = [];
+  for (const path of walk(store, ".", (p, e) => !movable(p, e))) {
+    try {
+      const bytes = readFileSync(store.absolute(path));
+      if (bytes.includes(0)) throw new Error("binary");
+      files[path] = decoder.decode(bytes);
+    } catch {
+      skipped.push(path);
+    }
+  }
+  return { files, skipped };
+}
+
+const movedNote = (url) => `# This workspace moved to Workmap Cloud
+
+It lives at ${url}. Workmap no longer reads this folder, and changes made here don't reach the cloud copy.
+
+To keep working on it, open it in Workmap Cloud. To work on it with AI, use the workspace's cloud address instead of this folder.
+`;
+const agentsNote = (url) =>
+  `<!-- workmap:moved -->\n> **This workspace moved to Workmap Cloud: ${url}.** This folder is an archived copy. Don't change it; work in the cloud workspace instead.\n\n`;
 
 export function cloudAddress(env = process.env) {
   const value = env.WORKMAP_CLOUD_URL?.trim().replace(/\/+$/, "");
@@ -131,6 +182,7 @@ export function cloudShare({ env = process.env, fetchImpl = fetch } = {}) {
         cloud: address,
         signedIn: Boolean(saved),
         email: saved?.email ?? null,
+        moved: readMoved(root),
         link: readLinks(root)[workmap] ?? null,
         ...(workmap ? shareSummary(root, workmap) : {}),
       };
@@ -190,6 +242,30 @@ export function cloudShare({ env = process.env, fetchImpl = fetch } = {}) {
       saveLinks(root, { ...links, [workmap]: link });
       return link;
     },
+    /**
+     * Move this folder to a new cloud workspace (#45, ADR 0002): upload its
+     * files once, then mark the folder as moved. One way: no sync.
+     */
+    async move(root) {
+      const address = cloud();
+      const bearer = token();
+      if (readMoved(root)) throw new ShareError("This workspace has already moved to Workmap Cloud.", 409);
+      readWorkspace(root); // only a folder that compiles moves
+      const { files, skipped } = folderFiles(root);
+      const name = folderIdentity(root).name;
+      const result = await cloudCall(address, "/api/workspaces/import", { token: bearer, body: { name, files }, fetchImpl });
+      if (result.status === 401) throw new ShareError("Sign in to Workmap again to move this workspace.", 401);
+      if (!result.ok) throw new ShareError(result.data.error ?? "Workmap Cloud didn't take the workspace.", result.status);
+      const moved = { workspace: result.data.id, url: result.data.url, movedAt: new Date().toISOString(), skipped };
+      const store = storeOf(root);
+      store.write(statePath(movedPath), JSON.stringify(moved, null, 2) + "\n");
+      store.write("MOVED.md", movedNote(moved.url));
+      if (store.isFile("AGENTS.md")) {
+        const agents = store.read("AGENTS.md");
+        if (!agents.startsWith("<!-- workmap:moved -->")) store.write("AGENTS.md", agentsNote(moved.url) + agents);
+      }
+      return moved;
+    },
     async off(root, workmap) {
       const address = cloud();
       const links = readLinks(root);
@@ -232,6 +308,8 @@ export function cloudShareMiddleware(rootOf = companyRoot, share = cloudShare())
           return share.publish(root(), workmap);
         case "POST /api/share/off":
           return share.off(root(), workmap);
+        case "POST /api/share/move":
+          return share.move(root());
         default:
           throw new ShareError("Not found.", 404);
       }

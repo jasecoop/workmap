@@ -12,9 +12,6 @@ export type WorkmapExtensions = {
   /** Approvals across a team: on a process with steps that need approval,
    * and on each of those steps. */
   approvals?: ComponentType<{ processId: string; stepId?: string }>;
-  /** Moving a local workspace to the cloud, on the workspace home's Members
-   * & access section (ADR 0002). */
-  moveToCloud?: ComponentType;
   /** A cloud workspace's members and their access, on the workspace home
    * (ADR 0002). Only a hosted workspace shows it. */
   members?: ComponentType;

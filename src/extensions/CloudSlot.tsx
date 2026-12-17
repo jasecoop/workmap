@@ -12,7 +12,6 @@ const labels: Record<SlotName, string> = {
   share: "Share",
   activity: "Activity",
   approvals: "Team approvals",
-  moveToCloud: "Move to cloud",
   members: "Members & access",
 };
 
@@ -22,8 +21,6 @@ const descriptions: Record<SlotName, string> = {
   activity:
     "See what ran: each step's last run, who or which agent ran it, and what failed.",
   approvals: "Approve or reject the steps that are waiting for someone.",
-  moveToCloud:
-    "Move this workspace to the cloud to work on its Workmaps with other people.",
   members: "Invite people and choose who can read or edit.",
 };
 

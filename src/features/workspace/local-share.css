@@ -108,3 +108,46 @@
 .ls-error {
   color: var(--destructive) !important;
 }
+.ls-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.32);
+}
+.ls-panel.ls-dialog {
+  position: static;
+  width: min(440px, 100%);
+  justify-items: start;
+}
+.ls-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.ls-moved {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 50;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 13px;
+}
+.ls-moved a {
+  color: inherit;
+  font-weight: 600;
+}

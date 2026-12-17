@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { loadCompany, viewOnly } from "./lib/brain";
+import { companyId, loadCompany, viewOnly } from "./lib/brain";
 import { BootMark } from "./features/magic/BootMark";
 import { hooks } from "@workmap/extensions";
 import "./index.css";
@@ -18,7 +18,10 @@ async function start() {
     if (viewOnly) {
       /* nothing to watch */
     } else if (hooks.watch) hooks.watch();
-    else if (!import.meta.env.DEV) watchFolder();
+    else {
+      if (!import.meta.env.DEV) watchFolder();
+      noteMoved();
+    }
     const { App } = await import("./App");
     root.render(
       <React.StrictMode>
@@ -63,5 +66,28 @@ function watchFolder() {
     }
     banner.textContent = `A file in this folder doesn't compile, so the map shows the last valid version. ${message}`;
   });
+}
+// A folder moved to Workmap Cloud (#45) is an archived copy: say so on
+// every page, with the way to the cloud workspace.
+function noteMoved() {
+  fetch(`/api/share?company=${encodeURIComponent(companyId)}`, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((status: { moved?: { url: string } | null } | null) => {
+      const url = status?.moved?.url;
+      if (!url || !/^https?:\/\//.test(url)) return;
+      const banner = document.createElement("div");
+      banner.className = "ls-moved";
+      banner.setAttribute("role", "status");
+      const text = document.createElement("span");
+      text.textContent = "This workspace moved to Workmap Cloud. This folder is an archived copy.";
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      link.textContent = "Open it in the cloud";
+      banner.append(text, link);
+      document.body.append(banner);
+    })
+    .catch(() => {});
 }
 void start();
