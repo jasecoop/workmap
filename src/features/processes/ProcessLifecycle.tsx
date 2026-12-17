@@ -83,7 +83,7 @@ import {
 import { withPromptFiles } from "./prompt-files.mjs";
 import { applyDraft, insertionFor, type StepDraft } from "./describe-step.mjs";
 import { DescribeStepCard, NewStepBar, type DescribePhase } from "./DescribeStepCard";
-import brain, { companyId, companyName, scopedKey } from "../../lib/brain";
+import brain, { companyId, companyName, scopedKey, viewOnly } from "../../lib/brain";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
 import { VeroniGrid } from "../diagram/VeroniGrid";
 import { SaveBar } from "../workspace/SaveBar";
@@ -3195,7 +3195,7 @@ export function ProcessLifecycle({
             }}
             onNodeDoubleClick={(_, node) => node.data.enter?.()}
             connectionMode={ConnectionMode.Loose}
-            onConnect={connect}
+            onConnect={viewOnly ? undefined : connect}
             onConnectEnd={(event, state) => {
               // An answer dropped anywhere on a card (not only on its
               // connection points) leads to that card.
@@ -3288,8 +3288,8 @@ export function ProcessLifecycle({
             snapToGrid
             snapGrid={[32, 32]}
             deleteKeyCode={null}
-            nodesDraggable={!saving}
-            nodesConnectable={!saving}
+            nodesDraggable={!saving && !viewOnly}
+            nodesConnectable={!saving && !viewOnly}
             edgesReconnectable={false}
             className="veroni-canvas"
             aria-label={`${c.title} process map`}
@@ -3312,7 +3312,16 @@ export function ProcessLifecycle({
               onClose={() => setCardMenu(null)}
             />
           )}
-          {!nodes.length && (
+          {!nodes.length && viewOnly && (
+            <div className="process-map-empty">
+              <Workflow size={28} />
+              <h2>
+                <ReferenceText text={c.title} />
+              </h2>
+              <p>This Workmap has no steps yet.</p>
+            </div>
+          )}
+          {!nodes.length && !viewOnly && (
             <div className="process-map-empty">
               <Workflow size={28} />
               <h2>

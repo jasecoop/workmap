@@ -102,6 +102,41 @@ export let companyId = "footwear-example";
 export let companyName = "Footwear example";
 export let companies = [{ id: companyId, name: companyName }];
 export const scopedKey = (key: string) => `${key}:${companyId}`;
+// A Workmap link (/m/<id>) shows one Workmap, view only (ADR 0002). The map
+// it gets holds only that Workmap and what it references.
+export let viewOnly = false;
+export let sharedWorkmap: string | null = null;
+const linkId = () => window.location.pathname.match(/^\/m\/([A-Za-z0-9_-]{8,64})\/?$/)?.[1] ?? null;
+async function loadLink(id: string) {
+  const response = await fetch(`/api/links/${id}`, { cache: "no-store" });
+  if (!response.ok)
+    throw new Error(
+      response.status === 404
+        ? "This link isn't shared any more, or it was never shared. Ask the person who sent it."
+        : "Could not open this Workmap. Try again in a moment.",
+    );
+  const shared = (await response.json()) as { title: string; workmap: string; brain: Brain };
+  brain = shared.brain;
+  companyId = `link-${id}`;
+  companyName = shared.title;
+  companies = [];
+  viewOnly = true;
+  sharedWorkmap = shared.workmap;
+  document.documentElement.dataset.viewOnly = "true";
+  // Nothing on a view-only page can change files: say so rather than fail.
+  const fetchFirst = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+    if (method !== "GET" && method !== "HEAD")
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: "This is a view-only link. Nothing here can be changed." }), {
+          status: 403,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    return fetchFirst(input, init);
+  };
+}
 export const snapshotUrl = () =>
   `/api/brain/snapshot?company=${encodeURIComponent(companyId)}`;
 export async function refreshCompanySnapshot() {
@@ -118,6 +153,8 @@ export async function refreshCompanySnapshot() {
   return next;
 }
 export async function loadCompany() {
+  const link = linkId();
+  if (link) return loadLink(link);
   const requested = new URLSearchParams(window.location.search).get("company");
   let saved: string | null = null;
   try {

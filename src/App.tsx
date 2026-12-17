@@ -39,7 +39,7 @@ import { ObjectContext } from "@/features/objects/ObjectContext";
 import { objectContextBackground } from "@/features/objects/object-context";
 import { Directory } from "@/features/directory/Directory";
 import { Dashboard } from "@/features/overview/Dashboard";
-import { CloudSlot } from "@/extensions/CloudSlot";
+import { CloudSlot, cloudUrl } from "@/extensions/CloudSlot";
 import { Tour } from "@/features/tour/Tour";
 import { MagicLayer } from "@/features/magic/MagicLayer";
 import {
@@ -54,7 +54,7 @@ import {
   processTrail,
 } from "@/features/processes/process-navigation";
 
-import brain from "@/lib/brain";
+import brain, { sharedWorkmap, viewOnly } from "@/lib/brain";
 import { referenceText } from "@/lib/entity-references.mjs";
 
 const Sources = lazy(() =>
@@ -276,6 +276,36 @@ export function App() {
         (directoryRoute
           ? directoryRoute[1]
           : (path.split("/").filter(Boolean).at(-1) ?? "Dashboard")));
+  // A Workmap link shows its Workmap and the processes inside it, nothing
+  // else: no workspace menu, panel or editing (ADR 0002).
+  if (viewOnly) {
+    const shown =
+      processRoute && brain.processes.some((p) => p.id === processRoute[1])
+        ? processRoute[1]
+        : sharedWorkmap!;
+    if (!processRoute || processRoute[1] !== shown)
+      queueMicrotask(() => window.location.replace(`#/processes/${shown}`));
+    return (
+      <TooltipProvider>
+        <SidebarProvider className="station-shell" defaultOpen={false}>
+          <SidebarInset
+            aria-label="Shared Workmap"
+            className="station-workspace"
+            data-full-map="true"
+          >
+            <ProcessWorkspace
+              key={mapKey(pageLocation)}
+              id={shown}
+              view={processRoute?.[1] === shown ? processRoute[2] : undefined}
+            />
+          </SidebarInset>
+        </SidebarProvider>
+        <a className="link-made-with" href={cloudUrl} target="_blank" rel="noreferrer">
+          Made with Workmap
+        </a>
+      </TooltipProvider>
+    );
+  }
   // Onboarding is full screen, outside the workspace shell.
   if (path === "/onboarding")
     return (

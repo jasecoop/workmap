@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { loadCompany } from "./lib/brain";
+import { loadCompany, viewOnly } from "./lib/brain";
 import { BootMark } from "./features/magic/BootMark";
 import { hooks } from "@workmap/extensions";
 import "./index.css";
@@ -14,7 +14,10 @@ async function start() {
   );
   try {
     await loadCompany();
-    if (hooks.watch) hooks.watch();
+    // A view-only link has no folder or workspace to follow.
+    if (viewOnly) {
+      /* nothing to watch */
+    } else if (hooks.watch) hooks.watch();
     else if (!import.meta.env.DEV) watchFolder();
     const { App } = await import("./App");
     root.render(

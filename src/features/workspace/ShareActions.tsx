@@ -1,4 +1,5 @@
-import { Cloud, Laptop, Share } from "lucide-react";
+import { Cloud, Eye, Laptop, Share } from "lucide-react";
+import { viewOnly } from "@/lib/brain";
 import { extensions, hooks } from "@workmap/extensions";
 import { cloudUrl } from "@/extensions/CloudSlot";
 
@@ -7,6 +8,16 @@ import { cloudUrl } from "@/extensions/CloudSlot";
 // free build the button explains where to get it.
 export function ShareActions() {
   const CloudShare = extensions.share;
+  // Someone opening a shared link can look, not change or share.
+  if (viewOnly)
+    return (
+      <div className="share-actions">
+        <span className="share-actions-place" data-place="link" title="Anyone with this link can see this Workmap">
+          <Eye aria-hidden="true" />
+          View only
+        </span>
+      </div>
+    );
   const hosted = Boolean(hooks.hosted);
   return (
     <div className="share-actions">
