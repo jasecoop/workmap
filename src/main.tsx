@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { loadCompany } from "./lib/brain";
 import { BootMark } from "./features/magic/BootMark";
+import { hooks } from "@workmap/extensions";
 import "./index.css";
 async function start() {
   const root = ReactDOM.createRoot(document.getElementById("root")!);
@@ -13,7 +14,8 @@ async function start() {
   );
   try {
     await loadCompany();
-    if (!import.meta.env.DEV) watchFolder();
+    if (hooks.watch) hooks.watch();
+    else if (!import.meta.env.DEV) watchFolder();
     const { App } = await import("./App");
     root.render(
       <React.StrictMode>

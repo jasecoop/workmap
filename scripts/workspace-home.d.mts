@@ -2,11 +2,12 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 export type WorkspaceInfo = {
   name: string;
   description: string;
-  path: string;
-  displayPath: string;
   updated: Record<string, string>;
-  workmapFile: string;
-};
+} & (
+  | { cloud?: false; path: string; displayPath: string; workmapFile: string }
+  // A cloud workspace has no folder on this computer (ADR 0004).
+  | { cloud: true; path: null; displayPath: null; workmapFile: null }
+);
 export type LinkResult = {
   project: string;
   changes: { path: string; change: "created" | "updated" }[];

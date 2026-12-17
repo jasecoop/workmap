@@ -82,13 +82,19 @@ export function WorkspaceHome() {
           <span className="magic-greeting wh-greeting">{greeting()}</span>
           <div className="wh-name">
             <h1>{info?.name ?? companyName}</h1>
-            <span className="wh-tag">
-              <Laptop aria-hidden="true" /> Local
-            </span>
+            {info?.cloud ? (
+              <span className="wh-tag">
+                <Cloud aria-hidden="true" /> Cloud
+              </span>
+            ) : (
+              <span className="wh-tag">
+                <Laptop aria-hidden="true" /> Local
+              </span>
+            )}
           </div>
           <p>
             {info?.description}
-            {info && (
+            {info && !info.cloud && (
               <>
                 {info.description ? " " : ""}A folder on this computer:{" "}
                 <code>{info.displayPath}</code>
@@ -102,7 +108,7 @@ export function WorkspaceHome() {
           )}
         </div>
         <div className="wh-actions">
-          {info && (
+          {info && !info.cloud && (
             <button type="button" className="pd-button" onClick={openFolder}>
               Open folder
             </button>
@@ -180,10 +186,14 @@ export function WorkspaceHome() {
           </div>
         </section>
 
-        <aside className="wh-side">
-          <UseWithAi info={info} />
-          <Members />
-        </aside>
+        {/* A cloud workspace's members and AI access come with Workmap
+            Cloud's members (#47) and MCP (#50). */}
+        {!info?.cloud && (
+          <aside className="wh-side">
+            <UseWithAi info={info} />
+            <Members />
+          </aside>
+        )}
       </div>
     </section>
   );
@@ -371,7 +381,7 @@ function UseWithAi({ info }: { info: WorkspaceInfo | null }) {
               Choose project folder…
             </button>
           )}
-          {info && (
+          {info?.workmapFile && (
             <CopyButton text={info.workmapFile} label="Copy WORKMAP.md" />
           )}
         </div>

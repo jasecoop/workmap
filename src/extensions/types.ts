@@ -18,3 +18,13 @@ export type WorkmapExtensions = {
 };
 
 export type SlotName = keyof WorkmapExtensions;
+
+/** Behaviour a build can change outside the slots. */
+export type WorkmapHooks = {
+  /** True when the app is served by Workmap Cloud: the workspace lives
+   * there, not in a folder on this computer. */
+  hosted?: boolean;
+  /** Keep the open page up to date. The local build watches the folder
+   * (`/api/events`); a hosted workspace listens for its own changes. */
+  watch?: () => void;
+};

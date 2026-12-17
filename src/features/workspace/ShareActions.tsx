@@ -1,5 +1,5 @@
 import { Cloud, Laptop, Share } from "lucide-react";
-import { extensions } from "@workmap/extensions";
+import { extensions, hooks } from "@workmap/extensions";
 import { cloudUrl } from "@/extensions/CloudSlot";
 
 // Top right of a map: where this workspace lives (on this computer, or in
@@ -7,19 +7,20 @@ import { cloudUrl } from "@/extensions/CloudSlot";
 // free build the button explains where to get it.
 export function ShareActions() {
   const CloudShare = extensions.share;
+  const hosted = Boolean(hooks.hosted);
   return (
     <div className="share-actions">
       <span
         className="share-actions-place"
-        data-place={CloudShare ? "cloud" : "local"}
+        data-place={hosted ? "cloud" : "local"}
         title={
-          CloudShare
+          hosted
             ? "This workspace is in Workmap Cloud"
             : "This workspace is a folder on this computer"
         }
       >
-        {CloudShare ? <Cloud aria-hidden="true" /> : <Laptop aria-hidden="true" />}
-        {CloudShare ? "Cloud" : "Local"}
+        {hosted ? <Cloud aria-hidden="true" /> : <Laptop aria-hidden="true" />}
+        {hosted ? "Cloud" : "Local"}
       </span>
       {CloudShare ? (
         <CloudShare />
