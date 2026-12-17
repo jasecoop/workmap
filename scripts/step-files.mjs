@@ -16,8 +16,7 @@
 // The file stays the one source of truth: summaries are made from it and are
 // never edited by hand.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { cleanPath, joinPath, parentPath, storeOf } from "./workspace-store.mjs";
 
 /** The fingerprint a summary records: the first 12 hex characters of the
  * file's SHA-256 (`shasum -a 256 <file> | cut -c1-12`). */
@@ -25,16 +24,22 @@ export function fileHash(text) {
   return createHash("sha256").update(text).digest("hex").slice(0, 12);
 }
 
-const posix = (path) => path.replaceAll("\\", "/");
-
-/** The absolute path of a folder-relative path, or null when it would leave
- * the folder. */
+/** A folder-relative path, tidied, or null when it would leave the folder
+ * (or is the folder itself). */
 export function insideFolder(root, path) {
   if (typeof path !== "string" || !path.trim() || /^[\\/]|^[a-z]:/i.test(path))
     return null;
-  const base = resolve(root);
-  const file = resolve(base, path);
-  return file === base || !file.startsWith(base + sep) ? null : file;
+  const clean = within(path);
+  return clean === "." ? null : clean;
+}
+
+/** `path` tidied, or null when it would leave the folder. */
+function within(...parts) {
+  try {
+    return joinPath(...parts);
+  } catch {
+    return null;
+  }
 }
 
 /** One section's lines: from a `## <name>` heading to the next heading of the
@@ -71,28 +76,27 @@ const plain = (text) =>
  * nearest folder above it that has it (ICM writes `/_core/CONVENTIONS.md` for
  * its repository root; skills write `${CLAUDE_SKILL_DIR}/../other-skill/...`).
  * Null when it would leave the folder. */
-function locate(root, file, path) {
-  const base = resolve(root);
+function locate(store, file, path) {
   const clean = path.replace(/^\$\{?CLAUDE_SKILL_DIR\}?\//, "").replace(/^\.\//, "");
-  const inside = (target) => target === base || target.startsWith(base + sep);
-  const candidates = clean.startsWith("/") ? [] : [resolve(dirname(file), clean)];
-  for (let dir = dirname(file); ; dir = dirname(dir)) {
-    candidates.push(join(dir, clean));
-    if (dir === base || dirname(dir) === dir) break;
+  const fromTop = clean.replace(/^\/+/, "");
+  const candidates = clean.startsWith("/") ? [] : [within(parentPath(file), clean)];
+  for (let dir = parentPath(file); ; dir = parentPath(dir)) {
+    candidates.push(within(dir, fromTop));
+    if (dir === ".") break;
   }
-  const found = candidates.find((c) => inside(c) && existsSync(c));
+  const found = candidates.find((c) => c && c !== "." && store.exists(c));
   if (found) return found;
   const near = candidates[0];
-  return near && inside(near) ? near : null;
+  return near && near !== "." ? near : null;
 }
 
-function entry(root, target, written, why, scope) {
-  const exists = Boolean(target && existsSync(target));
+function entry(store, target, written, why, scope) {
+  const exists = Boolean(target && store.exists(target));
   return {
     written,
-    path: target ? posix(relative(root, target)) : null,
+    path: target,
     exists,
-    folder: exists && statSync(target).isDirectory(),
+    folder: exists && store.isDirectory(target),
     why,
     scope,
   };
@@ -103,6 +107,8 @@ function entry(root, target, written, why, scope) {
  * files the step's text names in backticks ("Load `references/x.md` when…"),
  * each with the sentence that names it as its why. */
 export function backgroundFiles(root, file, text) {
+  const store = storeOf(root);
+  file = cleanPath(file);
   const rows = section(text, "Inputs").filter((l) => l.trim().startsWith("|"));
   if (rows.length >= 2) {
     const head = cells(rows[0]).map((c) => c.toLowerCase());
@@ -119,8 +125,8 @@ export function backgroundFiles(root, file, text) {
       if (!path) continue;
       found.push(
         entry(
-          root,
-          locate(root, file, path),
+          store,
+          locate(store, file, path),
           path,
           why >= 0 ? plain(values[why] ?? "") : "",
           scope >= 0 ? plain(values[scope] ?? "") : "",
@@ -129,7 +135,7 @@ export function backgroundFiles(root, file, text) {
     }
     return found;
   }
-  const seen = new Set([resolve(file)]);
+  const seen = new Set([file]);
   const found = [];
   const sentences = text
     .replace(/```[\s\S]*?```/g, " ")
@@ -137,10 +143,10 @@ export function backgroundFiles(root, file, text) {
     .flatMap((p) => p.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z`*(])/));
   for (const sentence of sentences)
     for (const [, path] of sentence.matchAll(/`([^`\s]+\.(?:md|json|ya?ml|txt|csv|py|sh))`/g)) {
-      const target = locate(root, file, path);
-      if (!target || !existsSync(target) || seen.has(target)) continue;
+      const target = locate(store, file, path);
+      if (!target || !store.exists(target) || seen.has(target)) continue;
       seen.add(target);
-      found.push(entry(root, target, path, plain(sentence).slice(0, 240), "Named in the step"));
+      found.push(entry(store, target, path, plain(sentence).slice(0, 240), "Named in the step"));
     }
   return found;
 }
@@ -203,16 +209,14 @@ const firstPath = (text) =>
 
 /** Where a path the step writes lands. A path starting with `./` is in the
  * project the agent runs in (a business's `./brand/` folder), not this one. */
-function outputEntry(root, file, written, format = "") {
+function outputEntry(file, written, format = "") {
   const clean = written.replace(/^\$\{?CLAUDE_SKILL_DIR\}?\//, "");
   const project = clean.startsWith("./");
-  const target = project ? null : resolve(dirname(file), clean);
-  const inside =
-    target && (target === resolve(root) || target.startsWith(resolve(root) + sep));
+  const target = project || clean.startsWith("/") ? null : within(parentPath(file), clean);
   return {
     written,
     name: clean.replace(/\/$/, "").split("/").at(-1) + (clean.endsWith("/") ? "/" : ""),
-    path: project ? clean.replace(/^\.\//, "") : inside ? posix(relative(root, target)) : null,
+    path: project ? clean.replace(/^\.\//, "") : target,
     project,
     format: plain(format),
   };
@@ -221,12 +225,13 @@ function outputEntry(root, file, written, format = "") {
 /** What a step produces: its `## Outputs` table (Artifact, Location, Format),
  * or else the files its text says it writes or saves. */
 export function stepOutputs(root, file, text) {
+  file = cleanPath(file);
   const rows = table(text, "Outputs");
   if (rows.length)
     return rows.flatMap((row) => {
       const path = firstPath(column(row, /location|file|path/));
       return path
-        ? [{ ...outputEntry(root, file, path, column(row, /format/)), artifact: plain(column(row, /artifact|name/)) }]
+        ? [{ ...outputEntry(file, path, column(row, /format/)), artifact: plain(column(row, /artifact|name/)) }]
         : [];
     });
   const found = new Map();
@@ -239,7 +244,7 @@ export function stepOutputs(root, file, text) {
     for (const [, path] of sentence.matchAll(/`(\.?\/?[^`\s]+(?:\.(?:md|json|ya?ml|txt|csv|html|tsx?)|\/))`/g))
       // A skill writes into the project it runs in, never into its own folder.
       if (!found.has(path))
-        found.set(path, { ...outputEntry(root, file, path.startsWith("./") ? path : `./${path}`), written: path, artifact: "" });
+        found.set(path, { ...outputEntry(file, path.startsWith("./") ? path : `./${path}`), written: path, artifact: "" });
   }
   return [...found.values()];
 }
@@ -252,6 +257,7 @@ export function stepOutputs(root, file, text) {
  * aren't in the folder are matched to the earlier steps whose outputs they
  * are, so the map can show what each step hands to the next. */
 export function readStepFiles(root, processes) {
+  const store = storeOf(root);
   const result = {};
   const all = [];
   for (const process of processes)
@@ -264,12 +270,12 @@ export function readStepFiles(root, processes) {
         if (t.file == null) continue;
         const where = `“${t.title}” in ${process.id}`;
         const [path, anchor] = splitFile(t.file);
-        const file = insideFolder(root, path);
+        const file = insideFolder(store, path);
         if (!file)
           throw Error(`${where}: file ${path} must be a path inside the folder.`);
-        if (!existsSync(file) || !statSync(file).isFile())
+        if (!store.isFile(file))
           throw Error(`${where}: file ${path} was not found in the folder.`);
-        const whole = readFileSync(file, "utf8");
+        const whole = store.read(file);
         const text = anchor ? headingSection(whole, anchor) : whole;
         if (text === null)
           throw Error(`${where}: ${path} has no heading starting “${anchor}”.`);
@@ -277,14 +283,14 @@ export function readStepFiles(root, processes) {
         const of = t.summary?.of;
         const info = {
           file: t.file,
-          path: posix(relative(root, file)),
+          path: file,
           section: anchor,
           text,
           lines: text.split(/\r?\n/).length,
           hash,
           summary: !t.summary ? "none" : of === hash ? "fresh" : "stale",
-          background: backgroundFiles(root, file, text).map((b) => ({ ...b, from: [] })),
-          outputs: stepOutputs(root, file, text).map((o) => ({ ...o, usedBy: [] })),
+          background: backgroundFiles(store, file, text).map((b) => ({ ...b, from: [] })),
+          outputs: stepOutputs(store, file, text).map((o) => ({ ...o, usedBy: [] })),
           steps: processSteps(text, Boolean(anchor)),
         };
         (result[process.id] ??= {})[`${c.id}/${t.id}`] = info;
@@ -358,16 +364,18 @@ export function revealMiddleware(rootOf) {
     } catch (error) {
       return send(400, { error: error.message });
     }
-    const file = insideFolder(root, splitFile(url.searchParams.get("path") ?? "")[0]);
-    if (!file || !existsSync(file))
+    const store = storeOf(root);
+    const path = insideFolder(store, splitFile(url.searchParams.get("path") ?? "")[0]);
+    if (!path || !store.exists(path) || !store.absolute)
       return send(404, { error: "That file isn't in this folder." });
+    const file = store.absolute(path);
     const { spawn } = await import("node:child_process");
     const [command, args] =
       process.platform === "darwin"
         ? ["open", ["-R", file]]
         : process.platform === "win32"
           ? ["explorer", [`/select,${file}`]]
-          : ["xdg-open", [dirname(file)]];
+          : ["xdg-open", [store.absolute(parentPath(path))]];
     const child = spawn(command, args, { stdio: "ignore", detached: true });
     child.on("error", () =>
       send(501, { error: "This computer has no file manager to open.", file }),

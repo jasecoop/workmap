@@ -2,16 +2,6 @@
 // only plain files under the folder root; symlinks and paths that escape the
 // root are refused.
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseDocument } from "yaml";
 import { documentReferences } from "../src/lib/entity-references.mjs";
 import {
@@ -19,37 +9,34 @@ import {
   workspaceLayout,
   workspacePath,
 } from "./workspace-layout.mjs";
+import { joinPath, storeOf } from "./workspace-store.mjs";
 
 const fail = (message) => {
   throw new Error(message);
 };
-export function safeFile(root, path) {
-  path = workspacePath(root, path);
-  const base = resolve(root),
-    full = resolve(base, path);
-  if (!full.startsWith(base + sep))
+/** A logical path's place in the folder (older layouts map to newer
+ * folders), checked to stay inside it. */
+export function folderPath(root, path) {
+  const mapped = workspacePath(root, path);
+  if (/^[\\/]|^[a-z]:/i.test(mapped) || mapped.split(/[\\/]/).includes(".."))
     fail("Path must stay inside the company workspace.");
-  let cursor = base;
-  for (const part of relative(base, full).split(sep)) {
-    cursor = join(cursor, part);
-    try {
-      if (lstatSync(cursor).isSymbolicLink())
-        fail("Symlinked workspace files are not supported.");
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
-  }
-  return full;
+  return joinPath(mapped);
 }
-const read = (root, path) => readFileSync(safeFile(root, path), "utf8");
+/** The absolute path of a file in a folder on disk (disk stores only). */
+export function safeFile(root, path) {
+  const store = storeOf(root);
+  if (!store.absolute) fail("This workspace has no folder on disk.");
+  return store.absolute(folderPath(store, path));
+}
+const read = (root, path) => storeOf(root).read(folderPath(root, path));
 export function listFiles(root, folder) {
-  const dir = folder === "." ? root : safeFile(root, folder);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
+  const store = storeOf(root);
+  const dir = folder === "." ? "." : folderPath(store, folder);
+  return store
+    .list(dir)
     .flatMap((e) => {
       const path = `${folder}/${e.name}`;
-      safeFile(root, path);
-      return e.isDirectory() ? listFiles(root, path) : [path];
+      return e.directory ? listFiles(store, path) : [path];
     })
     .sort();
 }
@@ -73,8 +60,9 @@ export function entrySources(root) {
         ].filter((p) => p.endsWith(".md"))
       : []),
   ];
+  const store = storeOf(root);
   return paths
-    .filter((p) => existsSync(safeFile(root, p)))
+    .filter((p) => store.exists(folderPath(store, p)))
     .map((path) => ({ path: workspacePath(root, path), raw: read(root, path) }));
 }
 function frontmatter(raw, label) {
@@ -88,10 +76,10 @@ function frontmatter(raw, label) {
 // The folder's identity, from config.md (or company.md). A folder without one
 // still opens; its name falls back to the folder name.
 export function folderIdentity(root) {
-  const path = configurationPath(root);
-  const file = safeFile(root, "company.md");
-  const data = existsSync(file) ? frontmatter(read(root, "company.md"), path) : {};
-  const fallback = resolve(root).split(sep).filter(Boolean).at(-1) ?? "business";
+  const store = storeOf(root);
+  const path = configurationPath(store);
+  const data = store.isFile(folderPath(store, "company.md")) ? frontmatter(read(store, "company.md"), path) : {};
+  const fallback = store.name || "business";
   return {
     company: typeof data.id === "string" ? data.id : fallback,
     name: typeof data.title === "string" ? data.title : fallback,
@@ -109,12 +97,10 @@ export function agentState(root, brain) {
   };
 }
 export function writeIfChanged(root, path, content) {
-  const file = safeFile(root, path);
-  if (existsSync(file) && readFileSync(file, "utf8") === content) return;
-  mkdirSync(dirname(file), { recursive: true });
-  const temp = safeFile(root, path + ".tmp");
-  writeFileSync(temp, content);
-  renameSync(temp, file);
+  const store = storeOf(root);
+  const file = folderPath(store, path);
+  if (store.isFile(file) && store.read(file) === content) return;
+  store.write(file, content);
 }
 
 export const packetLimit = 24000;

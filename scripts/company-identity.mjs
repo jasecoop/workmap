@@ -1,11 +1,10 @@
 // Rename a registered company: change the `title` in its config.md (or
 // company.md in an unmigrated workspace) and nothing else. The company ID and
 // registry path never change. See docs/workspace-configuration.md.
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { parse } from "yaml";
 import { companyRoot } from "./companies.mjs";
 import { configurationPath } from "./workspace-layout.mjs";
+import { storeOf } from "./workspace-store.mjs";
 
 export class IdentityError extends Error {
   constructor(message, status = 400) {
@@ -37,10 +36,11 @@ function yamlTitle(title) {
 
 export function renameCompany(root, id, value) {
   const title = validTitle(value);
-  const file = join(root, configurationPath(root));
+  const store = storeOf(root);
+  const file = configurationPath(store);
   let raw;
   try {
-    raw = readFileSync(file, "utf8");
+    raw = store.read(file);
   } catch {
     throw new IdentityError("This company has no configuration file.", 404);
   }
@@ -62,8 +62,7 @@ export function renameCompany(root, id, value) {
   if (parse(nextYaml)?.title !== title || parse(nextYaml)?.id !== id)
     throw new IdentityError("The company configuration is invalid.");
   const next = raw.replace(yaml, () => nextYaml);
-  writeFileSync(file + ".tmp", next);
-  renameSync(file + ".tmp", file);
+  store.write(file, next);
   return { id, name: title };
 }
 

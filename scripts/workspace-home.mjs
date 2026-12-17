@@ -2,19 +2,11 @@
 // (where it is, what it's for, when each Workmap last changed), and linking
 // another project to it with WORKMAP.md so the AI there can find the
 // Workmaps. Local only: the browser never sees a path it didn't ask for.
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
-import { parse } from "yaml";
 import { companyRoot } from "./companies.mjs";
-import { configurationPath } from "./workspace-layout.mjs";
+import { workspaceSummary } from "./workspace-summary.mjs";
 
 /** A path as people read it: the home folder written as ~. */
 export function displayPath(path, home = homedir()) {
@@ -25,57 +17,16 @@ export function displayPath(path, home = homedir()) {
   return full;
 }
 
-const splitFrontmatter = (raw) => {
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/);
-  if (!match) return [{}, raw];
-  try {
-    const data = parse(match[1]);
-    return [data && typeof data === "object" ? data : {}, match[2]];
-  } catch {
-    return [{}, match[2]];
-  }
-};
-
-/** One line saying what the workspace is for: its `summary`, or the first
- * paragraph under its title. */
-function describe(meta, body) {
-  for (const key of ["summary", "description"])
-    if (typeof meta[key] === "string" && meta[key].trim()) return meta[key].trim();
-  const paragraph = body
-    .split(/\r?\n\s*\r?\n/)
-    .map((p) => p.trim())
-    .find((p) => p && !p.startsWith("#"));
-  if (!paragraph) return "";
-  // The first sentence: the page has room for one line.
-  const text = paragraph.replace(/\s+/g, " ");
-  return text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text;
-}
-
 /** The folder's name, description and path, and when each process file last
  * changed (by its source path). */
 export function workspaceInfo(root) {
-  const config = join(root, configurationPath(root));
-  const [meta, body] = existsSync(config)
-    ? splitFrontmatter(readFileSync(config, "utf8"))
-    : [{}, ""];
-  const updated = {};
-  const processes = join(root, "processes");
-  if (existsSync(processes))
-    for (const entry of readdirSync(processes, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      const file = join(processes, entry.name, "process.md");
-      if (existsSync(file))
-        updated[`processes/${entry.name}/process.md`] = statSync(file).mtime.toISOString();
-    }
-  const name = typeof meta.title === "string" ? meta.title : basename(resolve(root));
+  const summary = workspaceSummary(root);
   return {
-    name,
-    description: describe(meta, body),
+    ...summary,
     path: resolve(root),
     displayPath: displayPath(root),
-    updated,
     // What "Copy WORKMAP.md" puts on the clipboard.
-    workmapFile: workmapMarkdown(root, name),
+    workmapFile: workmapMarkdown(root, summary.name),
   };
 }
 

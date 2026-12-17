@@ -10,19 +10,9 @@
 // in the folder that point inside the moved folder, and relative Markdown
 // links in the moved files. Both are rewritten. If the folder doesn't
 // compile afterwards, everything is put back.
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmdirSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { dirname, join, posix, relative, sep } from "node:path";
-import { readBrain } from "./compile-brain.mjs";
+import { readWorkspace as readBrain } from "./read-brain.mjs";
 import { rebaseMarkdownLinks } from "./markdown-paths.mjs";
+import { joinPath, parentPath, storeOf } from "./workspace-store.mjs";
 
 class MoveError extends Error {
   constructor(message, status = 400) {
@@ -31,16 +21,16 @@ class MoveError extends Error {
   }
 }
 
-const slash = (p) => p.split(sep).join("/");
+const slash = (p) => p.replaceAll("\\", "/");
 const folderOf = (source) =>
-  /(^|\/)process\.md$/.test(slash(source)) ? posix.dirname(slash(source)) : null;
+  /(^|\/)process\.md$/.test(slash(source)) ? parentPath(slash(source)) : null;
+const basename = (path) => path.split("/").at(-1);
 
-function markdownFiles(dir, out = []) {
-  if (!existsSync(dir)) return out;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+function markdownFiles(store, dir, out = []) {
+  for (const entry of store.list(dir)) {
     if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) markdownFiles(path, out);
+    const path = joinPath(dir, entry.name);
+    if (entry.directory) markdownFiles(store, path, out);
     else if (entry.name.endsWith(".md")) out.push(path);
   }
   return out;
@@ -65,12 +55,12 @@ function destination(brain, moving, to) {
 
 /** Rewrite `old/…` to `new/…` in step `file:` lines (YAML), and the
  * relative links in files that moved. */
-function rewritePaths(root, from, to, movedFiles) {
+function rewritePaths(store, from, to, movedFiles) {
   const changed = new Map();
   const prefix = (value) =>
     value === from || value.startsWith(`${from}/`) ? to + value.slice(from.length) : null;
-  for (const file of markdownFiles(join(root, "processes"))) {
-    const raw = readFileSync(file, "utf8");
+  for (const file of markdownFiles(store, "processes")) {
+    const raw = store.read(file);
     const next = raw.replace(
       /^(\s*file:\s*)(["']?)([^"'\n#]+)((?:#[^"'\n]*)?)\2\s*$/gm,
       (line, key, quote, path, anchor) => {
@@ -82,20 +72,21 @@ function rewritePaths(root, from, to, movedFiles) {
   }
   // A moved file's relative links still point where they did.
   for (const [oldRel, newRel] of movedFiles) {
-    const file = join(root, newRel);
-    const raw = changed.get(file)?.after ?? readFileSync(file, "utf8");
+    const file = newRel;
+    const raw = changed.get(file)?.after ?? store.read(file);
     const next = rebaseMarkdownLinks(raw, oldRel, newRel);
     if (next !== raw)
       changed.set(file, { before: changed.get(file)?.before ?? raw, after: next });
   }
-  for (const [file, { after }] of changed) writeFileSync(file, after);
+  for (const [file, { after }] of changed) store.write(file, after);
   return changed;
 }
 
 /** Move one Workmap's folder under another Workmap (or one of its
  * sub-processes), or to the top level when `to` is null. */
 export function moveWorkmap({ id, to = null, revision }, root) {
-  const brain = readBrain(root);
+  const store = storeOf(root);
+  const brain = readBrain(store);
   if (revision !== undefined && revision !== brain.revision)
     throw new MoveError(
       "The folder has changed since this page loaded. Reload, then drag again.",
@@ -109,36 +100,32 @@ export function moveWorkmap({ id, to = null, revision }, root) {
   const parent = destination(brain, moving, to);
   if (parent === from || parent.startsWith(`${from}/`))
     throw new MoveError("A Workmap can't go inside itself or one of its own Workmaps.");
-  const dest = `${parent}/${posix.basename(from)}`;
+  const dest = `${parent}/${basename(from)}`;
   if (dest === from) return { moved: false, from, to: dest, revision: brain.revision };
-  if (existsSync(join(root, dest)))
+  if (store.exists(dest))
     throw new MoveError(`There's already a folder at ${dest}. Rename one of them first.`, 409);
 
-  const movedFiles = markdownFiles(join(root, from)).map((f) => {
-    const rel = slash(relative(root, f));
-    return [rel, dest + rel.slice(from.length)];
-  });
-  mkdirSync(join(root, parent), { recursive: true });
-  renameSync(join(root, from), join(root, dest));
+  const movedFiles = markdownFiles(store, from).map((rel) => [rel, dest + rel.slice(from.length)]);
+  store.rename(from, dest);
   let changed = new Map();
   try {
-    changed = rewritePaths(root, from, dest, movedFiles);
-    const after = readBrain(root);
+    changed = rewritePaths(store, from, dest, movedFiles);
+    const after = readBrain(store);
     // An empty sub-process folder left behind is tidied away.
-    let left = dirname(join(root, from));
+    let left = parentPath(from);
     while (
-      slash(relative(root, left)).startsWith("processes/") &&
-      statSync(left).isDirectory() &&
-      !readdirSync(left).length
+      left.startsWith("processes/") &&
+      store.isDirectory(left) &&
+      !store.list(left).length
     ) {
-      rmdirSync(left);
-      left = dirname(left);
+      store.remove(left);
+      left = parentPath(left);
     }
     return { moved: true, from, to: dest, revision: after.revision };
   } catch (error) {
     for (const [file, { before }] of changed)
-      if (existsSync(file)) writeFileSync(file, before);
-    renameSync(join(root, dest), join(root, from));
+      if (store.exists(file)) store.write(file, before);
+    store.rename(dest, from);
     throw new MoveError(`Moving ${moving.title} would break the folder, so nothing changed: ${error.message}`);
   }
 }

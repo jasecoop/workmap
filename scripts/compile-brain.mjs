@@ -1,16 +1,13 @@
-import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
   renameSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { agentState, entrySources } from "./workspace-files.mjs";
-import { readStepFiles } from "./step-files.mjs";
+import { readWorkspace } from "./read-brain.mjs";
 
 export const sourceRoot = fileURLToPath(
   new URL("../content/footwear-example/", import.meta.url),
@@ -18,64 +15,9 @@ export const sourceRoot = fileURLToPath(
 const outputPath = fileURLToPath(
   new URL("../src/generated/brain.json", import.meta.url),
 );
-import { compileDocuments } from "./brain-model.mjs";
-import { readableStatePath, workspaceLayout, workspacePath } from "./workspace-layout.mjs";
-function files(dir) {
-  return readdirSync(dir, { withFileTypes: true })
-    .flatMap((entry) =>
-      entry.isDirectory()
-        ? files(join(dir, entry.name))
-        : [join(dir, entry.name)],
-    )
-    .sort();
-}
+/** The map for a workspace: a folder path or a store (see read-brain.mjs). */
 export function readBrain(root = sourceRoot) {
-  const modern = workspaceLayout(root).version === 2;
-  const collect = (folder) => existsSync(join(root, folder)) ? files(join(root, folder)) : [];
-  const resources = modern ? ["tools", "skills", "assets"].flatMap(type => {
-    const dir = join(root, "resources", type);
-    return existsSync(dir) ? readdirSync(dir, { withFileTypes: true })
-      .filter(e => e.isFile() && e.name.endsWith(".md") && !["CONTEXT.md", "README.md", "AGENTS.md", "_index.md"].includes(e.name))
-      .map(e => join(dir, e.name)) : [];
-  }) : collect("tools");
-  const sourceFiles = [
-    ...(existsSync(join(root, "overview.md"))
-      ? [join(root, "overview.md")]
-      : []),
-    ...(modern ? [] : collect("business-map")),
-    ...["processes", "people", workspacePath(root, "_shared/agents/profiles"), "intelligence/sources"].flatMap(collect),
-    ...resources,
-  ]
-    .sort()
-    .filter((file) => file.endsWith(".md"))
-    .map((file) => ({
-      source: relative(root, file).replaceAll("\\", "/"),
-      raw: readFileSync(file, "utf8"),
-    }));
-  // The saved layout is optional: without it the map is laid out on a grid.
-  const viewPath = join(root, readableStatePath(root, "views/business-map.json"));
-  const viewRaw = existsSync(viewPath)
-    ? readFileSync(viewPath, "utf8")
-    : '{"groups":{},"objects":{}}';
-  const brain = compileDocuments(sourceFiles, JSON.parse(viewRaw));
-  const documents = brain.documents;
-  const revision = createHash("sha256")
-    .update(
-      documents.map((d) => d.source + "\n" + d.raw).join("\n") +
-        "\n" +
-        viewRaw +
-        "\n" +
-        entrySources(root)
-          .map((d) => d.path + "\n" + d.raw)
-          .join("\n"),
-    )
-    .digest("hex");
-  brain.revision = revision;
-  brain.layoutVersion = modern ? 2 : 1;
-  brain.agent = agentState(root, brain);
-  // Each step's instructions file, read fresh (never copied into the process).
-  brain.stepFiles = readStepFiles(root, brain.processes);
-  return brain;
+  return readWorkspace(root);
 }
 export function compileBrain(root = sourceRoot, output = outputPath) {
   const brain = readBrain(root);

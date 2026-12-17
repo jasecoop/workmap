@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readBrain } from "./compile-brain.mjs";
+import { memoryStore } from "./workspace-store.mjs";
 import {
   backgroundFiles,
   fileHash,
@@ -196,9 +197,9 @@ test("a summary needs a file and a fingerprint", () => {
 test("paths outside the folder are refused, and parsing needs no folder", () => {
   assert.equal(insideFolder("/a/b", "../c.md"), null);
   assert.equal(insideFolder("/a/b", "/etc/passwd"), null);
-  assert.equal(insideFolder("/a/b", "c/d.md"), "/a/b/c/d.md");
+  assert.equal(insideFolder("/a/b", "c/d.md"), "c/d.md");
   assert.deepEqual(processSteps("# No process here\n"), []);
-  assert.deepEqual(backgroundFiles("/a", "/a/x.md", "No inputs"), []);
+  assert.deepEqual(backgroundFiles(memoryStore(), "x.md", "No inputs"), []);
 });
 
 const skill = `# Positioning
@@ -262,11 +263,11 @@ test("a missing section is refused", () => {
 
 test("a step's outputs come from its Outputs table, or the files its text says it writes", () => {
   assert.deepEqual(
-    stepOutputs("/r", "/r/s/01/CONTEXT.md", stage).map((o) => [o.path, o.artifact, o.format]),
+    stepOutputs(memoryStore(), "s/01/CONTEXT.md", stage).map((o) => [o.path, o.artifact, o.format]),
     [["s/01/output/brief.md", "Brief", "Markdown"]],
   );
   assert.deepEqual(
-    stepOutputs("/r", "/r/s/SKILL.md", skill + "\nOn selection, write `./brand/positioning.md`.\n").map((o) => [o.path, o.project]),
+    stepOutputs(memoryStore(), "s/SKILL.md", skill + "\nOn selection, write `./brand/positioning.md`.\n").map((o) => [o.path, o.project]),
     [["brand/positioning.md", true]],
   );
 });
