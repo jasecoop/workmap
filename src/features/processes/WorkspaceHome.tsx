@@ -24,6 +24,10 @@ import type {
 } from "../../../scripts/workspace-home.mjs";
 import "./process-details.css";
 import "./workspace-home.css";
+import { greeting } from "../magic/MagicLayer";
+import { processFreshClass } from "../magic/freshness";
+import { firstView } from "../magic/motion";
+import { Tick } from "../magic/Tick";
 
 const api = (path: string) =>
   `/api/workspace${path}?company=${encodeURIComponent(companyId)}`;
@@ -70,9 +74,12 @@ export function WorkspaceHome() {
   };
 
   return (
-    <section className="workspace-home">
+    <section
+      className={`workspace-home ${firstView("home") ? "magic-reveal-home" : ""}`}
+    >
       <header className="wh-header">
         <div className="wh-title">
+          <span className="magic-greeting wh-greeting">{greeting()}</span>
           <div className="wh-name">
             <h1>{info?.name ?? companyName}</h1>
             <span className="wh-tag">
@@ -114,7 +121,11 @@ export function WorkspaceHome() {
         <section className="wh-maps" aria-labelledby="wh-maps-title">
           <h2 className="wh-section-title" id="wh-maps-title">
             {empty ? "Example to explore" : "Workmaps"}
-            {!empty && <span>{maps.length}</span>}
+            {!empty && (
+              <span>
+                <Tick id="workmaps-count" value={maps.length} />
+              </span>
+            )}
           </h2>
           <div className="wh-grid" data-tour="work-maps">
             {/* The top-level Workmaps, like folders: ones nested in another's
@@ -139,7 +150,11 @@ export function WorkspaceHome() {
                 const updated =
                   "source" in process && info?.updated[process.source];
                 return (
-                  <a key={node.key} className="wh-card" href={node.href}>
+                  <a
+                    key={node.key}
+                    className={`wh-card ${empty ? "" : processFreshClass(process.id)}`}
+                    href={node.href}
+                  >
                     <MapPreview process={process} seed={node.key} />
                     <span className="wh-card-text">
                       <span className="wh-card-name">
@@ -148,7 +163,8 @@ export function WorkspaceHome() {
                         {empty && <span className="wh-badge">Example</span>}
                       </span>
                       <span className="wh-card-meta">
-                        {steps} {steps === 1 ? "step" : "steps"}
+                        <Tick id={`steps:${node.key}`} value={steps} />{" "}
+                        {steps === 1 ? "step" : "steps"}
                         {updated && ` · Updated ${updatedLabel(updated)}`}
                       </span>
                     </span>

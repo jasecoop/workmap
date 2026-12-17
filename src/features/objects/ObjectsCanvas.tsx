@@ -29,6 +29,8 @@ import {
 import "./objects.css";
 import { WorkspaceNote } from "../workspace/WorkspaceNote";
 import { snapPoint } from "../diagram/geometry.mjs";
+import { glide } from "../magic/motion";
+import { Tick } from "../magic/Tick";
 
 function snapLayout(layout: Layout): Layout {
   return Object.fromEntries(
@@ -81,6 +83,7 @@ function ObjectsCanvasContent() {
   const [showAll, setShowAll] = useState(true);
   const [saved, setSaved] = useState("Saved on this device");
   const [previousLayout, setPreviousLayout] = useState<Layout | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const flow = useRef<{
     fitView: (options?: {
       padding?: number;
@@ -151,6 +154,7 @@ function ObjectsCanvasContent() {
   }
 
   function tidy() {
+    glide(stageRef.current);
     setPreviousLayout(layout);
     const defaults = gridLayout(defaultLayout());
     setLayout({
@@ -188,7 +192,9 @@ function ObjectsCanvasContent() {
       <header className="objects-heading veroni-page-heading">
         <div className="veroni-page-title">
           <h1>Map</h1>
-          <span>{objects.length} objects</span>
+          <span>
+            <Tick id="objects-count" value={objects.length} /> objects
+          </span>
         </div>
         <div className="objects-toolbar">
           <ChoiceSelect
@@ -251,6 +257,7 @@ function ObjectsCanvasContent() {
       </header>
       <div
         className="objects-stage veroni-surface"
+        ref={stageRef}
         role="region"
         aria-label="Business Map"
       >
@@ -284,6 +291,7 @@ function ObjectsCanvasContent() {
               variant="ghost"
               size="sm"
               onClick={() => {
+                glide(stageRef.current);
                 setLayout(previousLayout);
                 setPreviousLayout(null);
                 requestAnimationFrame(() => requestAnimationFrame(fit));

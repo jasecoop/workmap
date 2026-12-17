@@ -22,6 +22,11 @@ import {
 } from "@/components/ui/sheet";
 import { EditorButton, openDefinitionEditor } from "../editor/DefinitionEditor";
 import {
+  mentionedPeople,
+  mentionedTools,
+  Suggestions,
+} from "../magic/Suggestions";
+import {
   BlocksHeader,
   BlocksToolbar,
   DepartmentTag,
@@ -220,6 +225,17 @@ export function Directory({
           <button type="button" onClick={add}>
             Add your first {noun}
           </button>
+          <Suggestions
+            items={
+              kind === "people"
+                ? mentionedPeople()
+                : kind === "tools"
+                  ? mentionedTools()
+                  : []
+            }
+            noun={noun}
+            onAdd={add}
+          />
         </div>
       ) : !shown.length ? (
         <div className="blocks-empty">

@@ -1,0 +1,619 @@
+/* Small moments of magic. 150–900 ms, ease-out, nothing loops except the
+   loading mark. Each is removed under prefers-reduced-motion (bottom). */
+:root {
+  --magic-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --magic-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --magic-fresh: oklch(0.62 0.17 262);
+  --magic-done: oklch(0.63 0.16 150);
+}
+
+/* ---------- The map draws itself (first view this session) ---------- */
+.magic-reveal .react-flow__node .diagram-card-surface,
+.magic-reveal .react-flow__node .map-group {
+  animation: magic-settle 460ms var(--magic-ease) backwards;
+  animation-delay: calc(var(--magic-order, 0) * 40ms + 60ms);
+}
+.magic-reveal .react-flow__edge-path {
+  animation: magic-draw 900ms cubic-bezier(0.45, 0, 0.2, 1) 320ms backwards;
+}
+.magic-reveal .react-flow__edge marker,
+.magic-reveal .react-flow__edge-textwrapper,
+.magic-reveal .react-flow__edgelabel-renderer {
+  animation: magic-fade 300ms ease-out 900ms backwards;
+}
+@keyframes magic-settle {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@keyframes magic-draw {
+  from {
+    stroke-dasharray: 3000;
+    stroke-dashoffset: 3000;
+  }
+  to {
+    stroke-dasharray: 3000;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes magic-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Drilling in and out zooms ---------- */
+.magic-drill-in {
+  animation: magic-drill-in 540ms var(--magic-ease);
+}
+.magic-drill-out {
+  animation: magic-drill-out 540ms var(--magic-ease);
+}
+@keyframes magic-drill-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+@keyframes magic-drill-out {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+/* ---------- Leaving a map: it fades back before the next draws in ---------- */
+.magic-leave {
+  pointer-events: none;
+  animation: magic-leave 200ms ease-in forwards;
+}
+@keyframes magic-leave {
+  to {
+    opacity: 0;
+    transform: scale(1.03);
+    filter: blur(1px);
+  }
+}
+
+/* ---------- Zoom levels crossfade ---------- */
+.magic-level-shift .react-flow__node .diagram-card-surface {
+  animation: magic-settle 420ms var(--magic-ease) backwards;
+}
+.magic-level-shift .react-flow__node .map-group,
+.magic-level-shift .object-properties {
+  animation: magic-fade 380ms ease-out backwards;
+}
+
+/* ---------- Tidy glides ---------- */
+.magic-glide .react-flow__node {
+  transition: transform 560ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- A step lights its path on hover ---------- */
+.veroni-canvas .react-flow__node,
+.veroni-canvas .react-flow__edge {
+  transition: opacity 180ms ease-out;
+}
+.magic-tracing .react-flow__node:not(.magic-lit) {
+  opacity: 0.32;
+}
+.magic-tracing .react-flow__edge:not(.magic-lit) {
+  opacity: 0.12;
+}
+.magic-tracing .react-flow__edge.magic-lit .react-flow__edge-path {
+  stroke-width: 2.25px;
+}
+
+/* ---------- Changed in the files: a soft glow and a quiet dot ---------- */
+.react-flow__node.magic-fresh .diagram-card-surface,
+.object-card.magic-fresh {
+  animation: magic-glow 1300ms ease-out 500ms 2;
+}
+.react-flow__node.magic-fresh-added .diagram-card-surface,
+.object-card.magic-fresh-added {
+  animation:
+    magic-materialise 700ms var(--magic-ease) 300ms backwards,
+    magic-glow 1300ms ease-out 900ms 2;
+}
+.react-flow__node.magic-fresh::after,
+.object-card.magic-fresh::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -4px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--magic-fresh);
+  box-shadow: 0 0 0 2px var(--background);
+  pointer-events: none;
+  animation: magic-pop 420ms var(--magic-spring) 500ms backwards;
+}
+.object-card.magic-fresh {
+  position: relative;
+}
+/* A drafted step types itself in. */
+.react-flow__node.magic-fresh-added .process-map-title,
+.object-card.magic-fresh-added .object-title-link {
+  animation: magic-type 900ms steps(24, end) 700ms backwards;
+}
+@keyframes magic-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--magic-fresh) 45%, transparent);
+  }
+  45% {
+    box-shadow: 0 0 0 7px
+      color-mix(in srgb, var(--magic-fresh) 18%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px
+      color-mix(in srgb, var(--magic-fresh) 0%, transparent);
+  }
+}
+@keyframes magic-materialise {
+  from {
+    opacity: 0.25;
+    filter: saturate(0) blur(1px);
+    transform: scale(0.96);
+  }
+}
+@keyframes magic-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes magic-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+/* ---------- A map becomes complete: one pulse along the path ---------- */
+.react-flow__node.magic-complete .diagram-card-surface {
+  animation: magic-complete 900ms ease-out backwards;
+  animation-delay: calc(var(--magic-step, 0) * 110ms);
+}
+.react-flow__edge.magic-complete .react-flow__edge-path {
+  animation: magic-complete-edge 900ms ease-out;
+  animation-delay: calc(var(--magic-step, 0) * 110ms + 60ms);
+}
+@keyframes magic-complete {
+  40% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--magic-done) 30%, transparent);
+    transform: scale(1.03);
+  }
+}
+@keyframes magic-complete-edge {
+  40% {
+    stroke: var(--magic-done);
+    stroke-width: 2.5px;
+  }
+}
+
+/* ---------- Notices ---------- */
+.magic-notices {
+  position: fixed;
+  z-index: 60;
+  top: 72px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: min(340px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.magic-notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 10px 30px -14px
+    color-mix(in srgb, var(--foreground) 40%, transparent);
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: auto;
+  animation: magic-notice-in 360ms var(--magic-ease);
+}
+.magic-notice.is-leaving {
+  animation: magic-notice-out 220ms ease-in forwards;
+}
+.magic-notice-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--magic-fresh) 12%, var(--card));
+  color: var(--magic-fresh);
+}
+.magic-notice-saved .magic-notice-icon,
+.magic-notice-complete .magic-notice-icon {
+  background: color-mix(in srgb, var(--magic-done) 14%, var(--card));
+  color: var(--magic-done);
+}
+.magic-notice-saved .magic-notice-icon svg {
+  animation: magic-pop 420ms var(--magic-spring) 120ms backwards;
+}
+.magic-notice-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 3px;
+}
+.magic-notice-body strong {
+  font-weight: 600;
+}
+.magic-notice-body > span {
+  color: var(--muted-foreground);
+}
+.magic-notice-file {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.magic-notice-more {
+  font-size: 12px;
+}
+.magic-notice-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.magic-notice-close:hover {
+  background: var(--muted);
+}
+@keyframes magic-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+@keyframes magic-notice-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- Filled-in gaps ---------- */
+.magic-filled {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--magic-done);
+  color: white;
+  vertical-align: 1px;
+  animation: magic-pop 480ms var(--magic-spring) 400ms backwards;
+}
+
+/* ---------- Counts ---------- */
+.magic-tick {
+  font-variant-numeric: tabular-nums;
+}
+.magic-tick.is-ticking {
+  color: var(--magic-fresh);
+  transition: color 300ms ease-out;
+}
+
+/* ---------- Suggestions in empty directories ---------- */
+.magic-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  text-align: left;
+}
+.magic-suggestions p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.magic-suggestions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.magic-suggestions li {
+  animation: magic-settle 380ms var(--magic-ease) backwards;
+  animation-delay: calc(var(--magic-order, 0) * 60ms + 120ms);
+}
+.magic-suggestions button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 12px 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 13px;
+  text-align: left;
+  transition:
+    border-color 150ms ease-out,
+    background 150ms ease-out;
+}
+.magic-suggestions button:hover {
+  border-color: color-mix(in srgb, var(--foreground) 30%, var(--border));
+  background: var(--muted);
+}
+.magic-suggestions button span {
+  display: flex;
+  flex-direction: column;
+  line-height: 16px;
+}
+.magic-suggestions small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+/* ---------- Greeting ---------- */
+.magic-greeting {
+  animation: magic-fade 500ms ease-out backwards;
+}
+
+/* ---------- The Workmap mark draws itself while loading ---------- */
+.magic-boot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 100dvh;
+  padding: 32px 16px;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  text-align: center;
+}
+.magic-boot-mark {
+  margin-bottom: 14px;
+  overflow: visible;
+}
+.magic-boot-mark path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--foreground) 30%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 48;
+  animation: magic-boot-line 700ms cubic-bezier(0.45, 0, 0.2, 1) 120ms backwards;
+}
+.magic-boot-mark rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: magic-boot-stage 460ms var(--magic-spring) backwards;
+}
+.magic-boot-mark rect:nth-of-type(1) {
+  fill: #687ea3;
+  animation-delay: 140ms;
+}
+.magic-boot-mark rect:nth-of-type(2) {
+  fill: #527569;
+  animation-delay: 380ms;
+}
+.magic-boot-mark rect:nth-of-type(3) {
+  fill: #6c4675;
+  animation-delay: 620ms;
+}
+.magic-boot-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  animation: magic-fade 400ms ease-out 500ms backwards;
+}
+.magic-boot-detail {
+  max-width: 36ch;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  animation: magic-fade 400ms ease-out 650ms backwards;
+}
+@keyframes magic-boot-line {
+  from {
+    stroke-dashoffset: 48;
+  }
+}
+@keyframes magic-boot-stage {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* ---------- Workmap home ---------- */
+.wh-greeting {
+  display: block;
+  margin-bottom: 4px;
+  color: #737373;
+  font-size: 13px;
+  font-weight: 500;
+}
+.magic-reveal-home .wh-card {
+  animation: magic-settle 460ms var(--magic-ease) backwards;
+}
+.magic-reveal-home .wh-preview-item {
+  animation: magic-pop 380ms var(--magic-spring) backwards;
+}
+.magic-reveal-home .wh-preview-line {
+  transform-origin: left center;
+  animation: magic-line 320ms ease-out backwards;
+}
+@keyframes magic-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+.magic-reveal-home .wh-card:nth-child(1) {
+  animation-delay: 60ms;
+}
+.magic-reveal-home .wh-card:nth-child(2) {
+  animation-delay: 120ms;
+}
+.magic-reveal-home .wh-card:nth-child(3) {
+  animation-delay: 180ms;
+}
+.magic-reveal-home .wh-card:nth-child(4) {
+  animation-delay: 240ms;
+}
+.magic-reveal-home .wh-card:nth-child(5) {
+  animation-delay: 300ms;
+}
+.magic-reveal-home .wh-card:nth-child(6) {
+  animation-delay: 360ms;
+}
+.magic-reveal-home .wh-card:nth-child(7) {
+  animation-delay: 420ms;
+}
+.magic-reveal-home .wh-card:nth-child(8) {
+  animation-delay: 480ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(1) {
+  animation-delay: 300ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(1) .wh-preview-line {
+  animation-delay: 260ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(2) {
+  animation-delay: 390ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(2) .wh-preview-line {
+  animation-delay: 350ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(3) {
+  animation-delay: 480ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(3) .wh-preview-line {
+  animation-delay: 440ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(4) {
+  animation-delay: 570ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(4) .wh-preview-line {
+  animation-delay: 530ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(5) {
+  animation-delay: 660ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(5) .wh-preview-line {
+  animation-delay: 620ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(6) {
+  animation-delay: 750ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(6) .wh-preview-line {
+  animation-delay: 710ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(7) {
+  animation-delay: 840ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(7) .wh-preview-line {
+  animation-delay: 800ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(8) {
+  animation-delay: 930ms;
+}
+.magic-reveal-home .wh-preview-item:nth-child(8) .wh-preview-line {
+  animation-delay: 890ms;
+}
+.wh-card.magic-fresh {
+  position: relative;
+  animation: magic-glow 1300ms ease-out 500ms 2;
+}
+.wh-card.magic-fresh::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--magic-fresh);
+  box-shadow: 0 0 0 2px #fff;
+  animation: magic-pop 420ms var(--magic-spring) 500ms backwards;
+}
+
+/* ---------- A step drafted with AI types itself in ---------- */
+.react-flow__node.is-new-step .diagram-card-surface {
+  animation: magic-materialise 600ms var(--magic-ease) backwards;
+}
+.react-flow__node.is-new-step .process-map-title {
+  animation: magic-type 900ms steps(24, end) 250ms backwards;
+}
+
+/* ---------- Suggestions inside the blocks empty state ---------- */
+.blocks-empty .magic-suggestions {
+  align-items: center;
+}
+.blocks-empty .magic-suggestions ul {
+  justify-content: center;
+}
+.magic-suggestions ul button {
+  margin: 0;
+  color: var(--foreground);
+  font-weight: 400;
+  text-decoration: none;
+}
+.magic-suggestions ul button strong {
+  display: inline;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- Reduced motion: every moment becomes instant ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .magic-reveal *,
+  .magic-drill-in,
+  .magic-leave,
+  .magic-drill-out,
+  .magic-level-shift *,
+  .magic-fresh,
+  .magic-fresh *,
+  .magic-fresh::after,
+  .magic-complete,
+  .magic-complete *,
+  .magic-notice,
+  .magic-notice *,
+  .magic-filled,
+  .magic-suggestions li,
+  .magic-greeting,
+  .magic-reveal-home *,
+  .is-new-step *,
+  .magic-boot,
+  .magic-boot * {
+    animation: none !important;
+  }
+  .magic-glide .react-flow__node,
+  .veroni-canvas .react-flow__node,
+  .veroni-canvas .react-flow__edge {
+    transition: none !important;
+  }
+}

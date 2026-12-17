@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import brain, { companyName } from "@/lib/brain";
 import "./overview.css";
+import { greeting } from "../magic/MagicLayer";
+import { Tick } from "../magic/Tick";
 
 export function OverviewEmpty({ title }: { title: string }) {
   return (
@@ -70,7 +72,9 @@ export function Dashboard() {
       <div className="overview-heading">
         <div>
           <h1>Dashboard</h1>
-          <p>{companyName} at a glance.</p>
+          <p className="magic-greeting">
+            {greeting()}. {companyName} at a glance.
+          </p>
         </div>
         <a className="overview-link-button" href="#/activity">
           View activity <ArrowRight size={14} />
@@ -122,7 +126,9 @@ export function Dashboard() {
               <span>{title}</span>
               <Icon size={17} />
             </div>
-            <strong>{value}</strong>
+            <strong>
+              <Tick id={`kpi:${title}`} value={value} />
+            </strong>
             <p>{note}</p>
           </article>
         ))}

@@ -28,6 +28,7 @@ import "@xyflow/react/dist/style.css";
 import { VeroniGrid } from "../diagram/VeroniGrid";
 import { veroniEdgeTypes, type DiagramEdge } from "../diagram/VeroniEdge";
 import { useCardMotion } from "../diagram/use-card-motion";
+import { magicNodes, useCanvasMagic } from "../magic/canvas-magic";
 import { useRoutes } from "../diagram/use-routes";
 import { snapPoint } from "../diagram/geometry.mjs";
 
@@ -270,6 +271,11 @@ export function Map2D({
     };
   });
 
+  const magic = useCanvasMagic({
+    scope: "objects-map",
+    edges,
+    level: overview ? "overview" : showProperties ? "properties" : "objects",
+  });
   function changeNodes(changes: NodeChange<MapNode>[]) {
     const dimensions = changes.flatMap((change) =>
       change.type === "dimensions" && change.dimensions
@@ -300,11 +306,14 @@ export function Map2D({
 
   return (
     <ReactFlow<MapNode, DiagramEdge>
-      nodes={nodes.map((node) => ({
-        ...node,
-        ...motion.appearance(node.id),
-        style: { ...node.style, ...motion.appearance(node.id).style },
-      }))}
+      {...magic}
+      nodes={magicNodes(
+        nodes.map((node) => ({
+          ...node,
+          ...motion.appearance(node.id),
+          style: { ...node.style, ...motion.appearance(node.id).style },
+        })),
+      )}
       edges={edges}
       nodeTypes={nodeTypes}
       edgeTypes={veroniEdgeTypes}

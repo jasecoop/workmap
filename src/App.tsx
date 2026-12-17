@@ -41,6 +41,7 @@ import { Directory } from "@/features/directory/Directory";
 import { Dashboard } from "@/features/overview/Dashboard";
 import { CloudSlot } from "@/extensions/CloudSlot";
 import { Tour } from "@/features/tour/Tour";
+import { MagicLayer } from "@/features/magic/MagicLayer";
 import {
   ArrowLeft,
   ArrowRight,
@@ -284,6 +285,7 @@ export function App() {
     );
   return (
     <TooltipProvider>
+      <MagicLayer />
       <SidebarProvider className="station-shell">
         <WorkmapNav location={path} />
         <Tour path={path} />

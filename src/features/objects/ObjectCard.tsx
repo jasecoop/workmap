@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { groups, type MapObject } from "./map-model";
 import type { CSSProperties } from "react";
+import { freshClass } from "../magic/freshness";
+import { Tick } from "../magic/Tick";
 
 const icons = {
   product: Box,
@@ -45,7 +47,7 @@ export function ObjectCard({
   const Icon = icons[object.id as keyof typeof icons] ?? Box;
   return (
     <div
-      className={`object-card ${selected ? "is-selected" : ""} ${showProperties ? "shows-properties" : ""}`}
+      className={`object-card ${selected ? "is-selected" : ""} ${showProperties ? "shows-properties" : ""} ${freshClass(`object:${object.id}`)}`}
       style={
         {
           "--object-color": group.color,
@@ -111,10 +113,20 @@ export function ObjectCard({
               onShowProperties();
             }}
           >
-            {object.properties.length} properties
+            <Tick
+              id={`object-properties:${object.id}`}
+              value={object.properties.length}
+            />{" "}
+            properties
           </button>
         ) : (
-          <span>{object.properties.length} properties</span>
+          <span>
+            <Tick
+              id={`object-properties:${object.id}`}
+              value={object.properties.length}
+            />{" "}
+            properties
+          </span>
         )}
         <span className="object-group-tag">{group.name}</span>
       </div>

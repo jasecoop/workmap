@@ -126,6 +126,14 @@ import {
 } from "./process-navigation";
 import { useCardMotion } from "../diagram/use-card-motion";
 import {
+  magicNodes,
+  processCompletion,
+  processDepth,
+  processNodeChange,
+  useCanvasMagic,
+} from "../magic/canvas-magic";
+import { leaveMap } from "../magic/motion";
+import {
   doerName,
   StepCardRows,
   stepCardInfo,
@@ -1170,9 +1178,10 @@ export function ProcessLifecycle({
   const model = draft.model;
   const trail = processTrail();
   const placesUsed = usedIn(process.id, brain.processes);
-  const openReferenced = (id: string) => {
-    window.location.assign(processHref(id, [...trail, process.id]));
-  };
+  const openReferenced = (id: string) =>
+    leaveMap(() =>
+      window.location.assign(processHref(id, [...trail, process.id])),
+    );
   const c =
     model.containers.find((item) => item.id === focus) ??
     model.containers.find((item) => !item.parent) ??
@@ -1295,7 +1304,9 @@ export function ProcessLifecycle({
     }));
     setError("");
   }
-  function enter(id: string, returning = false) {
+  function enter(id: string, returning = false, faded = false) {
+    // Fade this map out first; the next one draws itself in.
+    if (!faded) return leaveMap(() => enter(id, returning, true));
     const nextCameras = { ...cameras };
     if (flow.current) nextCameras[c.id] = flow.current.getViewport();
     if (returning && stage.current) {
@@ -2996,6 +3007,12 @@ export function ProcessLifecycle({
   // The map's cards, plus the card being described and the bar under new
   // steps. New steps wear a ring until they're kept.
   const freshFirst = fresh && nodes.find((n) => n.id === fresh.ids[0]);
+  const magic = useCanvasMagic({
+    scope: `${process.id}/${c.id}`,
+    edges,
+    depth: processDepth(process, trail, path),
+    completion: processCompletion(c),
+  });
   const shownNodes: GraphNode[] = [
     ...(fresh
       ? nodes.map((n) => (fresh.ids.includes(n.id) ? { ...n, className: "is-new-step" } : n))
@@ -3111,7 +3128,10 @@ export function ProcessLifecycle({
         >
           <ReactFlow<GraphNode, Edge>
             key={c.id}
-            nodes={shownNodes}
+            {...magic}
+            nodes={magicNodes(shownNodes, (node) =>
+              processNodeChange(process.id, c, node.id),
+            )}
             edges={edges}
             onPaneClick={(event) => {
               if (fresh) setFresh(null);

@@ -1,13 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { loadCompany } from "./lib/brain";
-import { Loader } from "./components/ui/loader";
+import { BootMark } from "./features/magic/BootMark";
 import "./index.css";
 async function start() {
   const root = ReactDOM.createRoot(document.getElementById("root")!);
   root.render(
-    <Loader
-      screen
+    <BootMark
       label="Opening Workmap"
       detail="Reading your company’s files."
     />,

@@ -17,6 +17,8 @@ import { EntityLink } from "../references/EntityLink";
 import { AutomationScore } from "../processes/StepStatus";
 import { processSteps } from "../processes/automation.mjs";
 import "./views.css";
+import { FilledTick } from "../magic/Gaps";
+import { Tick } from "../magic/Tick";
 
 type Doc = Record<string, unknown> & { source?: string; status?: string };
 type EditKind = "object" | "property" | "relationship" | "action";
@@ -129,18 +131,24 @@ function Section({
   title,
   count,
   note,
+  magic,
   children,
 }: {
   title: string;
   count?: number;
   note?: string;
+  /** Rolls the count and ticks a section filled in since the last look. */
+  magic?: string;
   children: ReactNode;
 }) {
   return (
     <section className="vp-section">
       <h2>
         {title}
-        {count !== undefined && <span>{count}</span>}
+        {count !== undefined && (
+          <span>{magic ? <Tick id={magic} value={count} /> : count}</span>
+        )}
+        {magic && <FilledTick section={magic} />}
         {note && <span>{note}</span>}
       </h2>
       {children}
@@ -493,6 +501,7 @@ export function ObjectView({ id }: { id: string }) {
           </Fact>
           <Fact label="Owner">
             <PersonOrText value={doc.business_owner ?? doc.owner} />
+            <FilledTick section={`object:${id}:owner`} />
           </Fact>
           <Fact label="Identified by">
             <Pill>
@@ -519,7 +528,11 @@ export function ObjectView({ id }: { id: string }) {
         </>
       }
     >
-      <Section title="Properties" count={object.properties.length}>
+      <Section
+        title="Properties"
+        count={object.properties.length}
+        magic={`object:${id}:properties`}
+      >
         <div className="vp-list">
           <div className="vp-list-head">
             <span className="vp-col-wide">Property</span>
@@ -548,7 +561,11 @@ export function ObjectView({ id }: { id: string }) {
           ))}
         </div>
       </Section>
-      <Section title="Links" count={links.length}>
+      <Section
+        title="Links"
+        count={links.length}
+        magic={`object:${id}:connections`}
+      >
         {links.length ? (
           <div className="vp-list">
             {links.map((l) => (
@@ -571,7 +588,11 @@ export function ObjectView({ id }: { id: string }) {
           <p className="vp-quiet">Not linked to other objects yet.</p>
         )}
       </Section>
-      <Section title="Actions" count={actions.length}>
+      <Section
+        title="Actions"
+        count={actions.length}
+        magic={`object:${id}:actions`}
+      >
         {actions.length ? (
           <div className="vp-list">
             {actions.map((a) => (
