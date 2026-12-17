@@ -192,8 +192,12 @@ export function WorkspaceHome() {
           </div>
         </section>
 
-        {/* A cloud workspace's members and AI access come with Workmap
-            Cloud's members (#47) and MCP (#50). */}
+        {/* A cloud workspace's AI access comes with MCP (#50). */}
+        {info?.cloud && (
+          <aside className="wh-side">
+            <CloudSlot name="members" />
+          </aside>
+        )}
         {!info?.cloud && (
           <aside className="wh-side">
             <UseWithAi info={info} />

@@ -15,6 +15,9 @@ export type WorkmapExtensions = {
   /** Moving a local workspace to the cloud, on the workspace home's Members
    * & access section (ADR 0002). */
   moveToCloud?: ComponentType;
+  /** A cloud workspace's members and their access, on the workspace home
+   * (ADR 0002). Only a hosted workspace shows it. */
+  members?: ComponentType;
 };
 
 export type SlotName = keyof WorkmapExtensions;

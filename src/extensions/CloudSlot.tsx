@@ -13,6 +13,7 @@ const labels: Record<SlotName, string> = {
   activity: "Activity",
   approvals: "Team approvals",
   moveToCloud: "Move to cloud",
+  members: "Members & access",
 };
 
 // What a full-page slot would show, in one line.
@@ -23,6 +24,7 @@ const descriptions: Record<SlotName, string> = {
   approvals: "Approve or reject the steps that are waiting for someone.",
   moveToCloud:
     "Move this workspace to the cloud to work on its Workmaps with other people.",
+  members: "Invite people and choose who can read or edit.",
 };
 
 type SlotProps<N extends SlotName> = ComponentProps<
