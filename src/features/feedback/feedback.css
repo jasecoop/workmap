@@ -1,0 +1,132 @@
+/* Beta feedback: the pill bottom right and its dialog (Paper "Workmap · beta feedback"). */
+.feedback-pill {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.08);
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.feedback-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.08);
+}
+.feedback-pill:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.feedback-dialog {
+  max-width: 480px;
+  padding: 24px;
+}
+.feedback-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.feedback-close:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.feedback-form,
+.feedback-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.feedback-sent {
+  gap: 8px;
+  padding-right: 32px;
+}
+.feedback-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.feedback-intro [data-slot="dialog-description"] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #404040;
+  line-height: 20px;
+}
+.feedback-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.feedback-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.feedback-label span {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.feedback-field input {
+  height: 36px;
+  padding: 0 12px;
+}
+.feedback-hint {
+  margin-top: -2px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+.feedback-message {
+  width: 100%;
+  min-height: 128px;
+  resize: vertical;
+  padding: 8px 12px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  outline: none;
+}
+.feedback-message::placeholder {
+  color: var(--muted-foreground);
+}
+.feedback-message:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+.feedback-error {
+  font-size: 14px;
+  color: var(--destructive);
+}
+.feedback-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.feedback-sent .feedback-actions {
+  margin-top: 16px;
+}
+.feedback-thanks {
+  font-size: 18px;
+  line-height: 28px;
+}
+.feedback-sign {
+  font-size: 14px;
+  color: #404040;
+}

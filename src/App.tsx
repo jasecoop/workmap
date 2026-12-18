@@ -38,6 +38,7 @@ import { Agents } from "@/features/processes/ProcessDirectories";
 import { ObjectContext } from "@/features/objects/ObjectContext";
 import { objectContextBackground } from "@/features/objects/object-context";
 import { Directory } from "@/features/directory/Directory";
+import { FeedbackButton } from "@/features/feedback/FeedbackButton";
 import { cloudUrl } from "@/extensions/CloudSlot";
 import { Tour } from "@/features/tour/Tour";
 import { MagicLayer } from "@/features/magic/MagicLayer";
@@ -446,6 +447,7 @@ export function App() {
         </SidebarInset>
         {background && <ObjectContext location={location} />}
       </SidebarProvider>
+      <FeedbackButton />
     </TooltipProvider>
   );
 }
